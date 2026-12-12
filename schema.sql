@@ -113,7 +113,7 @@ CREATE TABLE DVDPROFILER_dvd (
   PRIMARY KEY (id),
   KEY sorttitle (sorttitle),
   KEY collectiontype (collectiontype)
-) ENGINE=MyISAM DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=latin1;
 # --------------------------------------------------------
 #
 # Table Structure for Table `dvd_common_actor`
@@ -128,7 +128,7 @@ CREATE TABLE DVDPROFILER_dvd_common_actor (
   fullname varchar(200) default NULL,
   PRIMARY KEY (caid),
   KEY fullname (fullname)
-) ENGINE=MyISAM DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=latin1;
 INSERT INTO DVDPROFILER_dvd_common_actor VALUES (-1, '__DiViDeR__', '__Episode__', '__DiViDeR__', '0', '__DiViDeR__');
 INSERT INTO DVDPROFILER_dvd_common_actor VALUES (-2, '__DiViDeR__', '__Group__',   '__DiViDeR__', '0', '__DiViDeR__');
 INSERT INTO DVDPROFILER_dvd_common_actor VALUES (-3, '__DiViDeR__', '__EndDiv__',  '__DiViDeR__', '0', '__DiViDeR__');
@@ -147,7 +147,7 @@ CREATE TABLE DVDPROFILER_dvd_actor (
   uncredited tinyint unsigned default NULL,
   PRIMARY KEY (id,lineno),
   KEY caid (caid)
-) ENGINE=MyISAM DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=latin1;
 # --------------------------------------------------------
 #
 # Table Structure for Table `dvd_users`
@@ -160,7 +160,7 @@ CREATE TABLE DVDPROFILER_dvd_users (
   phonenumber varchar(30) default NULL,
   emailaddress varchar(30) default NULL,
   PRIMARY KEY (uid)
-) ENGINE=MyISAM DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=latin1;
 # --------------------------------------------------------
 #
 # Table Structure for Table `dvd_events`
@@ -174,7 +174,7 @@ CREATE TABLE DVDPROFILER_dvd_events (
   timestamp DATETIME default NULL,
   KEY id (id),
   KEY uid (uid)
-) ENGINE=MyISAM DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=latin1;
 # --------------------------------------------------------
 #
 # Table Structure for Table `dvd_discs`
@@ -195,7 +195,7 @@ CREATE TABLE DVDPROFILER_dvd_discs (
   location varchar(250) default NULL,
   slot varchar(250) default NULL,
   KEY id (id)
-) ENGINE=MyISAM DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=latin1;
 # --------------------------------------------------------
 #
 # Table Structure for Table `dvd_audio`
@@ -208,7 +208,7 @@ CREATE TABLE DVDPROFILER_dvd_audio (
   audioformat varchar(250) default NULL,
   audiochannels varchar(250) default NULL,
   KEY id (id)
-) ENGINE=MyISAM DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=latin1;
 # --------------------------------------------------------
 #
 # Table Structure for Table `dvd_common_credits`
@@ -223,7 +223,7 @@ CREATE TABLE DVDPROFILER_dvd_common_credits (
   fullname varchar(200) default NULL,
   PRIMARY KEY (caid),
   KEY fullname (fullname)
-) ENGINE=MyISAM DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=latin1;
 INSERT INTO DVDPROFILER_dvd_common_credits VALUES (-1, '__DiViDeR__', '__Episode__', '__DiViDeR__', '0', '__DiViDeR__');
 INSERT INTO DVDPROFILER_dvd_common_credits VALUES (-2, '__DiViDeR__', '__Group__',   '__DiViDeR__', '0', '__DiViDeR__');
 INSERT INTO DVDPROFILER_dvd_common_credits VALUES (-3, '__DiViDeR__', '__EndDiv__',  '__DiViDeR__', '0', '__DiViDeR__');
@@ -242,7 +242,7 @@ CREATE TABLE DVDPROFILER_dvd_credits (
   customrole varchar(250) default NULL,
   PRIMARY KEY (id,lineno),
   KEY caid (caid)
-) ENGINE=MyISAM DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=latin1;
 # --------------------------------------------------------
 #
 # Table Structure for Table `dvd_genres`
@@ -253,7 +253,7 @@ CREATE TABLE DVDPROFILER_dvd_genres (
   dborder smallint default NULL,
   genre varchar(250) default NULL,
   KEY id (id)
-) ENGINE=MyISAM DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=latin1;
 # --------------------------------------------------------
 #
 # Table Structure for Table `dvd_boxset`
@@ -263,7 +263,7 @@ CREATE TABLE DVDPROFILER_dvd_boxset (
   id char(20) NOT NULL,
   child varchar(20) default NULL,
   KEY id (id)
-) ENGINE=MyISAM DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=latin1;
 # --------------------------------------------------------
 #
 # Table Structure for Table `dvd_studio`
@@ -275,7 +275,7 @@ CREATE TABLE DVDPROFILER_dvd_studio (
   dborder smallint default NULL,
   studio varchar(250) default NULL,
   KEY id (id)
-) ENGINE=MyISAM DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=latin1;
 # --------------------------------------------------------
 #
 # Table Structure for Table `dvd_subtitle`
@@ -285,7 +285,7 @@ CREATE TABLE DVDPROFILER_dvd_subtitle (
   id char(20) NOT NULL,
   subtitle varchar(80) default NULL,
   KEY id (id)
-) ENGINE=MyISAM DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=latin1;
 # --------------------------------------------------------
 #
 # Table Structure for Table `dvd_tags`
@@ -296,7 +296,7 @@ CREATE TABLE DVDPROFILER_dvd_tags (
   name varchar(250) default NULL,
   fullyqualifiedname varchar(250) default NULL,
   KEY id (id)
-) ENGINE=MyISAM DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=latin1;
 # --------------------------------------------------------
 #
 # Table Structure for Table `dvd_stats`
@@ -309,7 +309,7 @@ CREATE TABLE DVDPROFILER_dvd_stats (
   id char(20) default NULL,
   counts int unsigned default NULL,
   KEY stattype (stattype)
-) ENGINE=MyISAM DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=latin1;
 # --------------------------------------------------------
 #
 # Table Structure for Table `dvd_locks`
@@ -340,7 +340,7 @@ CREATE TABLE DVDPROFILER_dvd_locks (
   videoformats BOOL default NULL,
   rating BOOL default NULL,
   PRIMARY KEY (id)
-) ENGINE=MyISAM DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=latin1;
 # --------------------------------------------------------
 #
 # Table Structure for Table `dvd_supplier`
@@ -353,7 +353,7 @@ CREATE TABLE DVDPROFILER_dvd_supplier (
   suppliertype char(1) default NULL,
   PRIMARY KEY (sid)
 #  KEY suppliername (suppliername)
-) ENGINE=MyISAM DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=latin1;
 # --------------------------------------------------------
 #
 # Table Structure for Table `dvd_properties`
@@ -363,7 +363,7 @@ CREATE TABLE DVDPROFILER_dvd_properties (
   property varchar(100) NOT NULL,
   value varchar(250) default NULL,
   PRIMARY KEY (property)
-) ENGINE=MyISAM DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=latin1;
 # --------------------------------------------------------
 #
 # Table Structure for Table `dvd_exclusions`
@@ -378,7 +378,7 @@ CREATE TABLE DVDPROFILER_dvd_exclusions (
   dpopublic BOOL default NULL,
   dpoprivate BOOL default NULL,
   PRIMARY KEY (id)
-) ENGINE=MyISAM DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=latin1;
 # --------------------------------------------------------
 #
 # Table Structure for Table `dvd_links`
@@ -392,7 +392,7 @@ CREATE TABLE DVDPROFILER_dvd_links (
   description varchar(80) default NULL,
   category varchar(80) default NULL,
   KEY id (id)
-) ENGINE=MyISAM DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=latin1;
 #
 INSERT INTO DVDPROFILER_dvd_properties VALUES ("db_schema_version", "2.10");
 # --------------------------------------------------------
