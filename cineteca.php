@@ -121,6 +121,28 @@ if (isset($_GET['film'])) {
     }
     libraryJson($details[0]);
 }
+// Search credits on demand so the catalogue never downloads the entire cast.
+if (isset($_GET['credits'])) {
+    $conditions = [$whereVisible];
+    foreach (['actor'=>[$DVD_ACTOR_TABLE,$DVD_COMMON_ACTOR_TABLE],
+              'director'=>[$DVD_CREDITS_TABLE,$DVD_COMMON_CREDITS_TABLE]] as $key=>[$table,$names]) {
+        $value = $_GET[$key] ?? '';
+        if (!is_string($value) || mb_strlen($value) > 250) {
+            http_response_code(400);
+            libraryJson(null);
+        }
+        if (trim($value) === '') continue;
+        $term = "'" . $db->sql_escape(trim($value)) . "'";
+        $role = $key === 'director' ? "AND a.creditsubtype='Director'" : '';
+        $match = "EXISTS (SELECT 1 FROM $table a JOIN $names c ON c.caid=a.caid
+            WHERE a.id=d.id AND a.caid>0 $role
+            AND (LOCATE($term,c.fullname)>0 OR LOCATE($term,a.creditedas)>0))";
+        if ($key === 'director') $match = "(LOCATE($term,d.primedirector)>0 OR $match)";
+        $conditions[] = $match;
+    }
+    libraryJson(array_column(libraryRows("SELECT d.id FROM $DVD_TABLE d WHERE " .
+        implode(' AND ', $conditions)), 'id'));
+}
 if (isset($_GET['catalogo'])) {
     $formats = ['','DVD','HD DVD','HD DVD + DVD','Blu-ray','Blu-ray + DVD','4K UHD','4K UHD + Blu-ray','4K UHD + Blu-ray + DVD'];
     $films = libraryRows("SELECT id,title,originaltitle,productionyear,primegenre,primedirector,
@@ -138,6 +160,16 @@ if (isset($_GET['catalogo'])) {
         }
     }
     unset($film);
+    $positions = array_flip(array_column($films, 'id'));
+    foreach (['genres'=>[$DVD_GENRES_TABLE,'genre'], 'audio'=>[$DVD_AUDIO_TABLE,'audiocontent'],
+              'subtitles'=>[$DVD_SUBTITLE_TABLE,'subtitle']] as $key=>[$table,$field]) {
+        $rows = libraryRows("SELECT DISTINCT a.id,a.$field AS item FROM $table a
+            JOIN $DVD_TABLE d ON d.id=a.id WHERE $whereVisible AND a.$field<>''");
+        foreach ($rows as $row) {
+            if (isset($positions[$row['id']]))
+                $films[$positions[$row['id']]][$key][] = $row['item'];
+        }
+    }
     libraryJson($films);
 }
 header('Content-Type: text/html; charset=UTF-8');
@@ -166,6 +198,11 @@ header('Content-Type: text/html; charset=UTF-8');
 <div id="panel" hidden>
 <label>Genere<select id="genre"></select></label><label>Formato<select id="format"></select></label><label>Anno<select id="year"></select></label>
 <label>Copertine<select id="size"><option>Piccole</option><option selected>Medie</option><option>Grandi</option></select></label>
+<label>Interprete<input type="search" maxlength="250" id="actor" placeholder="Nome o cognome"></label>
+<label>Regista<input type="search" maxlength="250" id="director" placeholder="Nome o cognome"></label>
+<label>Lingua audio<select id="audio"></select></label>
+<label>Sottotitoli<select id="subtitles"></select></label>
+<p id="searchStatus" role="status"></p>
 <button id="reset">Azzera filtri</button></div>
 <div id="films"></div>
 <div id="empty" hidden><h2>Nessun titolo trovato</h2><button id="clear">Cancella ricerca e filtri</button></div>
