@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Collection>
+  <DVD>
+    <ID>TEST00000001</ID>
+    <UPC>TEST00000001</UPC>
+    <MediaBanners Front="Auto" Back="Auto"/>
+    <Review Film="0" Video="0" Audio="0" Extras="0"/>
+    <Overview>Profilo inventato per il collaudo.</Overview>
+    <Title>Il pianeta azzurro di prova</Title>
+    <SortTitle>Il pianeta azzurro di prova</SortTitle>
+    <CollectionNumber>1</CollectionNumber>
+    <CollectionType>Owned</CollectionType>
+    <ProductionYear>2020</ProductionYear>
+    <RunningTime>95</RunningTime>
+    <MediaTypes>
+      <DVD>true</DVD>
+      <HDDVD>false</HDDVD>
+      <BluRay>false</BluRay>
+      <UltraHD>false</UltraHD>
+    </MediaTypes>
+  </DVD>
+  <DVD>
+    <ID>TEST00000002</ID>
+    <UPC>TEST00000002</UPC>
+    <MediaBanners Front="Auto" Back="Auto"/>
+    <Review Film="0" Video="0" Audio="0" Extras="0"/>
+    <Overview>Profilo inventato per il collaudo.</Overview>
+    <Title>Il mistero delle cinque cifre</Title>
+    <SortTitle>Il mistero delle cinque cifre</SortTitle>
+    <CollectionNumber>2</CollectionNumber>
+    <CollectionType>Owned</CollectionType>
+    <ProductionYear>2024</ProductionYear>
+    <RunningTime>95</RunningTime>
+    <MediaTypes>
+      <DVD>true</DVD>
+      <HDDVD>false</HDDVD>
+      <BluRay>false</BluRay>
+      <UltraHD>false</UltraHD>
+    </MediaTypes>
+  </DVD>
+  <DVD>
+    <ID>TEST00000003</ID>
+    <UPC>TEST00000003</UPC>
+    <MediaBanners Front="Auto" Back="Auto"/>
+    <Review Film="0" Video="0" Audio="0" Extras="0"/>
+    <Overview>Profilo inventato per il collaudo.</Overview>
+    <Title>Oltre il confine di prova</Title>
+    <SortTitle>Oltre il confine di prova</SortTitle>
+    <CollectionNumber>3</CollectionNumber>
+    <CollectionType>Owned</CollectionType>
+    <ProductionYear>2023</ProductionYear>
+    <RunningTime>95</RunningTime>
+    <MediaTypes>
+      <DVD>true</DVD>
+      <HDDVD>false</HDDVD>
+      <BluRay>false</BluRay>
+      <UltraHD>false</UltraHD>
+    </MediaTypes>
+  </DVD>
+</Collection>
