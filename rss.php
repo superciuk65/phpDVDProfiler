@@ -124,9 +124,8 @@ $RemoveNoRSSTagged = "(SELECT COUNT(*) FROM $DVD_TAGS_TABLE WHERE id = dvd.id AN
 // Display Filters
 if ($filter <> "NA" && $filter <> "") {
 
-    header('Content-Type: application/rss+xml');
-    header('Content-Encoding: ISO-8859-1');
-    echo '<?xml version="1.0" encoding="ISO-8859-1"?>'."\n";
+    header('Content-Type: application/rss+xml; charset=UTF-8');
+    echo '<?xml version="1.0" encoding="UTF-8"?>'."\n";
     ?>
     <rss version="2.0">
     <!-- phpDVDProfiler RSS Version <?php echo $rssver; ?> -->
@@ -426,9 +425,8 @@ if ($iPhone <> "" && !isset($_GET['asql']) && $type == "all" && ($filter == "" |
     $page[$pos]=$page[$pos] . "Z";
 
 
-    header('Content-Type: application/rss+xml');
-    header('Content-Encoding: ISO-8859-1');
-    echo '<?xml version="1.0" encoding="ISO-8859-1"?>'."\n";
+    header('Content-Type: application/rss+xml; charset=UTF-8');
+    echo '<?xml version="1.0" encoding="UTF-8"?>'."\n";
     ?>
     <rss version="2.0">
     <!-- phpDVDProfiler RSS Version <?php echo $rssver; ?> -->
@@ -495,9 +493,9 @@ if ($rss_report_leafs) {
     $alpha="";
     if (isset($_GET['asql'])) $alpha=$_GET['asql'];
     if ($alpha != "") {
-        $alphasql="(sorttitle LIKE '" . $db->sql_escape(substr($alpha,0,1)) . "%'";
-        for ($loop=1; $loop < strlen($alpha); $loop += 1) {
-            $alphasql.= " OR sorttitle LIKE '" . $db->sql_escape(substr($alpha,$loop,1)) . "%'";
+        $alphasql="(sorttitle LIKE '" . $db->sql_escape(mb_substr($alpha,0,1,'UTF-8')) . "%'";
+        for ($loop=1; $loop < mb_strlen($alpha,'UTF-8'); $loop += 1) {
+            $alphasql.= " OR sorttitle LIKE '" . $db->sql_escape(mb_substr($alpha,$loop,1,'UTF-8')) . "%'";
         }
         $alphasql.=")";
     }
@@ -620,9 +618,8 @@ if ($rss_report_leafs) {
     //echo "<!-- " . $sql . " -->";
     $result = $db->sql_query($sql);
 
-    header('Content-Type: application/rss+xml');
-    header('Content-Encoding: ISO-8859-1');
-    echo '<?xml version="1.0" encoding="ISO-8859-1"?>'."\n";
+    header('Content-Type: application/rss+xml; charset=UTF-8');
+    echo '<?xml version="1.0" encoding="UTF-8"?>'."\n";
 ?>
 <rss version="2.0">
 <!-- phpDVDProfiler RSS Version <?php echo $rssver; ?> -->
@@ -648,15 +645,14 @@ if ($rss_report_leafs) {
         $releaseddate_int=intval($dvd['released']);
         $dvd['purchasedate'] = fix88595(ucwords(strftimeReplacement($lang['DATEFORMAT'], $dvd['purchasedate'])));
         $dvd['released'] = fix88595(ucwords(strftimeReplacement($lang['DATEFORMAT'], $dvd['released'])));
-        $dvd['title'] = htmlspecialchars($dvd['title'], ENT_COMPAT, 'ISO-8859-1');
 
 // Now overview can have html in it ... truncate if necessary, and append closing bold and italic tags just in case :)
         if (isset($rss_overview_length) && $rss_overview_length > -1) {
             if ($iPhone <> "") {
-//              $dvd['overview'] = htmlspecialchars($dvd['overview'], ENT_COMPAT, 'ISO-8859-1');
+//              $dvd['overview'] = htmlspecialchars($dvd['overview'], ENT_COMPAT, 'UTF-8');
             } else {
-//              $dvd['overview'] = htmlspecialchars(substr($dvd['overview'], 0, $rss_overview_length), ENT_COMPAT, 'ISO-8859-1');
-                $dvd['overview'] = substr($dvd['overview'], 0, $rss_overview_length).'</b></i>';
+//              $dvd['overview'] = htmlspecialchars(mb_substr($dvd['overview'], 0, $rss_overview_length, 'UTF-8'), ENT_COMPAT, 'UTF-8');
+                $dvd['overview'] = mb_substr($dvd['overview'], 0, $rss_overview_length, 'UTF-8').'</b></i>';
                 if (isset($_GET['direct'])) {
                     $dvd['overview'] .= "<a href = \"".$collectionurl."index.php?action=show&mediaid=".$dvd['id']."\">[...]</a>";
                 } else {
@@ -665,11 +661,11 @@ if ($rss_report_leafs) {
             }
         }
         else {
-//          $dvd['overview'] = htmlspecialchars($dvd['overview'], ENT_COMPAT, 'ISO-8859-1');
+//          $dvd['overview'] = htmlspecialchars($dvd['overview'], ENT_COMPAT, 'UTF-8');
         }
 
         if (!empty($dvd['description'])) {
-            $dvd['description'] = htmlspecialchars($dvd['description'], ENT_COMPAT, 'ISO-8859-1');
+            $dvd['description'] = htmlspecialchars($dvd['description'], ENT_COMPAT, 'UTF-8');
             switch ($titledesc) {
             case 0:
                 $dvd['description'] = '';
@@ -686,7 +682,8 @@ if ($rss_report_leafs) {
             }
         }
         echo "  <item>\n";
-        echo "      <title><![CDATA[".$dvd['title'].$dvd['description']." (".$mediatype.")]]></title>\n";
+        $itemTitle = $dvd['title'] . $dvd['description'] . " ($mediatype)";
+        echo "      <title>" . htmlspecialchars($itemTitle, ENT_XML1 | ENT_QUOTES, 'UTF-8') . "</title>\n";
         if (isset($_GET['direct']) || $iPhone <> "") {
             echo "      <link><![CDATA[".$collectionurl."index.php?action=show&mediaid=".$dvd['id']."]]></link>\n";
         } else {

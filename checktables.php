@@ -2,7 +2,7 @@
 
 defined('IN_SCRIPT') || define('IN_SCRIPT', 1);
 include_once('global.php');
-SendNoCacheHeaders('Content-Type: text/html; charset="windows-1252";');
+SendNoCacheHeaders('Content-Type: text/html; charset="UTF-8";');
 
 function DisplayAResultSet(&$db, $sql) {
     $result = $db->sql_query($sql);

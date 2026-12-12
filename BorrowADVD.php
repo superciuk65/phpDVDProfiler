@@ -16,7 +16,7 @@ include_once('global.php');
     if ($dvd['description'] != '')
         $name .= " ($dvd[description])";
 
-    SendNoCacheHeaders('Content-Type: text/html; charset="windows-1252";');
+    SendNoCacheHeaders('Content-Type: text/html; charset="UTF-8";');
 
     if (isset($emailaddr)) {
         setcookie('emailaddr', $emailaddr);
@@ -24,7 +24,7 @@ include_once('global.php');
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
 <html>
 <head>
-<META HTTP-EQUIV="Content-Type" CONTENT="text/html; CHARSET=windows-1252">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; CHARSET=UTF-8">
 <title>$name</title>
 <link rel="stylesheet" type="text/css" href="format.css.php">
 </head>
@@ -59,7 +59,7 @@ EOT;
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
 <html>
 <head>
-<META HTTP-EQUIV="Content-Type" CONTENT="text/html; CHARSET=windows-1252">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; CHARSET=UTF-8">
 <title>$name</title>
 <link rel="stylesheet" type="text/css" href="format.css.php">
 <script type="text/javascript">
