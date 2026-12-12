@@ -103,12 +103,34 @@ person 41 cast | web php -r 'exit(array_column(json_decode(stream_get_contents(S
 person 41 crew | web php -r 'exit(array_column(json_decode(stream_get_contents(STDIN),true),"id")===["TEST00000003","TEST00000001"] ? 0 : 1);'
 test "$(person 41 invalid)" = 'null'
 test "$(person -1 cast)" = 'null'
+credits() {
+    web php -r '$_GET=["credits"=>1,"actor"=>$argv[1],"director"=>$argv[2]]; include "cineteca.php";' -- "$1" "$2"
+}
+sql <<'SQL'
+UPDATE DVDPROFILER_dvd_actor SET creditedas='Lúna Blu' WHERE id='TEST00000001';
+INSERT INTO DVDPROFILER_dvd_genres (id,genre) VALUES ('TEST00000001','Avventura'),('TEST00000001','Commedia');
+INSERT INTO DVDPROFILER_dvd_audio (id,audiocontent) VALUES ('TEST00000001','Italian'),('TEST00000001','Italian'),('TEST00000002','French');
+INSERT INTO DVDPROFILER_dvd_subtitle (id,subtitle) VALUES ('TEST00000001','English');
+SQL
+test "$(credits 'luna blu' 'mori')" = '["TEST00000001"]'
+test "$(credits 'Luna' 'Nessuno')" = '[]'
+test "$(credits '%' '')" = '[]'
+test "$(credits '_' '')" = '[]'
+catalogue | web php -r '
+$f=array_column(json_decode(stream_get_contents(STDIN),true),"id");
+exit(count($f)===3 ? 0 : 1);'
+catalogue | web php -r '
+$f=array_column(json_decode(stream_get_contents(STDIN),true),null,"id")["TEST00000001"];
+exit(count($f["genres"])===2 && $f["audio"]===["Italian"] && $f["subtitles"]===["English"] ? 0 : 1);'
 sql <<< "UPDATE DVDPROFILER_dvd SET collectiontype='wishlist' WHERE id='TEST00000002'"
 person 41 cast | web php -r 'exit(count(json_decode(stream_get_contents(STDIN),true))===2 ? 0 : 1);'
-echo '$hideowned=true;'  | web sh -c 'cat >> localsiteconfig.php'
+test "$(credits 'Ada Luna' '' | web php -r 'echo count(json_decode(stream_get_contents(STDIN),true));')" = 2
+echo '$hideowned=true;'   | web sh -c 'cat >> localsiteconfig.php'
 test "$(person 41 cast)" = '[]'
 test "$(person 41 crew)" = '[]'
 echo 'PASS filmography identity, roles and visibility'
+test "$(credits 'Ada' '')" = '[]'
+echo 'PASS advanced filters and search visibility'
 test "$(catalogue)" = '[]'
 test "$(detail)" = 'null'
 echo 'PASS hidden catalogue and details'

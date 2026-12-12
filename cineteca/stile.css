@@ -46,7 +46,7 @@ input::placeholder{color:var(--secondary)}
 .switch button{min-height:40px;width:44px;color:var(--secondary);border-radius:8px}
 .switch [aria-pressed=true]{color:white;background:var(--accent)}
 .dark .switch [aria-pressed=true]{color:#241914}
-#panel{display:grid;grid-template-columns:repeat(4,1fr) auto;align-items:end;gap:16px;margin:0 0 26px;padding:19px;background:var(--soft);border-radius:14px}
+#panel{display:grid;grid-template-columns:repeat(4,1fr);align-items:end;gap:16px;margin:0 0 26px;padding:19px;background:var(--soft);border-radius:14px}
 #panel label{min-width:0;font-size:13px;font-weight:600}
 #panel select{display:block;width:100%;padding:0 8px;margin-top:5px}
 #films{display:grid;margin-bottom:44px}
@@ -99,7 +99,7 @@ h1{font-size:clamp(27px,8.4vw,36px)}.heading{gap:10px;justify-content:space-betw
 .switch button{width:39px;min-height:38px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 14px}
 .grid.size0{grid-template-columns:repeat(3,minmax(0,1fr));gap:15px 9px}.grid.size2{grid-template-columns:1fr}
 .grid .format{left:7px;top:7px;font-size:10px;padding:3px 6px}.caption{padding:10px 0 0}.meta{font-size:12px}
-#panel{grid-template-columns:repeat(2,1fr);padding:12px;gap:10px}#reset{grid-column:span 2}
+#panel{grid-template-columns:repeat(2,1fr);padding:12px;gap:10px}#searchStatus{grid-column:span 1}
 .list .tile{gap:10px}.list .poster{width:55px}.list .format{font-size:10px}
 #info{display:block;padding:24px}#info .poster{width:46%;margin:0 auto 20px}.description h2{padding:0;font-size:32px}
 }
@@ -134,3 +134,6 @@ h1{font-size:clamp(27px,8.4vw,36px)}.heading{gap:10px;justify-content:space-betw
 .work small{display:block;color:var(--secondary);font-weight:400;margin-top:6px}
 .work .poster{width:46px;flex:none;border-radius:5px}
 .work .placeholder{font-size:0;gap:0}
+#panel input{display:block;width:100%;margin-top:5px;height:48px;border-radius:var(--radius);background:var(--paper);border:1px solid var(--border);padding:0 10px;font-size:16px}
+#searchStatus{margin:0;align-self:center;color:var(--secondary);font-size:14px}
+@media(min-width:701px){#searchStatus{grid-column:span 3}}
