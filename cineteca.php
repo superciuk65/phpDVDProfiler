@@ -24,6 +24,26 @@ function libraryJson($value) {
     echo json_encode($value, JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE);
     exit;
 }
+// Cast and crew have independent ID sequences, even for identical names.
+if (isset($_GET['person'])) {
+    $id = filter_var($_GET['person'], FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
+    $kind = $_GET['kind'] ?? '';
+    if (!$id || !in_array($kind, ['cast','crew'], true)) {
+        http_response_code(400);
+        libraryJson(null);
+    }
+    if ($kind === 'cast') {
+        $table = $DVD_ACTOR_TABLE;
+        $fields = 'a.role,a.voice,a.uncredited';
+    } else {
+        $table = $DVD_CREDITS_TABLE;
+        $fields = 'a.credittype,a.creditsubtype,a.customrole';
+    }
+    libraryJson(libraryRows("SELECT a.id,$fields FROM $table a
+        JOIN $DVD_TABLE d ON d.id=a.id
+        WHERE a.caid=$id AND $whereVisible
+        ORDER BY d.productionyear+0 DESC,d.sorttitle,d.id,a.lineno"));
+}
 if (isset($_GET['film'])) {
     $filmId = is_string($_GET['film']) ? $_GET['film'] : '';
     $quoted = "'" . $db->sql_escape($filmId) . "'";
@@ -72,7 +92,7 @@ if (isset($_GET['film'])) {
               'crew'=>[$DVD_CREDITS_TABLE,$DVD_COMMON_CREDITS_TABLE,$headcrew,$crewsubs,'a.credittype,a.creditsubtype,a.customrole']]
              as $section=>[$table,$names,$dir,$dirs,$fields]) {
         $film[$section]=[];
-        $people=libraryRows("SELECT a.creditedas,c.fullname,c.firstname,c.middlename,c.lastname,c.birthyear,$fields
+        $people=libraryRows("SELECT a.caid,a.creditedas,c.fullname,c.firstname,c.middlename,c.lastname,c.birthyear,$fields
             FROM $table a JOIN $names c ON a.caid=c.caid WHERE a.id=$quoted AND a.caid>0 ORDER BY a.lineno");
         foreach ($people as $person) {
             $person['actorname']=$person['creditedas'] ?: $person['fullname'];
@@ -156,5 +176,9 @@ header('Content-Type: text/html; charset=UTF-8');
 <noscript>Per questa vista serve JavaScript. <a href="index.php">Apri la versione classica</a></noscript>
 </main>
 <dialog id="detail" aria-labelledby="name"><button id="close" aria-label="Chiudi"><i data-i="close"></i></button><div id="info"></div></dialog>
+<dialog id="person" aria-labelledby="personName">
+<button id="returnFilm">‹ Torna alla scheda</button>
+<div id="personHeader"></div><div id="works" aria-live="polite"></div>
+</dialog>
 <dialog id="zoom" aria-label="Copertina"><button id="shrink">Chiudi</button><div id="large"></div></dialog>
 </body></html>
