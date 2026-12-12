@@ -1,0 +1,159 @@
+<?php
+define('IN_SCRIPT', 1);
+require_once 'version.php';
+require_once 'global.php';
+header('Cache-Control: private, no-store');
+header('X-Content-Type-Options: nosniff');
+
+$visibility = ["collectiontype='owned'"];
+if ($removetabbed) $visibility[] = "auxcolltype=''";
+if (!DisplayIfIsPrivateOrAlways($handleadult)) $visibility[] = 'isadulttitle=0';
+$whereVisible = implode(' AND ', $visibility);
+
+function libraryRows($query) {
+    global $db;
+    $result = $db->sql_query($query);
+    $rows = [];
+    while ($row = $db->sql_fetchrow($result)) $rows[] = $row;
+    $db->sql_freeresult($result);
+    return $rows;
+}
+function libraryJson($value) {
+    header('Content-Type: application/json; charset=UTF-8');
+    echo json_encode($value, JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE);
+    exit;
+}
+if (isset($_GET['film'])) {
+    $filmId = is_string($_GET['film']) ? $_GET['film'] : '';
+    $quoted = "'" . $db->sql_escape($filmId) . "'";
+    $video = ['colorcolor'=>'Colore','colorbw'=>'Bianco e nero','colorcolorized'=>'Colorizzato',
+        'colormixed'=>'Misto','letterbox'=>'Letterbox','panandscan'=>'Pan & scan','fullframe'=>'Full frame',
+        '16x9'=>'16∶9','dualsided'=>'Doppio lato','duallayered'=>'Doppio strato'];
+    $flags = ['dim2d'=>'2D','dim3danaglyph'=>'3D anaglifico','dim3dbluray'=>'Blu-ray 3D',
+        'drhdr10'=>'HDR10','drdolbyvision'=>'Dolby Vision'];
+    foreach ($video as $key=>$label) $flags['format'.$key]=$label;
+    $features = [];
+    foreach (['sceneaccess'=>'Selezione scene','playall'=>'Riproduci tutto','trailer'=>'Trailer',
+        'bonustrailers'=>'Altri trailer','makingof'=>'Making of','commentary'=>'Commento audio',
+        'deletedscenes'=>'Scene eliminate','interviews'=>'Interviste','outtakes'=>'Errori sul set',
+        'storyboardcomparisons'=>'Confronto storyboard','photogallery'=>'Galleria fotografica',
+        'productionnotes'=>'Note di produzione','dvdromcontent'=>'DVD-ROM','game'=>'Gioco',
+        'multiangle'=>'Multiangolo','musicvideos'=>'Video musicali','thxcertified'=>'THX',
+        'closedcaptioned'=>'Closed caption','digitalcopy'=>'Copia digitale','pip'=>'Picture in picture',
+        'bdlive'=>'BD-Live','dbox'=>'D-BOX','cinechat'=>'CineChat','movieiq'=>'MovieIQ'] as $key=>$label)
+        $features['feature'.$key]=$label;
+    $columns = implode(',',array_keys($flags+$features));
+    $details = libraryRows("SELECT overview,countryoforigin,rating,formataspectratio,formatvideostandard,
+        reviewfilm,reviewvideo,reviewaudio,reviewextras,featureother,$columns FROM $DVD_TABLE
+        WHERE $whereVisible AND id=$quoted");
+    if (!$details) {
+        http_response_code(404);
+        libraryJson(null);
+    }
+    $film = &$details[0];
+    foreach (['video'=>$flags,'features'=>$features] as $section=>$map) {
+        $film[$section]=[];
+        foreach ($map as $field=>$label) {
+            if ($film[$field]) $film[$section][]=$label;
+            unset($film[$field]);
+        }
+    }
+    if ($film['featureother']) $film['features'][]=$film['featureother'];
+    $film['reviews']=[];
+    foreach (['F'=>'film','V'=>'video','A'=>'audio','E'=>'extras'] as $code=>$key) {
+        $score=FixAReviewValue((int)$film['review'.$key]);
+        if (str_contains($reviewgraph,$code) && ($score || $displayreviewsEQ0))
+            $film['reviews'][$key]=$score;
+        unset($film['review'.$key]);
+    }
+    $safeId=preg_match('/^[a-zA-Z0-9._-]+$/D',$filmId) && !str_contains($filmId,'..');
+    foreach (['cast'=>[$DVD_ACTOR_TABLE,$DVD_COMMON_ACTOR_TABLE,$headcast,$castsubs,'a.role,a.voice,a.uncredited'],
+              'crew'=>[$DVD_CREDITS_TABLE,$DVD_COMMON_CREDITS_TABLE,$headcrew,$crewsubs,'a.credittype,a.creditsubtype,a.customrole']]
+             as $section=>[$table,$names,$dir,$dirs,$fields]) {
+        $film[$section]=[];
+        $people=libraryRows("SELECT a.creditedas,c.fullname,c.firstname,c.middlename,c.lastname,c.birthyear,$fields
+            FROM $table a JOIN $names c ON a.caid=c.caid WHERE a.id=$quoted AND a.caid>0 ORDER BY a.lineno");
+        foreach ($people as $person) {
+            $person['actorname']=$person['creditedas'] ?: $person['fullname'];
+            if ($safeId && !strpbrk($person['fullname'].$person['firstname'].$person['middlename'].$person['lastname'], "/\\\0")) {
+                $photo=HeadImage($person,$dir,$dirs,$filename,$filmId);
+                if ($photo && str_starts_with($photo,'headshots/'))
+                    $person['photo']=implode('/',array_map('rawurlencode',explode('/',$photo)));
+            }
+            $film[$section][]=array_diff_key($person,array_flip(['creditedas','fullname','firstname','middlename','lastname','birthyear']));
+        }
+    }
+    $film['discs']=libraryRows("SELECT discno,discdescsidea,discdescsideb,duallayeredsidea,duallayeredsideb,dualsided
+        FROM $DVD_DISCS_TABLE WHERE id=$quoted ORDER BY discno");
+    foreach (['parents'=>['id','child'],'children'=>['child','id']] as $key=>[$target,$source])
+        $film[$key]=array_column(libraryRows("SELECT id FROM $DVD_TABLE WHERE $whereVisible AND id<>$quoted
+            AND id IN (SELECT $target FROM $DVD_BOXSET_TABLE WHERE $source=$quoted) ORDER BY sorttitle,id"),'id');
+    $details[0]['audio'] = libraryRows("SELECT audiocontent,audioformat,audiochannels
+        FROM $DVD_AUDIO_TABLE WHERE id=$quoted ORDER BY dborder");
+    $details[0]['subtitles'] = array_column(libraryRows("SELECT subtitle FROM $DVD_SUBTITLE_TABLE
+        WHERE id=$quoted ORDER BY subtitle"), 'subtitle');
+    if ($getimages > 0 && preg_match('/^[a-zA-Z0-9._-]+$/D', $filmId)) {
+        $full = $getimages == 3 ? $filmId.'f.jpg' : find_a_file($filmId, true, false);
+        $back = $getimages == 3 ? $filmId.'b.jpg' : find_a_file($filmId, false, false);
+        if ($back) $film['back'] = $img_webpathb.$back;
+        if ($full) $details[0]['cover'] = $img_webpathf.$full;
+    }
+    libraryJson($details[0]);
+}
+if (isset($_GET['catalogo'])) {
+    $formats = ['','DVD','HD DVD','HD DVD + DVD','Blu-ray','Blu-ray + DVD','4K UHD','4K UHD + Blu-ray','4K UHD + Blu-ray + DVD'];
+    $films = libraryRows("SELECT id,title,originaltitle,productionyear,primegenre,primedirector,
+        builtinmediatype,custommediatype,runningtime,collectionnumber FROM $DVD_TABLE
+        WHERE $whereVisible ORDER BY sorttitle,title,id");
+    foreach ($films as &$film) {
+        $film['format'] = $film['custommediatype'] ?: ($formats[$film['builtinmediatype']] ?? '');
+        $film['cover'] = '';
+        if ($getimages > 0 && preg_match('/^[a-zA-Z0-9._-]+$/D', $film['id'])) {
+            $name = $film['id'].'f.jpg';
+            if ($getimages != 3 && is_readable($img_physpath.$thumbnails.'/'.$name))
+                $film['cover'] = $img_webpathf.$thumbnails.'/'.$name;
+            elseif ($getimages == 3 || is_readable($img_physpath.$name))
+                $film['cover'] = $img_webpathf.$name;
+        }
+    }
+    unset($film);
+    libraryJson($films);
+}
+header('Content-Type: text/html; charset=UTF-8');
+?>
+<!doctype html>
+<html lang="it"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cineteca · phpDVDProfiler</title>
+<link rel="stylesheet" href="cineteca/stile.css">
+<script defer src="cineteca/app.js"></script>
+</head><body>
+<header><div class="wrap bar">
+<a class="brand" href="cineteca.php"><svg width="37" height="37" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="var(--accent)"/><g fill="#fff"><path d="M10 17h20v11q0 3-3 3H13q-3 0-3-3z"/><path d="M9 10l20-4 1 6-20 4z"/></g><path stroke="var(--accent)" stroke-width="2.6" d="M13 8l5 8m2-10 5 8"/><path fill="var(--accent)" d="M18 20l6 4-6 4z"/></svg>Cineteca</a>
+<nav><button id="library" aria-current="page"><i data-i="shelf"></i>Collezione</button><button id="stats"><i data-i="stats"></i>Statistiche</button></nav>
+<div class="tools"><a class="classic" href="index.php" aria-label="Versione classica"><span>Versione classica</span><i data-i="out"></i></a><button id="theme" aria-label="Tema scuro"><i data-i="moon"></i></button></div>
+</div></header>
+<main class="wrap">
+<section id="catalog">
+<div class="heading"><h1>La mia collezione</h1><span id="count" aria-live="polite"></span></div>
+<div class="toolbar">
+<label class="search"><i data-i="search"></i><input id="query" type="search" placeholder="Cerca titolo o regista" aria-label="Cerca titolo o regista"></label>
+<button id="filters" aria-expanded="false" aria-controls="panel"><i data-i="filter"></i>Filtri<span id="badge"></span></button>
+<label class="order"><i data-i="sort"></i><select aria-label="Ordina per" id="sort"><option>Titolo A–Z</option><option>Titolo Z–A</option><option>Più recenti</option><option>Più vecchi</option><option>Durata</option><option>N. collezione</option></select></label>
+<div class="switch"><button id="grid" aria-label="Griglia" aria-pressed="true"><i data-i="grid"></i></button><button id="list" aria-label="Elenco" aria-pressed="false"><i data-i="list"></i></button></div>
+</div>
+<div id="panel" hidden>
+<label>Genere<select id="genre"></select></label><label>Formato<select id="format"></select></label><label>Anno<select id="year"></select></label>
+<label>Copertine<select id="size"><option>Piccole</option><option selected>Medie</option><option>Grandi</option></select></label>
+<button id="reset">Azzera filtri</button></div>
+<div id="films"></div>
+<div id="empty" hidden><h2>Nessun titolo trovato</h2><button id="clear">Cancella ricerca e filtri</button></div>
+<button id="more" hidden>Mostra altri film</button>
+</section>
+<section id="summary" hidden></section>
+<p id="error" role="alert"></p>
+<noscript>Per questa vista serve JavaScript. <a href="index.php">Apri la versione classica</a></noscript>
+</main>
+<dialog id="detail" aria-labelledby="name"><button id="close" aria-label="Chiudi"><i data-i="close"></i></button><div id="info"></div></dialog>
+<dialog id="zoom" aria-label="Copertina"><button id="shrink">Chiudi</button><div id="large"></div></dialog>
+</body></html>
