@@ -12,7 +12,7 @@ if (!defined('IN_SCRIPT')) {
 function strftimeReplacement(string $format, ?int $timestamp = null)
 {
     global $lang;
-    return mb_convert_encoding(strftime($format, $timestamp, $lang['__strftime_locale']), 'WINDOWS-1252', 'UTF-8');
+    return strftime($format, $timestamp, $lang['__strftime_locale']);
 }
 
 function UpdateUpdateLast($str='0||0|0|0|0|0') {
@@ -128,7 +128,7 @@ function HideName($str) {
 global $HideNames, $IsPrivate;
     if (!$HideNames || $IsPrivate)
         return($str);
-    return(substr($str, 0, 1).'.');
+    return(mb_substr($str, 0, 1, 'UTF-8').'.');
 }
 
 function PhyspathToWebpath($string) {
@@ -456,78 +456,13 @@ function ReplaceSlashes($text, $searchfor='src') {
     return($text);
 }
 
-// Converts Windows-1252 characters as decimal entities into their HTML equivalents
+// Compatibility hooks for skins. Database and localized strings are already UTF-8.
 function fix1252($s) {
-$replacement = array(
-    "\x80" => '&euro;',   "\x81" => ' ',        "\x82" => '&sbquo;',  "\x83" => '&#x192;',
-    "\x84" => '&bdquo;',  "\x85" => '&hellip;', "\x86" => '&dagger;', "\x87" => '&Dagger;',
-    "\x88" => '&circ;',   "\x89" => '&permil;', "\x8a" => '&Scaron;', "\x8b" => '&lsaquo;',
-    "\x8c" => '&OElig;',  "\x8d" => ' ',        "\x8e" => '&#x17D;',  "\x8f" => ' ',
-    "\x90" => ' ',        "\x91" => '&lsquo;',  "\x92" => '&rsquo;',  "\x93" => '&ldquo;',
-    "\x94" => '&rdquo;',  "\x95" => '&bull;',   "\x96" => '&ndash;',  "\x97" => '&mdash;',
-    "\x98" => '&tilde;',  "\x99" => '&trade;',  "\x9a" => '&scaron;', "\x9b" => '&rsaquo;',
-    "\x9c" => '&oelig;',  "\x9d" => ' ',        "\x9e" => '&#x17E;',  "\x9f" => '&Yuml;',
-    "\xa0" => '&nbsp;',   "\xa1" => '&iexcl;',  "\xa2" => '&cent;',   "\xa3" => '&pound;',
-    "\xa4" => '&curren;', "\xa5" => '&yen;',    "\xa6" => '&brvbar;', "\xa7" => '&sect;',
-    "\xa8" => '&uml;',    "\xa9" => '&copy;',   "\xaa" => '&ordf;',   "\xab" => '&laquo;',
-    "\xac" => '&not;',    "\xad" => '&shy;',    "\xae" => '&reg;',    "\xaf" => '&macr;',
-    "\xb0" => '&deg;',    "\xb1" => '&plusmn;', "\xb2" => '&sup2;',   "\xb3" => '&sup3;',
-    "\xb4" => '&acute;',  "\xb5" => '&micro;',  "\xb6" => '&para;',   "\xb7" => '&middot;',
-    "\xb8" => '&ccedil;', "\xb9" => '&sup1;',   "\xba" => '&ordm;',   "\xbb" => '&raquo;',
-    "\xbc" => '&frac14;', "\xbd" => '&frac12;', "\xbe" => '&frac34;', "\xbf" => '&iquest;',
-    "\xc0" => '&Agrave;', "\xc1" => '&Aacute;', "\xc2" => '&Acirc;',  "\xc3" => '&Atilde;',
-    "\xc4" => '&Auml;',   "\xc5" => '&Aring;',  "\xc6" => '&AElig;',  "\xc7" => '&Ccedil;',
-    "\xc8" => '&Egrave;', "\xc9" => '&Eacute;', "\xca" => '&Ecirc;',  "\xcb" => '&Euml;',
-    "\xcc" => '&Igrave;', "\xcd" => '&Iacute;', "\xce" => '&Icirc;',  "\xcf" => '&Iuml;',
-    "\xd0" => '&ETH;',    "\xd1" => '&Ntilde;', "\xd2" => '&Ograve;', "\xd3" => '&Oacute;',
-    "\xd4" => '&Ocirc;',  "\xd5" => '&Otilde;', "\xd6" => '&Ouml;',   "\xd7" => '&times;',
-    "\xd8" => '&Oslash;', "\xd9" => '&Ugrave;', "\xda" => '&Uacute;', "\xdb" => '&Ucirc;',
-    "\xdc" => '&Uuml;',   "\xdd" => '&Yacute;', "\xde" => '&THORN;',  "\xdf" => '&szlig;',
-    "\xe0" => '&agrave;', "\xe1" => '&aacute;', "\xe2" => '&acirc;',  "\xe3" => '&atilde;',
-    "\xe4" => '&auml;',   "\xe5" => '&aring;',  "\xe6" => '&aelig;',  "\xe7" => '&ccedil;',
-    "\xe8" => '&egrave;', "\xe9" => '&eacute;', "\xea" => '&ecirc;',  "\xeb" => '&euml;',
-    "\xec" => '&igrave;', "\xed" => '&iacute;', "\xee" => '&icirc;',  "\xef" => '&iuml;',
-    "\xf0" => '&eth;',    "\xf1" => '&ntilde;', "\xf2" => '&ograve;', "\xf3" => '&oacute;',
-    "\xf4" => '&ocirc;',  "\xf5" => '&otilde;', "\xf6" => '&ouml;',   "\xf7" => '&divide;',
-    "\xf8" => '&oslash;', "\xf9" => '&ugrave;', "\xfa" => '&uacute;', "\xfb" => '&ucirc;',
-    "\xfc" => '&uuml;',   "\xfd" => '&yacute;', "\xfe" => '&thorn;',  "\xff" => '&yuml;'
-    );
-    return(str_replace(array_keys($replacement), array_values($replacement), $s));
+    return $s;
 }
 
-// Converts ISO8859-5 characters as decimal entities into their HTML equivalents
 function fix88595($s) {
-global $ISO88595;
-
-    if (!$ISO88595)
-        return($s);
-$replacement = array(
-    "\xa0" => '&nbsp;',   "\xa1" => '&#x401;', "\xa2" => '&#x402;', "\xa3" => '&#x403;',
-    "\xa4" => '&#x404;',  "\xa5" => '&#x405;', "\xa6" => '&#x406;', "\xa7" => '&#x407;',
-    "\xa8" => '&#x408;',  "\xa9" => '&#x409;', "\xaa" => '&#x40a;', "\xab" => '&#x40b;',
-    "\xac" => '&#x40c;',  "\xad" => '&#x0ad;', "\xae" => '&#x40e;', "\xaf" => '&#x40f;',
-    "\xb0" => '&#x410;',  "\xb1" => '&#x411;', "\xb2" => '&#x412;', "\xb3" => '&#x413;',
-    "\xb4" => '&#x414;',  "\xb5" => '&#x415;', "\xb6" => '&#x416;', "\xb7" => '&#x417;',
-    "\xb8" => '&#x418;',  "\xb9" => '&#x419;', "\xba" => '&#x41a;', "\xbb" => '&#x41b;',
-    "\xbc" => '&#x41c;',  "\xbd" => '&#x41d;', "\xbe" => '&#x41e;', "\xbf" => '&#x41f;',
-    "\xc0" => '&#x420;',  "\xc1" => '&#x421;', "\xc2" => '&#x422;', "\xc3" => '&#x423;',
-    "\xc4" => '&#x424;',  "\xc5" => '&#x425;', "\xc6" => '&#x426;', "\xc7" => '&#x427;',
-    "\xc8" => '&#x428;',  "\xc9" => '&#x429;', "\xca" => '&#x42a;', "\xcb" => '&#x42b;',
-    "\xcc" => '&#x42c;',  "\xcd" => '&#x42d;', "\xce" => '&#x42e;', "\xcf" => '&#x42f;',
-    "\xd0" => '&#x430;',  "\xd1" => '&#x431;', "\xd2" => '&#x432;', "\xd3" => '&#x433;',
-    "\xd4" => '&#x434;',  "\xd5" => '&#x435;', "\xd6" => '&#x436;', "\xd7" => '&#x437;',
-    "\xd8" => '&#x438;',  "\xd9" => '&#x439;', "\xda" => '&#x43a;', "\xdb" => '&#x43b;',
-    "\xdc" => '&#x43c;',  "\xdd" => '&#x43d;', "\xde" => '&#x43e;', "\xdf" => '&#x43f;',
-    "\xe0" => '&#x440;',  "\xe1" => '&#x441;', "\xe2" => '&#x442;', "\xe3" => '&#x443;',
-    "\xe4" => '&#x444;',  "\xe5" => '&#x445;', "\xe6" => '&#x446;', "\xe7" => '&#x447;',
-    "\xe8" => '&#x448;',  "\xe9" => '&#x449;', "\xea" => '&#x44a;', "\xeb" => '&#x44b;',
-    "\xec" => '&#x44c;',  "\xed" => '&#x44d;', "\xee" => '&#x44e;', "\xef" => '&#x44f;',
-    "\xf0" => '&#x2116;', "\xf1" => '&#x451;', "\xf2" => '&#x452;', "\xf3" => '&#x453;',
-    "\xf4" => '&#x454;',  "\xf5" => '&#x455;', "\xf6" => '&#x456;', "\xf7" => '&#x457;',
-    "\xf8" => '&#x458;',  "\xf9" => '&#x459;', "\xfa" => '&#x45a;', "\xfb" => '&#x45b;',
-    "\xfc" => '&#x45c;',  "\xfd" => '&#x0a7;', "\xfe" => '&#x45e;', "\xff" => '&#x45f;'
-    );
-    return(str_replace(array_keys($replacement), array_values($replacement), $s));
+    return $s;
 }
 
 function my_mktime() {
@@ -903,7 +838,7 @@ global $maxheadshotwidth, $ClassColor;
             function ($matches) {
                 return "%" . dechex(ord($matches[0]));
             },
-            htmlspecialchars($imagename, ENT_COMPAT, "ISO-8859-1")
+            htmlspecialchars($imagename, ENT_COMPAT, "UTF-8")
         );
         $filenameurl = $escapedfilename
             ? str_replace("'", "%27", $escapedfilename)
@@ -1038,14 +973,14 @@ function GetRatingLogo($locale, $ratingsystem, $rating) {
     $rfn = "rating_{$locale}_" . str_replace('/', '-', strtolower($ratingsystem.'_'.$rating)) . '.gif';
     if (extension_loaded('intl')) {
         $transliterator = Transliterator::createFromRules(':: Any-Latin; :: Latin-ASCII; :: NFD; :: [:Nonspacing Mark:] Remove; :: Lower(); :: NFC;', Transliterator::FORWARD);
-        $normalized = $transliterator->transliterate(mb_convert_encoding($rfn, 'ISO-8859-1', 'UTF-8'));
+        $normalized = $transliterator->transliterate($rfn);
         $logo = _testFile($normalized);
         if ($logo) {
             return $logo;
         }
     }
 
-    $normalized = iconv('ISO-8859-1', 'ascii//TRANSLIT', $rfn);
+    $normalized = iconv('UTF-8', 'ascii//TRANSLIT', $rfn);
     $logo = _testFile($normalized);
     if ($logo) {
         return $logo;

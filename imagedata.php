@@ -204,7 +204,7 @@ if ($ii) {
     @ob_flush();
 
     // init ...
-    srand((double)microtime()*1000000);
+    srand((float)microtime()*1000000);
     #$remote_page = 'http://andy.snowhopers.com/ii/do_upload.php';
     $remote_page = 'http://dvdaholic.me.uk/ii/do_upload.php';
     $boundary = '---------------------------'.substr(md5(rand(0,32000)),0,10);

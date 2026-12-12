@@ -55,12 +55,12 @@ global $debugskin;
         !$allowskins &&
         !$allowpopupimages &&
         !$allowwidths) {
-        header('Content-Type: text/html; charset="windows-1252";');
+        header('Content-Type: text/html; charset="UTF-8";');
         echo<<<EOT
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
 <html>
 <head>
-<META HTTP-EQUIV="Content-Type" CONTENT="text/html; CHARSET=windows-1252">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; CHARSET=UTF-8">
 <title>{$lang['PREFS']['USERPREFS']}</title>
 <link rel="stylesheet" type="text/css" href="format.css.php">
 </head>
@@ -75,14 +75,14 @@ EOT;
         exit;
     }
 
-    SendNoCacheHeaders('Content-Type: text/html; charset="windows-1252";');
+    SendNoCacheHeaders('Content-Type: text/html; charset="UTF-8";');
 
     $ddstyle = 'style="margin:3px 0 0 5px"';
     echo<<<EOT
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
 <html>
 <head>
-<META HTTP-EQUIV="Content-Type" CONTENT="text/html; CHARSET=windows-1252">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; CHARSET=UTF-8">
 <title>{$lang['PREFS']['USERPREFS']}</title>
 <link rel="stylesheet" type="text/css" href="format.css.php">
 <script type="text/javascript">
