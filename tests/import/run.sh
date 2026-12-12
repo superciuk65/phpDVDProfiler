@@ -97,7 +97,7 @@ INSERT INTO DVDPROFILER_dvd_credits (id,lineno,caid,creditsubtype) VALUES
  ('TEST00000001',1,41,'Director'),('TEST00000003',1,41,'Director');
 SQL
 person() {
-    web php -r '$_GET=["person"=>$argv[1],"kind"=>$argv[2]]; include "cineteca.php";' "$1" "$2"
+    web php -r '$_GET=["person"=>$argv[1],"kind"=>$argv[2]]; include "cineteca.php";' -- "$1" "$2"
 }
 person 41 cast | web php -r 'exit(array_column(json_decode(stream_get_contents(STDIN),true),"role")===["Lia","Eva","Mia"] ? 0 : 1);'
 person 41 crew | web php -r 'exit(array_column(json_decode(stream_get_contents(STDIN),true),"id")===["TEST00000003","TEST00000001"] ? 0 : 1);'
