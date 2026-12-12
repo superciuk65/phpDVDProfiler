@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+name="dvdtest$(openssl rand -hex 8)"
+export DVD_TEST_SECRET="$(openssl rand -hex 24)"
+compose() { docker compose -f "${DVD_TEST_COMPOSE:-tests/import/compose.yaml}" "$@"; }
+admin() {
+    compose exec -T db sh -c 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb -N -uroot'
+}
+sql() { admin <<< "USE $name; $(cat)"; }
+web() {
+    compose exec -T -e DVD_TEST_SECRET -e DVD_TEST_NAME="$name" -w "/tmp/$name" web "$@"
+}
+admin <<< "CREATE DATABASE $name;"
+cleanup() {
+    admin <<< "DROP DATABASE $name;"
+    admin <<< "DROP USER IF EXISTS '$name'@'%';"
+    compose exec -T web php -r '
+        $dir = "/tmp/".$argv[1];
+        if (!is_dir($dir)) exit;
+        $files = new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS);
+        foreach (new RecursiveIteratorIterator($files, RecursiveIteratorIterator::CHILD_FIRST) as $file)
+            $file->isLink() || !$file->isDir() ? unlink($file) : rmdir($file);
+        rmdir($dir);
+    ' "$name"
+}
+trap cleanup EXIT
+admin <<< "CREATE USER '$name'@'%' IDENTIFIED BY '$DVD_TEST_SECRET'; GRANT ALL ON $name.* TO '$name'@'%';"
+git show HEAD:schema.sql | sql
+compose exec -T web mkdir "/tmp/$name"
+git archive HEAD | web tar -xf -
+web sh -c 'cat > localsiteconfig.php' <<'PHP'
+<?php
+$dbhost='db';
+$dbuser=$dbname=getenv('DVD_TEST_NAME');
+$dbpasswd=getenv('DVD_TEST_SECRET');
+$table_prefix='DVDPROFILER_';
+$xmlfile='collection.xml';
+$update_login=$dbuser;
+$update_pass=$dbpasswd;
+PHP
+run_import() {
+    web sh -c 'cat > collection.xml'
+    web php index.php 'action=update'
+}
+years() {
+    sql <<< "SELECT GROUP_CONCAT(productionyear ORDER BY id) FROM DVDPROFILER_dvd"
+}
+# First import must keep the profile, leave its year empty and continue.
+git show HEAD:tests/import/invalid.xml | run_import
+test "$(years)" = '2020,,2023'
+test "$(sql <<< "SELECT COUNT(*) FROM DVDPROFILER_dvd WHERE id='TEST00000002' AND productionyear=''")" = 1
+git show HEAD:tests/import/valid.xml | run_import
+test "$(years)" = '2020,2024,2023'
+git show HEAD:tests/import/invalid.xml | run_import
+test "$(years)" = '2020,2024,2023'
+if git show HEAD:tests/import/valid.xml | sed 's/2020/1999/; /<\/Collection>/d' | run_import; then
+    echo 'Truncated XML unexpectedly accepted' >&2
+    exit 1
+fi
+test "$(years)" = '2020,2024,2023'
+echo 'PASS initial and incremental production years and rollback'
+
+# Change the first title's year so a partial commit is observable.
+reject_import() {
+    local reason=$1
+    if run_import; then
+        echo "Unexpected success for $reason" >&2
+        exit 1
+    fi
+    test "$(years)" = '2020,2024,2023'
+    echo "PASS $reason"
+}
+git show HEAD:tests/import/valid.xml | sed 's/2020/1999/;s/TEST00000002/TEST00000001/g' | reject_import duplicate
+git show HEAD:tests/import/valid.xml | awk '
+    /^  <DVD>$/ {profile++}
+    profile==2 && /^  <\/?DVD>$/ {sub("DVD","Item")}
+    {sub("2020","1999"); print}
+' | reject_import unknown-element
+
+catalogue() {
+    web php -r '$_GET["catalogo"]=1; include "cineteca.php";'
+}
+detail() {
+    web php -r '$_GET["film"]="TEST00000001"; include "cineteca.php";'
+}
+catalogue | web php -r 'exit(count(json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR))===3 ? 0 : 1);'
+detail | web php -r 'exit(is_object(json_decode(stream_get_contents(STDIN))) ? 0 : 1);'
+echo '$hideowned=true;' | web sh -c 'cat >> localsiteconfig.php'
+test "$(catalogue)" = '[]'
+test "$(detail)" = 'null'
+echo 'PASS hidden catalogue and details'
+
+# Recreate legacy table settings under a separate prefix, without needing git history.
+git show HEAD:schema.sql | sed 's/DVDPROFILER_/LEGACY_/g;s/ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci/ENGINE=MyISAM DEFAULT CHARSET=latin1/g' | sql
+sql <<< "INSERT INTO LEGACY_dvd(id,title) VALUES ('TEST00000004', _latin1 0x43616666E82080)"
+test "$(sql <<< 'SELECT HEX(title) FROM LEGACY_dvd')" = '43616666E82080'
+for migration in innodb utf8; do
+    git show "HEAD:migrations/migrate-$migration.sql" | sed 's/DVDPROFILER_/LEGACY_/g' | sql
+done
+test "$(sql <<< "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND LEFT(table_name,7)='LEGACY_' AND engine='InnoDB' AND table_collation='utf8mb4_unicode_520_ci'")" = 20
+test "$(sql <<< 'SELECT HEX(title) FROM LEGACY_dvd')" = '43616666C3A820E282AC'
+echo 'PASS legacy migration with accented text and euro sign'
