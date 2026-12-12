@@ -12,14 +12,14 @@ include('siteconfig.php');
 if (is_readable($localsiteconfig))
     include($localsiteconfig);
 
-header('Content-Type: text/javascript; charset="windows-1252";');
+header('Content-Type: text/javascript; charset="UTF-8";');
 ?>
-/* Vision Slidemenü 1.0                        */
+/* Vision SlidemenÃ¼ 1.0                        */
 /* Copyright (C) 2002 Matthias Mohr            */
 /* E-mail: webmaster@mamo-net.de               */
 /* Homepage: http://www.mamo-net.de            */
 /* ------------------------------------------- */
-/* Sie dürfen dieses Script frei benutzen wenn */
+/* Sie dÃ¼rfen dieses Script frei benutzen wenn */
 /* dieser Corpright Hinweis bestehen bleibt.   */
 
 <!--

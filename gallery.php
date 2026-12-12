@@ -25,7 +25,7 @@ $galleryver = "2 v1.5";
 defined('IN_SCRIPT') || define('IN_SCRIPT', 1);
 include_once('global.php');
 
-header('Content-Type: text/html; charset="windows-1252";');
+header('Content-Type: text/html; charset="UTF-8";');
 
 function get_children($id,$bs){
     global $sql, $DVD_TABLE, $db, $plusclass, $FnExt, $FnWebPath, $img_physpath, $PHP_SELF;
@@ -179,7 +179,7 @@ function css($divheight, $divwidth){
 <head>
  <title><?php echo $Title; ?></title>
  <link rel="stylesheet" type="text/css" href="./format.css.php">
- <meta http-equiv="content-type" content="text/html; charset=windows-1252">
+ <meta http-equiv="content-type" content="text/html; charset=UTF-8">
  <script type="text/javascript">
   <!--
    function dh(theitems, obj) {
@@ -846,7 +846,7 @@ site_header();
 
 while($dvd = $db->sql_fetch_array($result)) {
 
-    $name = strtoupper(substr($dvd['sorttitle'], 0 , 1));
+    $name = htmlspecialchars(mb_strtoupper(mb_substr($dvd['sorttitle'], 0, 1, 'UTF-8'), 'UTF-8'), ENT_QUOTES, 'UTF-8');
     $name = preg_replace('/([0-9])/', '0-9', $name);
     if ($name == $vname)
             $name = "";
