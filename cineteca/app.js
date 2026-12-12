@@ -153,22 +153,66 @@ function artwork(f,d){
  }
  return side;
 }
-function people(parent,label,rows){
+const roles={Director:'Regia',Screenwriter:'Sceneggiatura',Writer:'Testi',Producer:'Produzione',Composer:'Musica',Cinematographer:'Fotografia',Editor:'Montaggio'};
+function job(a,kind){
+ if(kind==='cast')return group(a.role,+a.voice?'Voce':'',+a.uncredited?'Non accreditato':'')||'Cast';
+ return a.customrole||roles[a.creditsubtype]||a.creditsubtype||a.credittype;
+}
+function portrait(a){
+ const avatar=node('span',a.actorname.trim().split(/\s+/).slice(0,2).map(s=>s[0]).join(''),'avatar');
+ if(a.photo){
+  const img=node('img');
+  img.alt='';
+  img.onload=()=>avatar.replaceChildren(img);
+  img.src=a.photo;
+ }
+ return avatar;
+}
+$('returnFilm').onclick=()=>$('person').close();
+async function filmography(a,kind){
+ const heading=node('h2',a.actorname);
+ heading.id='personName';
+ $('personHeader').replaceChildren(portrait(a),heading);
+ const list=node('div','Caricamento…');
+ $('works').replaceChildren(list);
+ $('person').showModal();
+ $('person').scrollTop=0;
+ try {
+  const rows=await get('?'+new URLSearchParams({person:a.caid,kind}));
+  const byId=new Map(films.map(f=>[f.id,f]));
+  const titles=new Map();
+  for(const row of rows){
+   if(!byId.has(row.id))continue;
+   if(!titles.has(row.id))titles.set(row.id,new Set());
+   titles.get(row.id).add(job(row,kind));
+  }
+  list.replaceChildren(node('h3',titles.size===1?'1 titolo in collezione':titles.size+' titoli in collezione'));
+  for(const [id,jobs] of titles){
+   const f=byId.get(id);
+   const button=node('button',null,'work');
+   const label=node('span',f.title);
+   label.append(node('small',group(f.productionyear,...jobs)));
+   button.append(poster(f),label);
+   if(id===selected.id)button.setAttribute('aria-current','true');
+   button.onclick=()=>{
+    $('person').close();
+    if(id!==selected.id)openFilm(f);
+   };
+   list.append(button);
+  }
+ } catch {list.textContent='Filmografia non disponibile.'}
+}
+function people(parent,label,rows,kind){
  if(!rows.length)return;
  const grid=node('div',null,'people');
  parent.append(node('h3',label),grid);
  for(const a of rows){
-  const item=node('div',null,'credit');
-  const avatar=node('span',a.actorname.trim().split(/\s+/).slice(0,2).map(s=>s[0]).join(''),'avatar');
-  if(a.photo){
-   const img=node('img');
-   img.alt='';
-   img.onload=()=>avatar.replaceChildren(img);
-   img.src=a.photo;
-  }
-  const text=node('div',a.actorname);
-  text.append(node('small',a.job));
-  item.append(avatar,text);
+  const item=node('button',null,'credit');
+  const text=node('span',a.actorname);
+  text.append(node('small',job(a,kind)));
+  item.append(portrait(a),text);
+  item.setAttribute('aria-haspopup','dialog');
+  item.onclick=()=>filmography(a,kind);
   grid.append(item);
  }
 }
@@ -179,10 +223,9 @@ function sections(f,d,extra){
   if(value)extra.append(node('h3',label),node('p',value));
  }
  field('Trama',d.overview);
- const roles={Director:'Regia',Screenwriter:'Sceneggiatura',Writer:'Testi',Producer:'Produzione',Composer:'Musica',Cinematographer:'Fotografia',Editor:'Montaggio'};
- people(extra,'Regia e troupe',d.crew.map(a=>({...a,job:a.customrole||roles[a.creditsubtype]||a.creditsubtype||a.credittype})));
+ people(extra,'Regia e troupe',d.crew,'crew');
  if(!d.crew.some(a=>a.creditsubtype==='Director'))field('Regia',f.primedirector);
- people(extra,'Cast',d.cast.map(a=>({...a,job:group(a.role,+a.voice?'Voce':'',+a.uncredited?'Non accreditato':'')})));
+ people(extra,'Cast',d.cast,'cast');
  for(const [label,ids] of [['Nel cofanetto',d.parents],['Contenuto del cofanetto',d.children]]){
   const related=ids.map(id=>films.find(t=>t.id===id)).filter(Boolean);
   if(related.length)extra.append(node('h3',label));
