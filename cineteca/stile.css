@@ -137,3 +137,20 @@ h1{font-size:clamp(27px,8.4vw,36px)}.heading{gap:10px;justify-content:space-betw
 #panel input{display:block;width:100%;margin-top:5px;height:48px;border-radius:var(--radius);background:var(--paper);border:1px solid var(--border);padding:0 10px;font-size:16px}
 #searchStatus{margin:0;align-self:center;color:var(--secondary);font-size:14px}
 @media(min-width:701px){#searchStatus{grid-column:span 3}}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0 12px}
+.metrics>div{background:var(--tint);border-radius:14px;padding:18px;color:var(--accent)}
+.metrics span{font-weight:600;font-size:14px}
+.metrics strong{display:block;font:normal clamp(22px,3vw,34px) Georgia,serif;margin-top:6px}
+.panels{align-items:start}
+.panels article{min-width:0}
+.panels h2{font-size:26px;margin-bottom:12px}
+.statRow{display:block;width:100%;text-align:left;padding:7px;min-height:48px}
+.statRow:hover,.statRow:focus-visible{background:var(--soft)}
+.statRow .line{margin:0;gap:8px;overflow-wrap:anywhere}
+.statRow strong{color:var(--accent)}
+.statRow progress{display:block;margin-top:5px}
+@media(max-width:600px){
+ .metrics{grid-template-columns:1fr;gap:6px}
+ .metrics>div{display:flex;align-items:center;justify-content:space-between;padding:10px 14px}
+ .metrics strong{margin:0}
+}

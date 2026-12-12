@@ -25,10 +25,22 @@ function libraryJson($value) {
     exit;
 }
 // Cast and crew have independent ID sequences, even for identical names.
+if (isset($_GET['rankings'])) {
+    $rankings = [];
+    foreach (['cast'=>[$DVD_ACTOR_TABLE,$DVD_COMMON_ACTOR_TABLE],
+              'director'=>[$DVD_CREDITS_TABLE,$DVD_COMMON_CREDITS_TABLE]] as $kind=>[$table,$names]) {
+        $role = $kind === 'director' ? "AND a.creditsubtype='Director'" : '';
+        $rankings[$kind] = libraryRows("SELECT a.caid,c.fullname AS actorname,COUNT(DISTINCT a.id) AS titles
+            FROM $table a JOIN $names c ON c.caid=a.caid JOIN $DVD_TABLE d ON d.id=a.id
+            WHERE $whereVisible AND a.caid>0 $role
+            GROUP BY a.caid,c.fullname ORDER BY titles DESC,c.fullname,a.caid LIMIT 10");
+    }
+    libraryJson($rankings);
+}
 if (isset($_GET['person'])) {
     $id = filter_var($_GET['person'], FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
     $kind = $_GET['kind'] ?? '';
-    if (!$id || !in_array($kind, ['cast','crew'], true)) {
+    if (!$id || !in_array($kind, ['cast','crew','director'], true)) {
         http_response_code(400);
         libraryJson(null);
     }
@@ -39,9 +51,10 @@ if (isset($_GET['person'])) {
         $table = $DVD_CREDITS_TABLE;
         $fields = 'a.credittype,a.creditsubtype,a.customrole';
     }
+    $role = $kind === 'director' ? "AND a.creditsubtype='Director'" : '';
     libraryJson(libraryRows("SELECT a.id,$fields FROM $table a
         JOIN $DVD_TABLE d ON d.id=a.id
-        WHERE a.caid=$id AND $whereVisible
+        WHERE a.caid=$id AND $whereVisible $role
         ORDER BY d.productionyear+0 DESC,d.sorttitle,d.id,a.lineno"));
 }
 if (isset($_GET['film'])) {
@@ -163,6 +176,11 @@ if (isset($_GET['catalogo'])) {
     }
     unset($film);
     $positions = array_flip(array_column($films, 'id'));
+    // Skip a box's aggregate runtime only when a child is also in this catalogue.
+    foreach (libraryRows("SELECT DISTINCT b.id FROM $DVD_BOXSET_TABLE b
+        JOIN $DVD_TABLE d ON d.id=b.child WHERE $whereVisible AND b.child<>b.id") as $box) {
+        if (isset($positions[$box['id']])) $films[$positions[$box['id']]]['hasVisibleChildren'] = true;
+    }
     foreach (['genres'=>[$DVD_GENRES_TABLE,'genre'], 'audio'=>[$DVD_AUDIO_TABLE,'audiocontent'],
               'subtitles'=>[$DVD_SUBTITLE_TABLE,'subtitle']] as $key=>[$table,$field]) {
         $rows = libraryRows("SELECT DISTINCT a.id,a.$field AS item FROM $table a
