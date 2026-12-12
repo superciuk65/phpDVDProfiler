@@ -1,11 +1,11 @@
 <?php
 
 function MakeAPercentage($value, $total, $decimals=0) {
-    if ($total == 0)
+    if ($total == 0 || $value == 0)
         return(0);
     $frac = $value*100/$total;
     $j = log10($frac);
-    $round = ($j>0)? $decimals: -1*floor($j);
+    $round = ($j>0)? $decimals: -(int)floor($j);
     $frac = round($frac, $round);
     return($frac);
 }
@@ -122,7 +122,7 @@ EOT;
     $sql = "SELECT SUM(runningtime) AS total, COUNT(runningtime) AS numfound  FROM $DVD_TABLE WHERE collectiontype='owned' $noadult $runtimespecialcondition";
     $result = $db->sql_query($sql) or die($db->sql_error());
     $dvd = $db->sql_fetchrow($result);
-    $totaltime = $dvd['total'];
+    $totaltime = $dvd['total'] ?? 0;
     $totalnum = $dvd['numfound'];
     if ($totalnum == 0)
         $totalnum = 1;
@@ -143,7 +143,7 @@ EOT;
             printf("<tr><td class=f3np>$lang[TOTALPAID]</td>"
                 ."<td class=f2np>$lang[THETOTAL]</td>"
                 ."<td class=f2np>$lang[AVGPERPROF]</td></tr>\n",
-                $dvd['ppci'],
+                $dvd['ppci'] ?: $lang['UNKNOWN'],
                 my_money_format($dvd['ppci'], $paid), $dvd['ppci'], $dvd['num'],
                 my_money_format($dvd['ppci'], round($paid/$dvd['num'], money_digits($dvd['ppci']))), $dvd['ppci']);
         }
@@ -160,7 +160,7 @@ EOT;
             printf("<tr><td class=f3np>$lang[TOTALSRP]</td>"
                 ."<td class=f2np>$lang[THETOTAL]</td>"
                 ."<td class=f2np>$lang[AVGPERPROF]</td></tr>\n",
-                $dvd['sci'],
+                $dvd['sci'] ?: $lang['UNKNOWN'],
                 my_money_format($dvd['sci'], $srp), $dvd['sci'], $dvd['num'],
                 my_money_format($dvd['sci'], round($srp/$dvd['num'], money_digits($dvd['sci']))), $dvd['sci']);
         }
@@ -461,7 +461,7 @@ EOT;
         printf("<tr><td class=f3np>%s</td>"
             ."<td align=center class=f2np>$centertable</td>"
             ."<td align=center class=f2np>$centertable</td></tr>\n",
-            GenreTranslation($key),
+            $key === '' ? $lang['UNKNOWN'] : GenreTranslation($key),
             $genre[$key]['primetotal'], $genre[$key]['primefrac'],
             $genre[$key]['alltotal'], $genre[$key]['allfrac']);
     }
@@ -498,9 +498,10 @@ EOT;
         ."ORDER BY total DESC,fma";
     $result = $db->sql_query($sql) or die($db->sql_error());
     while ($dvd = $db->sql_fetchrow($result)) {
-        printf("<tr><td align=center class=f3np>%s:1</td>"
+        printf("<tr><td align=center class=f3np>%s</td>"
             ."<td align=center class=f2np>$centertable</td></tr>\n",
-            $dvd['fma'], $dvd['total'], MakeAPercentage($dvd['total'], $total));
+            empty($dvd['fma']) ? $lang['UNKNOWN'] : $dvd['fma'] . ':1',
+            $dvd['total'], MakeAPercentage($dvd['total'], $total));
     }
     $db->sql_freeresult($result);
     echo "</table></center><BR>\n";
