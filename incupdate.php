@@ -523,7 +523,7 @@ function TrueFalse(&$str) {
 function GetHashs(&$oldhashs) {
 global $db, $DVD_TABLE;
 
-    $result = $db->sql_query("SELECT id,hashprofile,hashnocolid,hashcast,hashcrew FROM $DVD_TABLE") or die($db->sql_error());
+    $result = $db->sql_query("SELECT id,hashprofile,hashnocolid,hashcast,hashcrew,productionyear FROM $DVD_TABLE") or die($db->sql_error());
     while ($row = $db->sql_fetchrow($result)) {
         $id = array_shift($row);
         $oldhashs[$id] = $row;
@@ -1353,6 +1353,17 @@ global $db_schema_version, $AddBannerOnThumbnails;
     }
     $db->sql_query("SET autocommit=0;") or die($db->sql_error());
     $db->sql_transaction('begin') or die($db->sql_error());
+    global $inbrowser, $eoln;
+    $year = trim($dvd_info['PRODUCTIONYEAR'][0]['VALUE'] ?? '');
+    if ($year !== '' && !preg_match('/^[0-9]{1,4}$/D', $year)) {
+        $previous = $oldhashs['productionyear'] ?? '';
+        $message = sprintf('Invalid ProductionYear "%s" for %s [%s]. Using "%s".',
+            $year, $dvd_info['TITLE'][0]['VALUE'] ?? '', $TheProfileID, $previous);
+        $message = preg_replace('/[[:cntrl:]]/', ' ', $message);
+        echo ($inbrowser ? htmlspecialchars($message, ENT_QUOTES | ENT_SUBSTITUTE, 'ISO-8859-1') : $message) . $eoln;
+        $year = $previous;
+    }
+
     if ($delete != 1)   // Don't bother if we've already nuked the entire db ...
         DeleteFromTables($TheProfileID, $hashs['hashcast']!=$oldhashs['hashcast'], $hashs['hashcrew']!=$oldhashs['hashcrew']);
 
@@ -1921,7 +1932,7 @@ global $db_schema_version, $AddBannerOnThumbnails;
     $f .= ',ratingage';         $v .= ",'" . (isset($dvd_info['RATINGAGE'][0]['VALUE']) ? $db->sql_escape($dvd_info['RATINGAGE'][0]['VALUE']) : '') . "'";
     $f .= ',ratingvariant';         $v .= ",'" . (!empty($dvd_info['RATINGVARIANT'][0]['VALUE']) ? $db->sql_escape($dvd_info['RATINGVARIANT'][0]['VALUE']) : '') . "'";
     $f .= ',ratingdetails';         $v .= ",'" . (!empty($dvd_info['RATINGDETAILS'][0]['VALUE']) ? $db->sql_escape($dvd_info['RATINGDETAILS'][0]['VALUE']) : '') . "'";
-    $f .= ',productionyear';        $v .= ",'" . StringIfThere($dvd_info['PRODUCTIONYEAR'][0]['VALUE']) . "'";
+    $f .= ',productionyear';        $v .= ",'" . $db->sql_escape($year) . "'";
     $f .= ',released';          $v .= "," . MakeAUnixTime(@$dvd_info['RELEASED'][0]['VALUE'], 'NULL');
     $f .= ',runningtime';           $v .= ','  . (isset($dvd_info['RUNNINGTIME'][0]['VALUE']) ? $dvd_info['RUNNINGTIME'][0]['VALUE'] : 0);
     $f .= ',casetype';          $v .= ",'$casetype'";
