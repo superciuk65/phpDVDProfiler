@@ -6,6 +6,7 @@ header('Cache-Control: private, no-store');
 header('X-Content-Type-Options: nosniff');
 
 $visibility = ["collectiontype='owned'"];
+if ($hideowned) $visibility[] = "1=0";
 if ($removetabbed) $visibility[] = "auxcolltype=''";
 if (!DisplayIfIsPrivateOrAlways($handleadult)) $visibility[] = 'isadulttitle=0';
 $whereVisible = implode(' AND ', $visibility);
