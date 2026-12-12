@@ -18,4 +18,6 @@ docker compose -f tests/import/compose.yaml down
 unset DVD_TEST_ROOT
 ```
 
-The runner uses committed HEAD. It creates a separate random database and account, checks both incremental imports, changes the first year in a truncated file and verifies rollback. It removes its temporary database, account and source copy on exit. The empty-year case above remains a manual check. DVD_TEST_COMPOSE is reserved for an equivalent isolated test stack with db and web services.
+The runner uses committed HEAD. It creates a separate random database and account, checks a first import with an invalid year and both incremental imports, changes the first year in a truncated file and verifies rollback. It removes its temporary database, account and source copy on exit. DVD_TEST_COMPOSE is reserved for an equivalent isolated test stack with db and web services.
+
+The XML import regression workflow builds the disposable stack on pushes to main or codex/import-tests and on pull requests targeting main. It requires read access to repository contents only.
