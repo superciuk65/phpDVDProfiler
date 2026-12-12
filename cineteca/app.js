@@ -364,8 +364,12 @@ async function loadRankings(){
   for(const kind of ['cast','director']){
    const panel=$(kind+'Ranking');
    panel.replaceChildren();
-   for(const a of data[kind]){
-    statRow(panel,a.actorname,Number(a.titles),()=>filmography(a,kind));
+   const entries=data[kind];
+   for(const a of entries){
+    const sameName=entries.filter(other=>other.actorname===a.actorname);
+    const name=a.actorname||'Nome sconosciuto';
+    const label=sameName.length>1?name+' ('+(sameName.indexOf(a)+1)+')':name;
+    statRow(panel,label,Number(a.titles),()=>filmography({...a,actorname:label},kind));
    }
    if(!data[kind].length)panel.textContent='Nessun credito disponibile';
   }
