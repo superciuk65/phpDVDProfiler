@@ -134,7 +134,7 @@ if (isset($_GET['credits'])) {
         if (trim($value) === '') continue;
         // LIKE follows the column collation. Treat user-supplied wildcards literally.
         $literal = strtr(trim($value), ['!'=>'!!','%'=>'!%','_'=>'!_']);
-        $pattern = "LIKE CONVERT(0x" . bin2hex('%'.$literal.'%') . " USING utf8mb4) ESCAPE '!'";
+        $pattern = "LIKE _utf8mb4 0x" . bin2hex('%'.$literal.'%') . " ESCAPE '!'";
         $role = $key === 'director' ? "AND a.creditsubtype='Director'" : '';
         $match = "EXISTS (SELECT 1 FROM $table a JOIN $names c ON c.caid=a.caid
             WHERE a.id=d.id AND a.caid>0 $role
