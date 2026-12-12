@@ -1,0 +1,19 @@
+name: dvd-import-regression
+services:
+  db:
+    image: mariadb:10.11
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DVD_TEST_ROOT:?Set a random disposable password}
+    tmpfs:
+      - /var/lib/mysql:size=512m
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+  web:
+    build: .
+    command: ["sleep", "infinity"]
+networks:
+  default:
+    internal: true
