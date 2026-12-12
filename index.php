@@ -83,6 +83,8 @@ if ($action == 'HealthCheck') {
 if ($action == 'UpdateStatus') {
     if (!isset($QueryNumber))
         $QueryNumber = 'NoQueryNumber';
+    // Only the progress query may read an uncommitted checkpoint.
+    $db->sql_query("SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED") or die($db->sql_error());
     $result = $db->sql_query("SELECT value FROM $DVD_PROPERTIES_TABLE WHERE property='CurrentPosition'", 0, true);
     $row = $db->sql_fetchrow($result);
     $db->sql_freeresult($result);
@@ -2221,7 +2223,7 @@ if ($action == 'show') {
         if (DisplayIfIsPrivateOrAlways($searchlocks)) {
 // Make list of locks - ajm
             $result = $db->sql_query("SELECT * FROM $DVD_LOCKS_TABLE WHERE id='".$db->sql_escape($mediaid)."'") or die($db->sql_error());
-            $locks = $db->sql_fetchrow($result);
+            $locks = $db->sql_fetchrow($result) ?: $locks;
             $db->sql_freeresult($result);
             $locked = " <img src=\"gfx/locked.gif\" title=\"$lang[LOCKED]\" alt=\"\"/>";
             if ($locks['entire']) {
