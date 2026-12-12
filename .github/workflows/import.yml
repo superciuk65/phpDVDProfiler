@@ -1,0 +1,26 @@
+name: XML import regression
+
+on:
+  push:
+    branches: [codex/import-tests, main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test imports in disposable containers
+        shell: bash
+        run: |
+          export DVD_TEST_ROOT="$(openssl rand -hex 24)"
+          trap 'docker compose -f tests/import/compose.yaml down' EXIT
+          docker compose -f tests/import/compose.yaml up --build --wait --wait-timeout 120
+          bash tests/import/run.sh
