@@ -86,7 +86,29 @@ detail() {
 }
 catalogue | web php -r 'exit(count(json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR))===3 ? 0 : 1);'
 detail | web php -r 'exit(is_object(json_decode(stream_get_contents(STDIN))) ? 0 : 1);'
-echo '$hideowned=true;' | web sh -c 'cat >> localsiteconfig.php'
+# Equal IDs in cast and crew, plus two different actors with the same name.
+sql <<'SQL'
+INSERT INTO DVDPROFILER_dvd_common_actor (caid,fullname) VALUES (41,'Ada Luna'),(42,'Ada Luna');
+INSERT INTO DVDPROFILER_dvd_common_credits (caid,fullname) VALUES (41,'Nilo Mori');
+INSERT INTO DVDPROFILER_dvd_actor (id,lineno,caid,role) VALUES
+ ('TEST00000001',1,41,'Eva'),('TEST00000001',2,41,'Mia'),
+ ('TEST00000002',1,41,'Lia'),('TEST00000003',1,42,'Ari');
+INSERT INTO DVDPROFILER_dvd_credits (id,lineno,caid,creditsubtype) VALUES
+ ('TEST00000001',1,41,'Director'),('TEST00000003',1,41,'Director');
+SQL
+person() {
+    web php -r '$_GET=["person"=>$argv[1],"kind"=>$argv[2]]; include "cineteca.php";' -- "$1" "$2"
+}
+person 41 cast | web php -r 'exit(array_column(json_decode(stream_get_contents(STDIN),true),"role")===["Lia","Eva","Mia"] ? 0 : 1);'
+person 41 crew | web php -r 'exit(array_column(json_decode(stream_get_contents(STDIN),true),"id")===["TEST00000003","TEST00000001"] ? 0 : 1);'
+test "$(person 41 invalid)" = 'null'
+test "$(person -1 cast)" = 'null'
+sql <<< "UPDATE DVDPROFILER_dvd SET collectiontype='wishlist' WHERE id='TEST00000002'"
+person 41 cast | web php -r 'exit(count(json_decode(stream_get_contents(STDIN),true))===2 ? 0 : 1);'
+echo '$hideowned=true;'  | web sh -c 'cat >> localsiteconfig.php'
+test "$(person 41 cast)" = '[]'
+test "$(person 41 crew)" = '[]'
+echo 'PASS filmography identity, roles and visibility'
 test "$(catalogue)" = '[]'
 test "$(detail)" = 'null'
 echo 'PASS hidden catalogue and details'
