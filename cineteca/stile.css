@@ -122,3 +122,14 @@ h1{font-size:clamp(27px,8.4vw,36px)}.heading{gap:10px;justify-content:space-betw
 #large img{object-fit:contain}
 @media(min-width:701px){.sleeve{position:sticky;top:0}}
 @media(max-width:700px){.sleeve{margin-bottom:20px}#info .poster{margin-bottom:8px}}
+.credit,.work{justify-content:flex-start;text-align:left;overflow-wrap:anywhere;padding:5px}
+.credit::after,.work::after{content:'›';margin-left:auto;font-size:22px;color:var(--accent)}
+.credit:hover,.work:hover,.work[aria-current]{background:var(--tint)}
+#person{width:min(510px,94%);padding:0 22px 22px;overflow-wrap:anywhere}
+#returnFilm{position:sticky;top:0;width:100%;justify-content:flex-start;color:var(--accent);background:var(--paper);z-index:1}
+#personHeader{display:flex;align-items:center;gap:14px;padding:12px 0}
+#personHeader .avatar,#personHeader img{width:68px;height:68px;font-size:22px}
+#personHeader h2{margin:0;font-size:28px}
+.work{width:100%;gap:14px;padding:10px;margin-top:6px;border:1px solid var(--border)}
+.work small{display:block;color:var(--secondary);font-weight:400;margin-top:6px}
+.work .poster{width:46px;flex:none;border-radius:5px}
