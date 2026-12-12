@@ -8,7 +8,7 @@ global $inbrowser;
 
     if ($inbrowser)
         echo '<div id="phpdvd_ErrorExit"></div>';
-    exit;
+    exit(1);
 }
 
 # Function to upgrade the database schema
@@ -134,17 +134,9 @@ global $lang, $WeCannotContinue, $inbrowser;
     $outputbuffer = '';
     if (!$WeCannotContinue)
         return;
-    $schema_file = 'schema.sql';
-    if ($inbrowser) {
-        $outputbuffer = "$lang[IMPORTBADSCHEMA6]";
-        schema_update($schema_file);
-        $outputbuffer .= " $lang[IMPORTBADSCHEMA7]";
-    }
-    else {
-        $outputbuffer = html_entity_decode("$lang[IMPORTBADSCHEMA6]\n");
-        schema_update($schema_file);
-        $outputbuffer .= html_entity_decode("$lang[IMPORTBADSCHEMA7]\n");
-    }
+    // schema.sql drops tables and cannot be rolled back with the import.
+    echo "Schema mismatch. Prepare the database separately before importing.\n";
+    ExitSpecial();
 }
 
 function TranslateDateTime($string) {
@@ -375,8 +367,6 @@ function UpdateCommonTableFromMemory(&$common_memory, &$common_stats, $table, $h
 global $db, $max_packet, $lang;
 
     $t0 = microtime_float();
-    $db->sql_query("SET autocommit=0;") or die($db->sql_error());
-    $db->sql_transaction('begin') or die($db->sql_error());
     if ($common_memory != '') {
         $col_names = '(caid,firstname,middlename,lastname,birthyear,fullname)';
         $bi = new BufferedInsert($db, $max_packet, $table, $col_names);
@@ -425,8 +415,6 @@ global $db, $max_packet, $lang;
         unset($bi);
         unset($credit);
     }
-    $db->sql_transaction('commit') or die($db->sql_error());
-    $db->sql_query("SET autocommit=1;") or die($db->sql_error());
     $common_stats['amttime'] += microtime_float() - $t0;
 }
 
@@ -829,7 +817,67 @@ global $xmlfile, $xmldir, $lang, $eoln, $imagecachedir, $TryToChangeMemoryAndTim
     return($allxmlfiles);
 }
 
+// Only the database phase is atomic. Files and custom hooks run after commit.
 function ProcessXMLCollection($prelim_output) {
+global $db, $table_prefix, $eoln, $inbrowser;
+
+    $active = false;
+    try {
+        $names = array(
+            'dvd',
+            'dvd_common_actor',
+            'dvd_actor',
+            'dvd_users',
+            'dvd_events',
+            'dvd_discs',
+            'dvd_audio',
+            'dvd_common_credits',
+            'dvd_credits',
+            'dvd_genres',
+            'dvd_boxset',
+            'dvd_studio',
+            'dvd_subtitle',
+            'dvd_tags',
+            'dvd_stats',
+            'dvd_locks',
+            'dvd_supplier',
+            'dvd_properties',
+            'dvd_exclusions',
+            'dvd_links'
+        );
+        foreach ($names as &$name)
+            $name = "'" . $db->sql_escape($table_prefix . $name) . "'";
+        unset($name);
+        $result = $db->sql_query("SELECT COUNT(*) AS n FROM information_schema.tables
+            WHERE table_schema=DATABASE() AND engine='InnoDB' AND table_name IN (" .
+            implode(',', $names) . ")");
+        $row = $db->sql_fetchrow($result);
+        $db->sql_freeresult($result);
+        if ((int)$row['n'] !== count($names))
+            throw new RuntimeException('Missing tables or storage engine other than InnoDB');
+
+        // Failed statements must abort the import even on older MySQLi defaults.
+        mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+        if (!$db->sql_transaction('begin'))
+            throw new RuntimeException('Cannot start import transaction');
+        $active = true;
+        // Legacy code can exit directly on XML or SQL errors.
+        register_shutdown_function(function () use ($db, &$active) {
+            if ($active && $db->transaction)
+                $db->sql_transaction('rollback');
+        });
+        ImportCollectionData($prelim_output, $active);
+    } catch (Throwable $error) {
+        if ($active && $db->transaction)
+            $db->sql_transaction('rollback');
+        error_log('Import: ' . $error->getMessage());
+        if ($inbrowser && !headers_sent()) http_response_code(500);
+        echo ($active ? 'Import failed before commit.' : 'Import or post-processing failed.') . $eoln;
+        ExitSpecial();
+    }
+}
+
+function ImportCollectionData($prelim_output, &$active) {
 global $xmldir, $xmlfile, $inbrowser, $lang, $eoln, $PHP_SELF, $db, $DVD_TABLE, $delete, $FixBadXML, $UpdateLast, $users, $maxuserid;
 global $forumuser, $handleadult, $collectionurl, $debugimageuploads, $endbody, $remove_missing, $TryToChangeMemoryAndTimeLimits, $MyConnectionId;
 global $getimages, $DVD_PROPERTIES_TABLE, $DVD_COMMON_ACTOR_TABLE, $DVD_COMMON_CREDITS_TABLE, $CustomPostUpdate, $CollectionsNotInOwned;
@@ -891,6 +939,7 @@ global $common_actor, $common_actor_stats, $common_credit, $common_credit_stats,
     if ($UpdateLast['Offset'] >= 0) {
         $allxmlfiles = GetListOfXMLFiles($my_fopen, $my_fclose);
         $numxmlfiles = count($allxmlfiles);
+        if (!$numxmlfiles) throw new RuntimeException('No XML files');
 
         $tmp = ($db_fast_update)? $lang['ON']: $lang['OFF'];
         echo $lang['DBFAST'] . $tmp . $eoln;
@@ -968,11 +1017,15 @@ global $common_actor, $common_actor_stats, $common_credit, $common_credit_stats,
                     echo "$lang[IMPORTPROCESSING]$currentxmlfile$eoln";
             }
 
+            $hasCollection = $closedCollection = false;
+            $fileStart = $total;
             $inputencoding = '';
             while (true) {
                 do {
                     if (($temp=fgets($fh)) === false)
                         break 2;    // escape the while (true)
+                    if (preg_match('/<Collection[ >]/', $temp)) $hasCollection = true;
+                    if (strpos($temp, '</Collection>') !== false) $closedCollection = true;
                     if ($inputencoding == '') {
                         if (preg_match('/<\?xml version="1.0" encoding="([^"]*)"\?>/i', $temp, $matches)) {
                             $inputencoding = $matches[1];
@@ -997,14 +1050,18 @@ global $common_actor, $common_actor_stats, $common_credit, $common_credit_stats,
                 $data = $temp;
                 do {
                     if (($temp=fgets($fh)) === false)
-                        break 2;    // escape the while (true)
+                        throw new RuntimeException('Incomplete DVD profile');
                     $data .= $temp;
                 } while (!((!(strpos($data, '</MediaTypes>') === false)) && !(strpos($temp, '</DVD>') === false)));
                 $total++;
 
+                if (strpos($data, '<ID>') === false || strpos($data, '</ID>') === false)
+                    throw new RuntimeException('Missing DVD ID');
                 $idfront = strpos($data, '<ID>') + strlen('<ID>');
                 $idend = strpos($data, '</ID>');
                 $id = substr($data, $idfront, $idend-$idfront);
+                if (trim($id) === '')
+                    throw new RuntimeException('Empty DVD ID');
                 $hashs = HashData($data);
 
                 if (!isset($oldhashs[$id]) || $hashs['hashprofile'] != $oldhashs[$id]['hashprofile']) {
@@ -1025,6 +1082,9 @@ global $common_actor, $common_actor_stats, $common_credit, $common_credit_stats,
                         if ($TryToChangeMemoryAndTimeLimits) set_time_limit(0);
 
                         $tree = GetXMLTreeFromString($data, $inputencoding);
+                        if (count($tree['DVD'] ?? array()) !== 1 ||
+                            trim($tree['DVD'][0]['TITLE'][0]['VALUE'] ?? '') === '')
+                            throw new RuntimeException('Missing DVD title or invalid profile');
                         unset($data);       // trying to reduce memory footprint
                         if ($total == 1) {
                             $missing = CheckForCompleteXML($tree['DVD'][0]);
@@ -1061,6 +1121,8 @@ global $common_actor, $common_actor_stats, $common_credit, $common_credit_stats,
                 $db->sql_query("UPDATE $DVD_PROPERTIES_TABLE SET value='$WhereInFile|$currentxmlfile!$currentxmlfilesize|$total|$added|$changed|$newcollnum|$MyConnectionId' WHERE property='CurrentPosition'") or die($db->sql_error());
             }
             $my_fclose($fh);
+            if (($hasCollection && !$closedCollection) || $total == $fileStart)
+                throw new RuntimeException('Empty or incomplete collection');
         }
         if (($total % $displayfreq) != 0) {
             $TT = sprintf("%9s", number_format(microtime_float() - $T0, 3, $lang['MON_DECIMAL_POINT'], $lang['MON_THOUSANDS_SEP']));
@@ -1149,6 +1211,11 @@ global $common_actor, $common_actor_stats, $common_credit, $common_credit_stats,
 
     if ($UpdateLast['Offset'] >= -3) {
 
+        $db->sql_query("REPLACE INTO $DVD_PROPERTIES_TABLE SET value='".time()."', property='LastUpdate'") or die($db->sql_error());
+        if (!$db->sql_transaction('commit'))
+            throw new RuntimeException('Cannot commit import');
+        $active = false;
+
         if (is_readable('ws.php')) {
             global $handlewatched, $jpgraphlocation, $profiles, $imagecachedir, $ws_wb, $IsPrivate, $ClassColor;
                 $action = 'update';
@@ -1160,8 +1227,6 @@ global $common_actor, $common_actor_stats, $common_credit, $common_credit_stats,
             include ('imagedata.php');
         }
         unset($IDsChanged);
-
-        $db->sql_query("REPLACE INTO $DVD_PROPERTIES_TABLE SET value='".time()."', property='LastUpdate'") or die($db->sql_error());
 
         if (is_readable($CustomPostUpdate)) {
             echo "$lang[EXECUTING] $CustomPostUpdate$eoln";
@@ -1351,8 +1416,6 @@ global $db_schema_version, $AddBannerOnThumbnails;
 // Profile IDs may not be blank
         return(1);
     }
-    $db->sql_query("SET autocommit=0;") or die($db->sql_error());
-    $db->sql_transaction('begin') or die($db->sql_error());
     global $inbrowser, $eoln;
     $year = trim($dvd_info['PRODUCTIONYEAR'][0]['VALUE'] ?? '');
     if ($year !== '' && !preg_match('/^[0-9]{1,4}$/D', $year)) {
@@ -1360,7 +1423,7 @@ global $db_schema_version, $AddBannerOnThumbnails;
         $message = sprintf('Invalid ProductionYear "%s" for %s [%s]. Using "%s".',
             $year, $dvd_info['TITLE'][0]['VALUE'] ?? '', $TheProfileID, $previous);
         $message = preg_replace('/[[:cntrl:]]/', ' ', $message);
-        echo ($inbrowser ? htmlspecialchars($message, ENT_QUOTES | ENT_SUBSTITUTE, 'ISO-8859-1') : $message) . $eoln;
+        echo ($inbrowser ? htmlspecialchars($message, ENT_QUOTES, 'ISO-8859-1') : $message) . $eoln;
         $year = $previous;
     }
 
@@ -1905,12 +1968,12 @@ global $db_schema_version, $AddBannerOnThumbnails;
             $onOffAutoBack  = 'off';
             break;
         default:
-            $onOffAutoFront = $dvd_info['MEDIABANNERS'][0]['ATTRIBUTES']['FRONT'];
-            $onOffAutoBack  = $dvd_info['MEDIABANNERS'][0]['ATTRIBUTES']['BACK'];
+            $onOffAutoFront = $dvd_info['MEDIABANNERS'][0]['ATTRIBUTES']['FRONT'] ?? null;
+            $onOffAutoBack  = $dvd_info['MEDIABANNERS'][0]['ATTRIBUTES']['BACK'] ?? null;
             break;
     }
     $f  = 'id';             $v  = "'$TheProfileID'";
-    $f .= ',upc';               $v .= ",'" . $dvd_info['UPC'][0]['VALUE'] . "'";
+    $f .= ',upc';               $v .= ",'" . StringIfThere($dvd_info['UPC'][0]['VALUE']) . "'";
     $f .= ',builtinmediatype';      $v .= ','  . $builtinmediatype;
     $f .= ',custommediatype';       $v .= ",'$custommediatype'";
     $f .= ',mediabannerfront';      $v .= ','  . OnOffAuto($onOffAutoFront, 'f', $caseslipcover, $casetype, $builtinmediatype, $custommediatype);
@@ -1989,10 +2052,13 @@ global $db_schema_version, $AddBannerOnThumbnails;
         $f .= ',featuremovieiq';        $v .= ','  . TrueFalse($dvd_info['FEATURES'][0]['FEATUREMOVIEIQ'][0]['VALUE']);
     }
 
-    $f .= ',reviewfilm';            $v .= ','  . $dvd_info['REVIEW'][0]['ATTRIBUTES']['FILM'];
-    $f .= ',reviewvideo';           $v .= ','  . $dvd_info['REVIEW'][0]['ATTRIBUTES']['VIDEO'];
-    $f .= ',reviewaudio';           $v .= ','  . $dvd_info['REVIEW'][0]['ATTRIBUTES']['AUDIO'];
-    $f .= ',reviewextras';          $v .= ','  . $dvd_info['REVIEW'][0]['ATTRIBUTES']['EXTRAS'];
+    foreach (array('FILM', 'VIDEO', 'AUDIO', 'EXTRAS') as $category) {
+        $score = trim($dvd_info['REVIEW'][0]['ATTRIBUTES'][$category] ?? '');
+        if ($score !== '' && !preg_match('/^[0-9]+$/D', $score))
+            throw new RuntimeException('Invalid review score for ' . $category);
+        $f .= ',review' . strtolower($category);
+        $v .= ',' . ($score === '' ? 0 : (int)$score);
+    }
 
     $f .= ',srp';               $v .= ",'$srp'";
     $f .= ',srpcurrencyid';         $v .= ",'" . StringIfThere($dvd_info['SRP'][0]['ATTRIBUTES']['DENOMINATIONTYPE']) . "'";
@@ -2029,8 +2095,6 @@ global $db_schema_version, $AddBannerOnThumbnails;
     $sql = "INSERT INTO $DVD_TABLE ($f) VALUES ($v)";
 
     $db->sql_query($sql) or die($db->sql_error($sql));
-    $db->sql_transaction('commit') or die($db->sql_error());
-    $db->sql_query("SET autocommit=1;") or die($db->sql_error());
     return(0);
 }
 
