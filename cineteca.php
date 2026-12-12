@@ -132,12 +132,14 @@ if (isset($_GET['credits'])) {
             libraryJson(null);
         }
         if (trim($value) === '') continue;
-        $term = "'" . $db->sql_escape(trim($value)) . "'";
+        // LIKE follows the column collation. Treat user-supplied wildcards literally.
+        $literal = strtr(trim($value), ['!'=>'!!','%'=>'!%','_'=>'!_']);
+        $pattern = "LIKE CONVERT(0x" . bin2hex('%'.$literal.'%') . " USING utf8mb4) ESCAPE '!'";
         $role = $key === 'director' ? "AND a.creditsubtype='Director'" : '';
         $match = "EXISTS (SELECT 1 FROM $table a JOIN $names c ON c.caid=a.caid
             WHERE a.id=d.id AND a.caid>0 $role
-            AND (LOCATE($term,c.fullname)>0 OR LOCATE($term,a.creditedas)>0))";
-        if ($key === 'director') $match = "(LOCATE($term,d.primedirector)>0 OR $match)";
+            AND (c.fullname $pattern OR a.creditedas $pattern))";
+        if ($key === 'director') $match = "(d.primedirector $pattern OR $match)";
         $conditions[] = $match;
     }
     libraryJson(array_column(libraryRows("SELECT d.id FROM $DVD_TABLE d WHERE " .
