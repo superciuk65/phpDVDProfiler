@@ -46,6 +46,10 @@ run_import() {
 years() {
     sql <<< "SELECT GROUP_CONCAT(productionyear ORDER BY id) FROM DVDPROFILER_dvd"
 }
+# First import must keep the profile, leave its year empty and continue.
+git show HEAD:tests/import/invalid.xml | run_import
+test "$(years)" = '2020,,2023'
+test "$(sql <<< "SELECT COUNT(*) FROM DVDPROFILER_dvd WHERE id='TEST00000002' AND productionyear=''")" = 1
 git show HEAD:tests/import/valid.xml | run_import
 test "$(years)" = '2020,2024,2023'
 git show HEAD:tests/import/invalid.xml | run_import
@@ -55,4 +59,4 @@ if git show HEAD:tests/import/valid.xml | sed 's/2020/1999/; /<\/Collection>/d' 
     exit 1
 fi
 test "$(years)" = '2020,2024,2023'
-echo 'PASS production years and rollback'
+echo 'PASS initial and incremental production years and rollback'
