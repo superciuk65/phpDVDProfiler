@@ -389,7 +389,7 @@ global $getimages, $img_webpathf, $thumbnails;
     if (!$ShowSQLInPicker)
         $MainQuery = '';
 
-    SendNoCacheHeaders('Content-Type: text/html; charset="windows-1252";');
+    SendNoCacheHeaders('Content-Type: text/html; charset="UTF-8";');
 
     echo <<<EOT
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">

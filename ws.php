@@ -301,7 +301,7 @@ $besturl="$WS_SELF?user=$uuser&amp;year=$year&amp;month=$month&amp;dolast=$dolas
 $nextworst=($doworst==1)?0:1;
 $worsturl="$WS_SELF?user=$uuser&amp;year=$year&amp;month=$month&amp;dolast=$dolast&amp;domost=$domost&amp;dobest=$dobest&amp;doworst=$nextworst&amp;sort=$sort&amp;order=$order";
 
-header('Content-Type: text/html; charset="windows-1252";');
+header('Content-Type: text/html; charset="UTF-8";');
 echo<<<EOT
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
@@ -1621,7 +1621,7 @@ echo "<pre>\$me="; print_r($me);echo "\n\$profiles="; print_r($profiles);
     $ttext = preg_replace('/#DATE#/', $thedatetime , $ttext);
 
     if (preg_match('/#MOTD_RAND#/', $ttext, $matches) != 0) {
-        srand((double)microtime()*1000000);
+        srand((float)microtime()*1000000);
         $rnd = rand(0,count($ws_motd)-1);
         $ttext = str_replace($matches[0], $ws_motd[$rnd], $ttext);
     }
@@ -1638,7 +1638,7 @@ echo "<pre>\$me="; print_r($me);echo "\n\$profiles="; print_r($profiles);
     $btext = preg_replace('/#NAME#/', $me_nick, $me_botmsg);
     $btext = preg_replace('/#DATE#/', $thedatetime , $btext);
     if (preg_match('/#MOTD_RAND#/', $btext, $matches) != 0) {
-        srand((double)microtime()*1000000);
+        srand((float)microtime()*1000000);
         $rnd = rand(0, count($ws_motd)-1);
         $btext = str_replace($matches[0], $ws_motd[$rnd], $btext);
     }

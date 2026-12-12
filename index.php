@@ -121,7 +121,7 @@ if ($action == 'notes') {
     $result = $db->sql_query("SELECT notes FROM $DVD_TABLE WHERE id='".$db->sql_escape($mediaid)."'") or die($db->sql_error());
     $data = $db->sql_fetchrow($result);
     $db->sql_freeresult($result);
-    header('Content-Type: text/html; charset="windows-1252";');
+    header('Content-Type: text/html; charset="UTF-8";');
     echo $data['notes'];
     DebugSQL($db, "$action");
     exit;
@@ -135,7 +135,7 @@ if ($action == 'image') {
     $db->sql_freeresult($res);
     if ($dat['title'] != '') {
         FormatTheTitle($dat);
-        $TheTitle = fix1252(htmlspecialchars($dat['title'], ENT_COMPAT, 'ISO-8859-1'));
+        $TheTitle = fix1252(htmlspecialchars($dat['title'], ENT_COMPAT, 'UTF-8'));
     }
 
     if (!isset($mtype))
@@ -156,12 +156,12 @@ if ($action == 'image') {
     $whattodo = "$mobilepage?action=show&amp;mediaid=$mediaid";
     if ($popupimages)
         $whattodo = "javascript:window.close()";
-    header('Content-Type: text/html; charset="windows-1252";');
+    header('Content-Type: text/html; charset="UTF-8";');
     echo <<<EOT
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
 <html>
 <head>
-<META HTTP-EQUIV="Content-Type" CONTENT="text/html; CHARSET=windows-1252">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; CHARSET=UTF-8">
 <title>CoverScan</title>
 <link rel=stylesheet type="text/css" href="format.css.php">
 <link rel="SHORTCUT ICON" href="$iconPath/favicon.ico">
@@ -263,12 +263,12 @@ if ($action == 'update' || $action == 'CompleteUpdate' || $action == 'UpdateStat
                         $Action = 'action';
                         $OutputAreas = '';
                     }
-                    @header('Content-Type: text/html; charset="windows-1252";');
+                    @header('Content-Type: text/html; charset="UTF-8";');
                     echo <<<EOT
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
 <html>
 <head>
-<META HTTP-EQUIV="Content-Type" CONTENT="text/html; CHARSET=windows-1252">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; CHARSET=UTF-8">
 <title>$lang[IMPORTTITLE]</title>
 <link rel="stylesheet" type="text/css" href="format.css.php">
 <link rel="SHORTCUT ICON" href="$iconPath/favicon.ico">
@@ -386,7 +386,7 @@ function FormatLabel($val, $lab, $short) {
         $title = "$lab:$val ";
     }
     else {
-        $title = substr($lab, 0, 1) .":$val ";
+        $title = mb_substr($lab, 0, 1, 'UTF-8') .":$val ";
     }
     return($title);
 }
@@ -515,7 +515,7 @@ global $colnorange, $lang, $order, $reviewsort;
     switch ($sort) {
     case 'sorttitle':
         if ($dvd['sorttitle'] != '')
-            $sepa = strtolower($dvd['sorttitle'][0]);
+            $sepa = mb_strtolower(mb_substr($dvd['sorttitle'], 0, 1, 'UTF-8'), 'UTF-8');
         else
             $sepa = '';
         if (preg_match("/\d/", $sepa)) {
@@ -523,7 +523,7 @@ global $colnorange, $lang, $order, $reviewsort;
             $separator = '0-9';
         }
         else {
-            $separator = strtoupper($sepa);
+            $separator = htmlspecialchars(mb_strtoupper($sepa, 'UTF-8'), ENT_QUOTES, 'UTF-8');
         }
         $separator = "<a name=\"$separator\">$separator</a>";
         break;
@@ -687,7 +687,7 @@ global $Highlight, $loanlength;
 if (!isset($searchtext)) $searchtext = '';
 $searchtext = rawurldecode($searchtext);
 $searchurl = rawurlencode($searchtext);
-$searchdisp = htmlentities($searchtext, ENT_COMPAT, 'ISO-8859-1');
+$searchdisp = htmlentities($searchtext, ENT_COMPAT, 'UTF-8');
 
 if ($action == 'nav') {
     if (!isset($searchby)) $searchby = '';
@@ -879,12 +879,12 @@ if ($action == 'nav') {
 
     $clearbutton = "<input type=button class=input value=\"$lang[CLEAR]\" onclick=\"ClearSearch('".addslashes($searchurl)."')\">";
     $searchbutton = "<input type=button class=input value=\"$lang[SEARCH]\" onClick=\"navform.submit()\">";
-    header('Content-Type: text/html; charset="windows-1252";');
+    header('Content-Type: text/html; charset="UTF-8";');
     echo <<<EOT
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
 <html>
 <head>
-<META HTTP-EQUIV="Content-Type" CONTENT="text/html; CHARSET=windows-1252">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; CHARSET=UTF-8">
   <title>Nav Frame</title>
   <link rel=stylesheet type="text/css" href="format.css.php">
   <link rel="SHORTCUT ICON" href="$iconPath/favicon.ico">
@@ -1455,7 +1455,7 @@ if ($action == 'main') {
     }
     $nomove = ($allowwidths) ? '': 'framespacing=0';
 
-    header('Content-Type: text/html; charset="windows-1252";');
+    header('Content-Type: text/html; charset="UTF-8";');
     $rssfeed = '';
     if (is_readable('rss.php')) $rssfeed = ' <link rel="alternate" type="application/rss+xml" title="'.$CurrentSiteTitle.'" href="rss.php" />';
     if ($mobileshow) {
@@ -1466,7 +1466,7 @@ if ($action == 'main') {
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Frameset//EN">
 <html>
 <head>
-<META HTTP-EQUIV="Content-Type" CONTENT="text/html; CHARSET=windows-1252">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; CHARSET=UTF-8">
   <title>$CurrentSiteTitle</title>
   $rssfeed
   <script type="text/javascript" src="top.js"></script>
@@ -1578,12 +1578,12 @@ if ($action == 'menu') {
     }
 
 
-    header('Content-Type: text/html; charset="windows-1252";');
+    header('Content-Type: text/html; charset="UTF-8";');
     echo <<<EOT
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
 <html>
 <head>
-<META HTTP-EQUIV="Content-Type" CONTENT="text/html; CHARSET=windows-1252">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; CHARSET=UTF-8">
 <link rel=stylesheet type="text/css" href="format.css.php">
 <base target="entry">
 <title>Menu Frame</title>
@@ -1762,8 +1762,8 @@ global $db, $PHP_SELF, $mobilepage;
         $secnum = ProjectAColumn($secondcol, $dvd, 'center');
         $cnum = ProjectAColumn($thirdcol, $dvd, 'right');
 
-        $stitle = fix1252(htmlspecialchars($dvd['sorttitle'], ENT_COMPAT, 'ISO-8859-1'));
-        $ttitle = FormatIcon($dvd) . DisplayDecoration(fix1252(htmlspecialchars($dvd['title'], ENT_COMPAT, 'ISO-8859-1')), $dvd);
+        $stitle = fix1252(htmlspecialchars($dvd['sorttitle'], ENT_COMPAT, 'UTF-8'));
+        $ttitle = FormatIcon($dvd) . DisplayDecoration(fix1252(htmlspecialchars($dvd['title'], ENT_COMPAT, 'UTF-8')), $dvd);
         $dd = 10 + $depth;
         if ($dvd['boxchild'] != 0) {
             $boximg = '<img src="'.$plusgif.'" onclick="dh(\'bs'. str_replace(".", "_", $dvd['id']) .'\',this)" style="vertical-align:middle" alt=""/><span style="width:2px"></span>';
@@ -1816,8 +1816,8 @@ global $db, $PHP_SELF, $mobilepage;
         else
             $thisclass = 'class=o';
 
-        $stitle = fix1252(htmlspecialchars($dvd['sorttitle'], ENT_COMPAT, 'ISO-8859-1'));
-        $ttitle = FormatIcon($dvd) . DisplayDecoration(fix1252(htmlspecialchars($dvd['title'], ENT_COMPAT, 'ISO-8859-1')), $dvd);
+        $stitle = fix1252(htmlspecialchars($dvd['sorttitle'], ENT_COMPAT, 'UTF-8'));
+        $ttitle = FormatIcon($dvd) . DisplayDecoration(fix1252(htmlspecialchars($dvd['title'], ENT_COMPAT, 'UTF-8')), $dvd);
 
         $boximg = '<img src="'.$plusgif.'" onclick="dh(\'bs'. str_replace(".", "_", $dvd['id']) .'\',this)" style="vertical-align:middle" alt=""/><span style="width:2px"></span>';
         echo "<tr $thisclass><td style=\"padding-left:10px\">";
@@ -2447,7 +2447,7 @@ if ($action == 'show') {
 
         $dvd['p_overview'] = $dvd['overview'];
         if (!$AllowHTMLInOverview)
-            $dvd['p_overview'] = htmlspecialchars($dvd['p_overview'], ENT_COMPAT, 'ISO-8859-1');
+            $dvd['p_overview'] = htmlspecialchars($dvd['p_overview'], ENT_COMPAT, 'UTF-8');
         $dvd['p_overview'] = nl2br(fix1252($dvd['p_overview']));
 
         $dvd['thumbs'] = '&nbsp;';
@@ -2455,7 +2455,7 @@ if ($action == 'show') {
         $dvd['backimage'] = $dvd['backthumb'] = $dvd['backimageanchor'] = '';
 
         FormatTheTitle($dvd);
-        $TheTitle = fix1252(htmlspecialchars($dvd['title'], ENT_COMPAT, 'ISO-8859-1'));
+        $TheTitle = fix1252(htmlspecialchars($dvd['title'], ENT_COMPAT, 'UTF-8'));
 
         $ImageNotFound = '';
         if (is_readable('gfx/unknown.jpg'))
@@ -2791,7 +2791,7 @@ if ($action == 'show') {
 
         $dvd['o_notes'] = preg_replace('|</body>|i', '</ body>', $dvd['notes']);
         if (!$DisplayNotesAsHTML) {
-            $dvd['notes'] = nl2br(str_replace('&#039;', '&apos;', htmlspecialchars($dvd['notes'], ENT_QUOTES, 'ISO-8859-1')));
+            $dvd['notes'] = nl2br(str_replace('&#039;', '&apos;', htmlspecialchars($dvd['notes'], ENT_QUOTES, 'UTF-8')));
         }
 
         $dvd['epg'] = $thefilename = '';
@@ -2879,9 +2879,9 @@ if ($action == 'show') {
         $dvd['notes'] = preg_replace($IMDBfmt, '', $dvd['notes']);
         unset($IMDBfmt);
 
-        $dvd['originaltitle'] = fix1252(htmlspecialchars($dvd['originaltitle'], ENT_COMPAT, 'ISO-8859-1'));
-        $dvd['sorttitle']     = fix1252(htmlspecialchars($dvd['sorttitle'], ENT_COMPAT, 'ISO-8859-1'));
-        $dvd['title']         = fix1252(htmlspecialchars($dvd['title'], ENT_COMPAT, 'ISO-8859-1'));
+        $dvd['originaltitle'] = fix1252(htmlspecialchars($dvd['originaltitle'], ENT_COMPAT, 'UTF-8'));
+        $dvd['sorttitle']     = fix1252(htmlspecialchars($dvd['sorttitle'], ENT_COMPAT, 'UTF-8'));
+        $dvd['title']         = fix1252(htmlspecialchars($dvd['title'], ENT_COMPAT, 'UTF-8'));
         $xxx = '';
         if ($dvd['countryoforigin'] != '') {
             CountryToLang($dvd['countryoforigin'], $countryname, $countryloc);
@@ -2933,12 +2933,12 @@ if ($action == 'show') {
         $origtitle = $lang['ORIGINALTITLE'];
         if ($titleorig == 1)
             $origtitle = $lang['TITLE'];
-        header('Content-Type: text/html; charset="windows-1252";');
+        header('Content-Type: text/html; charset="UTF-8";');
         echo <<<EOT
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
 <html>
 <head>
-<META HTTP-EQUIV="Content-Type" CONTENT="text/html; CHARSET=windows-1252">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; CHARSET=UTF-8">
 <title>$dvd[title]</title>
 <link rel="stylesheet" type="text/css" href="format.css.php">
 <link rel="SHORTCUT ICON" href="$iconPath/favicon.ico">
@@ -3491,12 +3491,12 @@ EOT;
 
     }
     else {
-        header('Content-Type: text/html; charset="windows-1252";');
+        header('Content-Type: text/html; charset="UTF-8";');
         echo <<<EOT
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
 <html>
 <head>
-<META HTTP-EQUIV="Content-Type" CONTENT="text/html; CHARSET=windows-1252">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; CHARSET=UTF-8">
 <title>$lang[EMPTYLIST]</title>
 <link rel="stylesheet" type="text/css" href="format.css.php">
 <link rel="SHORTCUT ICON" href="$iconPath/favicon.ico">

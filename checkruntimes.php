@@ -5,7 +5,7 @@ defined('IN_SCRIPT') || define('IN_SCRIPT', 1);
 if (!isset($_SERVER['QUERY_STRING']))
     $_SERVER['QUERY_STRING'] = '(Null)';
 include_once('global.php');
-SendNoCacheHeaders('Content-Type: text/html; charset="windows-1252";');
+SendNoCacheHeaders('Content-Type: text/html; charset="UTF-8";');
 
     if (!isset($runtimeslack))
         $runtimeslack = 2;
