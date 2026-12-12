@@ -1,0 +1,1 @@
+The importer rejects duplicate IDs across the batch and checks each XML document against the number of profiles read. A Collection may contain only DVD elements. Standalone DVD files remain supported. Legacy offset resumes cannot validate a skipped prefix and disable missing-profile removal. Restart from the beginning for full validation.
