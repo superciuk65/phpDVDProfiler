@@ -45,7 +45,7 @@ function interpretEscapedXml($subject) {
       return '&';
     }, $subject);
   return preg_replace_callback('/&#(\d+);/', function($matches) {
-      return chr($matches[1]);
+      return mb_chr((int)$matches[1], "UTF-8");
     }, $result);
 }
 
@@ -293,12 +293,12 @@ global $lineno, $addlineno;
     }
 }
 
-function GetXMLTreeFromString($data, $inputencoding='ISO-8859-1') {
+function GetXMLTreeFromString($data, $inputencoding='UTF-8') {
 global $inbrowser, $lang, $WorkAroundLibxmlBug, $HTMLEntSearch, $HTMLEntReplace;
 
     $data = '<?xml version="1.0" encoding="'.$inputencoding.'"?>' . "\n" . $data; // for php5
     $parser = xml_parser_create($inputencoding);
-    xml_parser_set_option($parser, XML_OPTION_TARGET_ENCODING, 'ISO-8859-1');
+    xml_parser_set_option($parser, XML_OPTION_TARGET_ENCODING, 'UTF-8');
     xml_parser_set_option($parser, XML_OPTION_CASE_FOLDING, true);
     xml_parser_set_option($parser, XML_OPTION_SKIP_WHITE, false);
     if ($WorkAroundLibxmlBug) {
@@ -343,14 +343,14 @@ global $inbrowser, $lang, $WorkAroundLibxmlBug, $HTMLEntSearch, $HTMLEntReplace;
         echo hexdump(substr($data, $where_exactly+1, $amt_on_either_side), $amt_on_either_side, '     ');
         echo $lang['IMPORTBADXML5'];
         if ($inbrowser) {
-            print_r(htmlspecialchars($data, ENT_COMPAT, 'ISO-8859-1'));
+            print_r(htmlspecialchars($data, ENT_COMPAT, 'UTF-8'));
             echo "</pre>\n\n";
         }
         else
             print_r($data);
         ExitSpecial();
     }
-    xml_parser_free($parser);
+    if (PHP_VERSION_ID < 80000) xml_parser_free($parser);
 
     $tree = array();
     $i = 0;
@@ -561,12 +561,12 @@ global $pscommand, $eoln, $ReportOnMemory;
 function PrepareBrowserOutput() {
 global $lang;
 
-    SendNoCacheHeaders('Content-Type: text/html; charset="windows-1252";');
+    SendNoCacheHeaders('Content-Type: text/html; charset="UTF-8";');
     echo<<<EOT
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
 <html>
 <head>
-<META HTTP-EQUIV="Content-Type" CONTENT="text/html; CHARSET=windows-1252">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; CHARSET=UTF-8">
 <title>$lang[IMPORTTITLE]</title>
 <link rel="stylesheet" type="text/css" href="format.css.php">
 </head>
@@ -775,7 +775,7 @@ global $xmlfile, $xmldir, $lang, $eoln, $imagecachedir, $TryToChangeMemoryAndTim
         printf($lang['IMPORTFROMXMLCANTTYPEOPEN'].$eoln, $Trying);
         ExitSpecial();
     }
-    if (($buf=fread($x, 12)) === false) {
+    if (($buf=fread($x, 64)) === false) {
         fclose($x);
         printf($lang['IMPORTFROMXMLCANTTYPEREAD'].$eoln, $Trying);
         ExitSpecial();
@@ -785,7 +785,9 @@ global $xmlfile, $xmldir, $lang, $eoln, $imagecachedir, $TryToChangeMemoryAndTim
     $my_fopen = $my_fclose = '';
     $filetype = '* Unknown *';
     foreach ($KnownCompressions as $Compression) {
-        if (substr($buf, 0, strlen($Compression['Magic'])) == $Compression['Magic']) {
+        if (strncmp($buf, $Compression['Magic'], strlen($Compression['Magic'])) === 0 ||
+            ($Compression['Compression'] === 'DVD Profiler XML' &&
+             preg_match('/^(?:\\xEF\\xBB\\xBF)?\\s*<(?:(?:\\?xml\\s)|Collection[ >])/', $buf))) {
             $my_fopen = $Compression['Open'];
             $my_fclose = $Compression['Close'];
             $filetype = $Compression['Compression'];
@@ -875,12 +877,12 @@ global $db, $table_prefix, $eoln, $inbrowser;
             $name = "'" . $db->sql_escape($table_prefix . $name) . "'";
         unset($name);
         $result = $db->sql_query("SELECT COUNT(*) AS n FROM information_schema.tables
-            WHERE table_schema=DATABASE() AND engine='InnoDB' AND table_name IN (" .
+            WHERE table_schema=DATABASE() AND engine='InnoDB' AND table_collation='utf8mb4_unicode_520_ci' AND table_name IN (" .
             implode(',', $names) . ")");
         $row = $db->sql_fetchrow($result);
         $db->sql_freeresult($result);
         if ((int)$row['n'] !== count($names))
-            throw new RuntimeException('Missing tables or storage engine other than InnoDB');
+            throw new RuntimeException('Check table presence, InnoDB and utf8mb4_unicode_520_ci');
 
         // Failed statements must abort the import even on older MySQLi defaults.
         mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
@@ -1056,16 +1058,14 @@ global $common_actor, $common_actor_stats, $common_credit, $common_credit_stats,
                     if ($envelope && !xml_parse($envelope, $temp))
                         throw new RuntimeException('Invalid collection XML');
                     if ($inputencoding == '') {
-                        if (preg_match('/<\?xml version="1.0" encoding="([^"]*)"\?>/i', $temp, $matches)) {
-                            $inputencoding = $matches[1];
-                            unset($matches);
-                            if (strtolower($inputencoding) == 'windows-1252')
-                                $inputencoding = 'ISO-8859-1';
-                        }
+                        if (preg_match('~<\\?xml\\s+[^>]*encoding\\s*=\\s*["\\x27]([^"\\x27]+)["\\x27]~i', $temp, $matches))
+                            $inputencoding = strtoupper($matches[1]);
                     }
                 } while (strpos($temp, '<DVD') === false);
                 if ($inputencoding == '')
-                    $inputencoding = 'ISO-8859-1';
+                    $inputencoding = 'UTF-8';
+                if (!in_array($inputencoding, array('UTF-8', 'UTF8', 'WINDOWS-1252', 'CP1252', 'ISO-8859-1', 'US-ASCII'), true))
+                    throw new RuntimeException('Unsupported XML encoding');
                 if ($UpdateLast['Offset'] > 0) {
                     fseek($fh, $UpdateLast['Offset']);
                     $UpdateLast['Offset'] = 0;
@@ -1086,6 +1086,11 @@ global $common_actor, $common_actor_stats, $common_credit, $common_credit_stats,
                 } while (!((!(strpos($data, '</MediaTypes>') === false)) && !(strpos($temp, '</DVD>') === false)));
                 $total++;
 
+                // Convert complete profiles only, preserving byte offsets in the source.
+                if (!mb_check_encoding($data, $inputencoding))
+                    throw new RuntimeException('Invalid XML character encoding');
+                if ($inputencoding != 'UTF-8')
+                    $data = mb_convert_encoding($data, 'UTF-8', $inputencoding);
                 if (strpos($data, '<ID>') === false || strpos($data, '</ID>') === false)
                     throw new RuntimeException('Missing DVD ID');
                 $idfront = strpos($data, '<ID>') + strlen('<ID>');
@@ -1116,7 +1121,7 @@ global $common_actor, $common_actor_stats, $common_credit, $common_credit_stats,
 // This *resets* the time limit to infinity. that is why it is in the loop
                         if ($TryToChangeMemoryAndTimeLimits) set_time_limit(0);
 
-                        $tree = GetXMLTreeFromString($data, $inputencoding);
+                        $tree = GetXMLTreeFromString($data);
                         if (count($tree['DVD'] ?? array()) !== 1 ||
                             trim($tree['DVD'][0]['TITLE'][0]['VALUE'] ?? '') === '')
                             throw new RuntimeException('Missing DVD title or invalid profile');
@@ -1459,7 +1464,7 @@ global $db_schema_version, $AddBannerOnThumbnails;
         $message = sprintf('Invalid ProductionYear "%s" for %s [%s]. Using "%s".',
             $year, $dvd_info['TITLE'][0]['VALUE'] ?? '', $TheProfileID, $previous);
         $message = preg_replace('/[[:cntrl:]]/', ' ', $message);
-        echo ($inbrowser ? htmlspecialchars($message, ENT_QUOTES, 'ISO-8859-1') : $message) . $eoln;
+        echo ($inbrowser ? htmlspecialchars($message, ENT_QUOTES, 'UTF-8') : $message) . $eoln;
         $year = $previous;
     }
 
@@ -2369,7 +2374,7 @@ global $audiospecialcondition, $Highlight_Last_X_PurchaseDates, $UpdateLast, $My
             ."isadulttitle tinyint, "
             ."countas smallint, "
             ."KEY(id), KEY(caid)"
-            .");";
+            .") DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;";
         $db->sql_query($sql) or die($db->sql_error());
 // this needs to be looked at
         $sql = "INSERT IGNORE INTO TEMP_ACTORS SELECT a.id,caid,if(originaltitle != '', originaltitle, title),voice,uncredited,boxparent,isadulttitle,countas FROM $DVD_ACTOR_TABLE a,$DVD_TABLE d "
