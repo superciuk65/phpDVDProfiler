@@ -2,9 +2,9 @@ name: XML import regression
 
 on:
   push:
-    branches: [codex/import-tests, main]
+    branches: [codex/import-tests, test, main]
   pull_request:
-    branches: [main]
+    branches: [test, main]
 
 permissions:
   contents: read
