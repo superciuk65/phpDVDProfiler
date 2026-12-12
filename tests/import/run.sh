@@ -115,6 +115,7 @@ SQL
 test "$(credits 'luna blu' 'mori')" = '["TEST00000001"]'
 test "$(credits 'Luna' 'Nessuno')" = '[]'
 test "$(credits '%' '')" = '[]'
+test "$(credits '_' '')" = '[]'
 catalogue | web php -r '
 $f=array_column(json_decode(stream_get_contents(STDIN),true),"id");
 exit(count($f)===3 ? 0 : 1);'
