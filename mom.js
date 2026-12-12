@@ -1,9 +1,9 @@
-/* Vision Slidemenü 1.0                        */
+/* Vision SlidemenÃ¼ 1.0                        */
 /* Copyright (C) 2002 Matthias Mohr            */
 /* E-mail: webmaster@mamo-net.de               */
 /* Homepage: http://www.mamo-net.de            */
 /* ------------------------------------------- */
-/* Sie dürfen dieses Script frei benutzen wenn */ 
+/* Sie dÃ¼rfen dieses Script frei benutzen wenn */
 /* dieser Corpright Hinweis bestehen bleibt.   */
 
 NS6 = (document.getElementById&&!document.all);

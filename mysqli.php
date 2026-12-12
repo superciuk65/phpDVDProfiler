@@ -54,7 +54,7 @@ class sql_db
 
         if ($this->db_connect_id && $this->dbname != '')
         {
-            $this->db_connect_id->set_charset("latin1");
+            $this->db_connect_id->set_charset("utf8mb4");
             if (@mysqli_select_db($this->db_connect_id, $this->dbname))
             {
                 return $this->db_connect_id;
@@ -176,7 +176,7 @@ class sql_db
                     $endtime = explode(' ', microtime());
                     $endtime = $endtime[0] + $endtime[1] - $starttime;
 
-                    $this->sql_report .= "<pre>Query:\t" . htmlspecialchars(preg_replace('/[\s]*[\n\r\t]+[\n\r\s\t]*/', "\n\t", $query), ENT_COMPAT, 'ISO-8859-1') . "\n\n";
+                    $this->sql_report .= "<pre>Query:\t" . htmlspecialchars(preg_replace('/[\s]*[\n\r\t]+[\n\r\s\t]*/', "\n\t", $query), ENT_COMPAT, 'UTF-8') . "\n\n";
 
                     if ($this->query_result)
                     {
@@ -185,7 +185,7 @@ class sql_db
                     else
                     {
                         $error = $this->sql_error();
-                        $this->sql_report .= '<b>FAILED</b> - MySQL Error ' . $error['code'] . ': ' . htmlspecialchars($error['message'], ENT_COMPAT, 'ISO-8859-1') . '<br><br><pre>';
+                        $this->sql_report .= '<b>FAILED</b> - MySQL Error ' . $error['code'] . ': ' . htmlspecialchars($error['message'], ENT_COMPAT, 'UTF-8') . '<br><br><pre>';
                     }
 
                     $this->sql_time += $endtime - $curtime;

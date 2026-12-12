@@ -5,7 +5,7 @@
 // of thing is not well-specified. The code below tries to set the locale to a variety of
 // different values depending on the chosen language. The existing list is based upon information
 // received from users. The value 'en_US' should work according to the standard. The string
-// 'en_US.ISO8859-1' is what will actually work on FreeBSD 5.x systems. According to the
+// UTF-8 locale names are preferred when available. According to the
 // Microsoft web page, 'english' should work on Windows systems. If this code isn't working
 // for you, you will get the default for your system (most likely the 'C' locale which is
 // pretty much English). You should try to determine what strings your system wants, and then
@@ -29,13 +29,12 @@ if ($allowlocale && isset($_COOKIE['locale'])) {
 }
 
 $localeset = 'C';
-$ISO88595 = false;
 switch ($locale) {
 case 'de':
     $localeset = array(
+        'de_DE.UTF-8',
+        'de_DE.utf8',
         'de_DE',
-        'de_DE.ISO8859-1',
-        'de_DE.iso88591',
         'german',
         'deu_DE',
         'ger_DE',
@@ -44,56 +43,55 @@ case 'de':
 //case 'dk':            // There doesn't seem to be a locale defined for Danish
 case 'en':
     $localeset = array(
+        'en_US.UTF-8',
+        'en_US.utf8',
         'en_US',
-        'en_US.ISO8859-1',
-        'en_US.iso88591',
         'english',
         'eng_US',
         );
     break;
 case 'fi':
     $localeset = array(
+        'fi_FI.UTF-8',
+        'fi_FI.utf8',
         'fi_FI',
-        'fi_FI.ISO8859-1',
-        'fi_FI.iso88591',
         'finnish',
         'fin_FI',
         );
     break;
 case 'fr':
     $localeset = array(
+        'fr_FR.UTF-8',
+        'fr_FR.utf8',
         'fr_FR',
-        'fr_FR.ISO8859-1',
-        'fr_FR.iso88591',
         'french',
         'fra_FR',
         );
     break;
 case 'no':
     $localeset = array(
+        'no_NO.UTF-8',
+        'no_NO.utf8',
         'no_NO',
-        'no_NO.ISO8859-1',
-        'no_NO.iso88591',
         'norwegian',
         'nor_NO',
         );
     break;
 case 'nl':
     $localeset = array(
+        'nl_NL.UTF-8',
+        'nl_NL.utf8',
         'nl_NL',
-        'nl_NL.ISO8859-1',
-        'nl_NL.iso88591',
         'dutch',
         'nla_NL',
         'dut_NL',
         );
     break;
 case 'ru':
-    $ISO88595 = true;
     $localeset = array(
+        'ru_RU.UTF-8',
+        'ru_RU.utf8',
         'ru_RU',
-        'ru_RU.ISO8859-5',
-        'ru_RU.iso88595',
         'Russian_Russia.28595',
         'russian',
         'rus_RU',
@@ -101,9 +99,9 @@ case 'ru':
     break;
 case 'sv':
     $localeset = array(
+        'sv_SE.UTF-8',
+        'sv_SE.utf8',
         'sv_SE',
-        'sv_SE.ISO8859-1',
-        'sv_SE.iso88591',
         'swedish',
         'sve_SE',
         'swe_SE',

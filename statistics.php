@@ -10,7 +10,7 @@ function MakeAPercentage($value, $total, $decimals=0) {
     return($frac);
 }
 
-    SendNoCacheHeaders('Content-Type: text/html; charset="windows-1252";');
+    SendNoCacheHeaders('Content-Type: text/html; charset="UTF-8";');
 
     if (!DisplayIfIsPrivateOrAlways($handleadult)) {
         $noadult = "AND isadulttitle=0";
@@ -92,7 +92,7 @@ EOT;
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
 <html>
 <head>
-<META HTTP-EQUIV="Content-Type" CONTENT="text/html; CHARSET=windows-1252">
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; CHARSET=UTF-8">
 <title>$lang[STATISTICS]</title>
 <link rel="stylesheet" type="text/css" href="format.css.php">$hdr
 </head>
@@ -179,7 +179,7 @@ EOT;
             $years[] = $lang['GRAPHS']['ALL'];
             $years[] = $lang['GRAPHS']['YEARS'];
 
-            $sql = "SELECT date_format(from_unixtime(purchasedate), '%Y') AS year, COUNT(title) AS count FROM $DVD_TABLE $monthspecialprecondition WHERE collectiontype='owned' $monthspecialcondition GROUP BY year DESC";
+            $sql = "SELECT date_format(from_unixtime(purchasedate), '%Y') AS year, COUNT(title) AS count FROM $DVD_TABLE $monthspecialprecondition WHERE collectiontype='owned' $monthspecialcondition GROUP BY year ORDER BY year DESC";
             $result = $db->sql_query($sql) or die($db->sql_error());
             while ($dvd = $db->sql_fetchrow($result)) {
                 if ($dvd['year'] != '') {
