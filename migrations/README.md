@@ -9,5 +9,3 @@ Import a valid file then try a truncated collection. Confirm that the previous p
 ## Unicode
 
 After the InnoDB step, test migrate-utf8.sql on the selected clone only. Check support for utf8mb4_unicode_520_ci and inspect existing text for mislabelled bytes or conflicting unique keys before conversion. Deploy the matching application and database together. New schema.sql already specifies the new table settings. Check accented titles, Japanese text, emoji, search, sorting and feeds. Verify the encoding of custom templates separately.
-
-The importer rejects duplicate IDs across the batch and checks each XML document against the number of profiles read. A Collection may contain only DVD elements. Standalone DVD files remain supported. Legacy offset resumes cannot validate a skipped prefix and disable missing-profile removal. Restart from the beginning for full validation.
