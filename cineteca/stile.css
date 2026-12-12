@@ -133,3 +133,4 @@ h1{font-size:clamp(27px,8.4vw,36px)}.heading{gap:10px;justify-content:space-betw
 .work{width:100%;gap:14px;padding:10px;margin-top:6px;border:1px solid var(--border)}
 .work small{display:block;color:var(--secondary);font-weight:400;margin-top:6px}
 .work .poster{width:46px;flex:none;border-radius:5px}
+.work .placeholder{font-size:0;gap:0}
