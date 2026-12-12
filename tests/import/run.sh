@@ -103,6 +103,19 @@ person 41 cast | web php -r 'exit(array_column(json_decode(stream_get_contents(S
 person 41 crew | web php -r 'exit(array_column(json_decode(stream_get_contents(STDIN),true),"id")===["TEST00000003","TEST00000001"] ? 0 : 1);'
 test "$(person 41 invalid)" = 'null'
 test "$(person -1 cast)" = 'null'
+rankings() {
+    web php -r '$_GET["rankings"]=1; include "cineteca.php";'
+}
+sql <<'SQL'
+INSERT INTO DVDPROFILER_dvd_credits (id,lineno,caid,creditsubtype) VALUES ('TEST00000002',1,41,'Producer');
+INSERT INTO DVDPROFILER_dvd_boxset (id,child) VALUES ('TEST00000003','TEST00000002');
+SQL
+rankings | web php -r '
+$r=json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR);
+exit(array_map("intval",array_column($r["cast"],"titles"))===[2,1] &&
+    array_map("intval",array_column($r["director"],"titles"))===[2] ? 0 : 1);'
+person 41 director | web php -r 'exit(count(json_decode(stream_get_contents(STDIN),true))===2 ? 0 : 1);'
+catalogue | web php -r 'exit(array_column(json_decode(stream_get_contents(STDIN),true),"hasVisibleChildren")===[true] ? 0 : 1);'
 credits() {
     web php -r '$_GET=["credits"=>1,"actor"=>$argv[1],"director"=>$argv[2]]; include "cineteca.php";' -- "$1" "$2"
 }
@@ -125,7 +138,10 @@ exit(count($f["genres"])===2 && $f["audio"]===["Italian"] && $f["subtitles"]===[
 sql <<< "UPDATE DVDPROFILER_dvd SET collectiontype='wishlist' WHERE id='TEST00000002'"
 person 41 cast | web php -r 'exit(count(json_decode(stream_get_contents(STDIN),true))===2 ? 0 : 1);'
 test "$(credits 'Ada Luna' '' | web php -r 'echo count(json_decode(stream_get_contents(STDIN),true));')" = 2
+catalogue | web php -r 'exit(array_column(json_decode(stream_get_contents(STDIN),true),"hasVisibleChildren")===[] ? 0 : 1);'
 echo '$hideowned=true;'   | web sh -c 'cat >> localsiteconfig.php'
+test "$(rankings)" = '{"cast":[],"director":[]}'
+echo 'PASS rankings, distinct profiles and visible box-set children'
 test "$(person 41 cast)" = '[]'
 test "$(person 41 crew)" = '[]'
 echo 'PASS filmography identity, roles and visibility'
