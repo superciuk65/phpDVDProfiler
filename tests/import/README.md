@@ -21,3 +21,5 @@ unset DVD_TEST_ROOT
 The runner uses committed HEAD. It creates a separate random database and account, checks a first import with an invalid year and both incremental imports, changes the first year in a truncated file and verifies rollback. It removes its temporary database, account and source copy on exit. DVD_TEST_COMPOSE is reserved for an equivalent isolated test stack with db and web services.
 
 The XML import regression workflow builds the disposable stack on pushes to main or codex/import-tests and on pull requests targeting main. It requires read access to repository contents only.
+
+Regression cases include duplicate IDs, an unexpected collection child, rollback after an earlier profile changes, and hidden owned titles in both JSON endpoints. A second table prefix simulates MyISAM and latin1. The test verifies all 20 converted tables and compares the stored bytes of an accented title with a euro sign before and after migration. This does not cover databases whose contents were stored under the wrong character set.
