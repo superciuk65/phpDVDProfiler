@@ -817,6 +817,32 @@ global $xmlfile, $xmldir, $lang, $eoln, $imagecachedir, $TryToChangeMemoryAndTim
     return($allxmlfiles);
 }
 
+// Validate the envelope independently of the line-based profile reader.
+// Nested MediaTypes/DVD elements are not collection entries.
+function CollectionParser(&$count) {
+    $parser = xml_parser_create();
+    xml_parser_set_option($parser, XML_OPTION_CASE_FOLDING, false);
+    $depth = 0;
+    $collection = false;
+    xml_set_element_handler($parser,
+        function ($parser, $tag, $attributes) use (&$depth, &$collection, &$count) {
+            if ($depth === 0) {
+                $collection = $tag === 'Collection';
+                if (!$collection && $tag !== 'DVD')
+                    throw new RuntimeException('Unexpected XML root');
+                if (!$collection) $count++;
+            } elseif ($depth === 1 && $collection) {
+                if ($tag !== 'DVD')
+                    throw new RuntimeException('Unexpected collection element');
+                $count++;
+            }
+            $depth++;
+        },
+        function ($parser, $tag) use (&$depth) { $depth--; }
+    );
+    return $parser;
+}
+
 // Only the database phase is atomic. Files and custom hooks run after commit.
 function ProcessXMLCollection($prelim_output) {
 global $db, $table_prefix, $eoln, $inbrowser;
@@ -986,6 +1012,7 @@ global $common_actor, $common_actor_stats, $common_credit, $common_credit_stats,
         if ($numxmlfiles != 1)
             printf($lang['IMPORTXMLDIR'].$eoln, $numxmlfiles, $xmldir);
 
+        $seenProfiles = array();
         $LotsaFiles = count($allxmlfiles) > 5;
         $TT = sprintf("%9s", number_format(microtime_float() - $T0, 3, $lang['MON_DECIMAL_POINT'], $lang['MON_THOUSANDS_SEP']));
         echo MemoryUsage("$TT: Before Processing");
@@ -1017,15 +1044,17 @@ global $common_actor, $common_actor_stats, $common_credit, $common_credit_stats,
                     echo "$lang[IMPORTPROCESSING]$currentxmlfile$eoln";
             }
 
-            $hasCollection = $closedCollection = false;
+            $expectedProfiles = 0;
+            // A legacy resume skips part of the stream and disables missing-profile deletion.
+            $envelope = $UpdateLast['Offset'] > 0 ? null : CollectionParser($expectedProfiles);
             $fileStart = $total;
             $inputencoding = '';
             while (true) {
                 do {
                     if (($temp=fgets($fh)) === false)
                         break 2;    // escape the while (true)
-                    if (preg_match('/<Collection[ >]/', $temp)) $hasCollection = true;
-                    if (strpos($temp, '</Collection>') !== false) $closedCollection = true;
+                    if ($envelope && !xml_parse($envelope, $temp))
+                        throw new RuntimeException('Invalid collection XML');
                     if ($inputencoding == '') {
                         if (preg_match('/<\?xml version="1.0" encoding="([^"]*)"\?>/i', $temp, $matches)) {
                             $inputencoding = $matches[1];
@@ -1051,6 +1080,8 @@ global $common_actor, $common_actor_stats, $common_credit, $common_credit_stats,
                 do {
                     if (($temp=fgets($fh)) === false)
                         throw new RuntimeException('Incomplete DVD profile');
+                    if ($envelope && !xml_parse($envelope, $temp))
+                        throw new RuntimeException('Invalid profile XML');
                     $data .= $temp;
                 } while (!((!(strpos($data, '</MediaTypes>') === false)) && !(strpos($temp, '</DVD>') === false)));
                 $total++;
@@ -1062,6 +1093,10 @@ global $common_actor, $common_actor_stats, $common_credit, $common_credit_stats,
                 $id = substr($data, $idfront, $idend-$idfront);
                 if (trim($id) === '')
                     throw new RuntimeException('Empty DVD ID');
+                $profileKey = strtolower(trim(html_entity_decode($id, ENT_XML1, 'UTF-8')));
+                if (isset($seenProfiles[$profileKey]))
+                    throw new RuntimeException('Duplicate profile ID');
+                $seenProfiles[$profileKey] = true;
                 $hashs = HashData($data);
 
                 if (!isset($oldhashs[$id]) || $hashs['hashprofile'] != $oldhashs[$id]['hashprofile']) {
@@ -1121,7 +1156,8 @@ global $common_actor, $common_actor_stats, $common_credit, $common_credit_stats,
                 $db->sql_query("UPDATE $DVD_PROPERTIES_TABLE SET value='$WhereInFile|$currentxmlfile!$currentxmlfilesize|$total|$added|$changed|$newcollnum|$MyConnectionId' WHERE property='CurrentPosition'") or die($db->sql_error());
             }
             $my_fclose($fh);
-            if (($hasCollection && !$closedCollection) || $total == $fileStart)
+            if ($total == $fileStart || ($envelope &&
+                (!xml_parse($envelope, '', true) || $expectedProfiles != $total - $fileStart)))
                 throw new RuntimeException('Empty or incomplete collection');
         }
         if (($total % $displayfreq) != 0) {
