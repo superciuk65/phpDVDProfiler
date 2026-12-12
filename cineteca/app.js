@@ -210,6 +210,8 @@ function portrait(a){
 }
 $('returnFilm').onclick=()=>$('person').close();
 async function filmography(a,kind){
+ const current=$('detail').open?selected.id:null;
+ $('returnFilm').textContent=current?'‹ Torna alla scheda':'‹ Torna alle statistiche';
  const heading=node('h2',a.actorname);
  heading.id='personName';
  $('personHeader').replaceChildren(portrait(a),heading);
@@ -229,16 +231,7 @@ async function filmography(a,kind){
   list.replaceChildren(node('h3',titles.size===1?'1 titolo in collezione':titles.size+' titoli in collezione'));
   for(const [id,jobs] of titles){
    const f=byId.get(id);
-   const button=node('button',null,'work');
-   const label=node('span',f.title);
-   label.append(node('small',group(f.productionyear,...jobs)));
-   button.append(poster(f),label);
-   if(id===selected.id)button.setAttribute('aria-current','true');
-   button.onclick=()=>{
-    $('person').close();
-    if(id!==selected.id)openFilm(f);
-   };
-   list.append(button);
+   list.append(workButton(f,group(f.productionyear,...jobs),current));
   }
  } catch {list.textContent='Filmografia non disponibile.'}
 }
@@ -309,33 +302,131 @@ async function openFilm(f) {
 }
 $('close').onclick=()=>$('detail').close();
 $('detail').onclick=e=>{if(e.target===$('detail')) $('detail').close()};
+function workButton(f,description,current=null){
+ const button=node('button',null,'work');
+ const label=node('span',f.title);
+ label.append(node('small',description));
+ button.append(poster(f),label);
+ if(f.id===current)button.setAttribute('aria-current','true');
+ button.onclick=()=>{
+  $('person').close();
+  if(f.id!==current)openFilm(f);
+ };
+ return button;
+}
 function section(stats){
  $('summary').hidden=!stats;
  $('catalog').hidden=stats;
  for(const id of ['library','stats']) $(id).setAttribute('aria-current',id===(stats?'stats':'library')?'page':'false');
 }
 $('library').onclick=()=>section(false);
-$('stats').onclick=()=>section(true);
+let rankingsLoaded=false;
+$('stats').onclick=()=>{
+ section(true);
+ if(films.length && !rankingsLoaded)loadRankings();
+};
+function statRow(panel,label,count,open){
+ const button=node('button',null,'statRow');
+ const line=node('span',null,'line');
+ line.append(node('span',label),node('strong',count));
+ const bar=node('progress');
+ bar.max=films.length;
+ bar.value=count;
+ bar.setAttribute('aria-hidden','true');
+ button.append(line,bar);
+ button.setAttribute('aria-haspopup','dialog');
+ button.onclick=open;
+ panel.append(button);
+}
+function showGroup(label,items){
+ $('returnFilm').textContent='‹ Torna alle statistiche';
+ const heading=node('h2',label);
+ heading.id='personName';
+ $('personHeader').replaceChildren(heading);
+ $('person').showModal();
+ $('person').scrollTop=0;
+ const more=node('button','Altri titoli','related');
+ let offset=0;
+ $('works').replaceChildren(more);
+ more.onclick=()=>{
+  for(const f of items.slice(offset,offset+48)){
+   more.before(workButton(f,group(f.productionyear,f.format)));
+  }
+  offset+=48;
+  more.hidden=offset>=items.length;
+ };
+ more.click();
+}
+async function loadRankings(){
+ rankingsLoaded=true;
+ try{
+  const data=await get('?rankings');
+  for(const kind of ['cast','director']){
+   const panel=$(kind+'Ranking');
+   panel.replaceChildren();
+   const entries=data[kind];
+   for(const a of entries){
+    const sameName=entries.filter(other=>other.actorname===a.actorname);
+    const name=a.actorname||'Nome sconosciuto';
+    const label=sameName.length>1?name+' ('+(sameName.indexOf(a)+1)+')':name;
+    statRow(panel,label,Number(a.titles),()=>filmography({...a,actorname:label},kind));
+   }
+   if(!data[kind].length)panel.textContent='Nessun credito disponibile';
+  }
+ }catch{
+  rankingsLoaded=false;
+  for(const kind of ['cast','director']){
+   $(kind+'Ranking').textContent='Classifica non disponibile. Riapri Statistiche per riprovare.';
+  }
+ }
+}
 function summary(){
- const total=films.reduce((n,f)=>n+Number(f.runningtime),0);
+ const timed=films.filter(f=>!f.hasVisibleChildren && +f.runningtime>0);
+ const total=timed.reduce((n,f)=>n+Number(f.runningtime),0);
  const link=node('a','Statistiche classiche','link');
  link.insertAdjacentHTML('beforeend',icon('out'));
  link.href='index.php?action=show&mediaid=Statistics';
- $('summary').replaceChildren(node('h1','Statistiche'),node('p',group(films.length+' titoli',duration(total)),'meta'));
+ const root=$('summary');
+ root.replaceChildren(node('h1','Statistiche'));
+ if(!films.length){
+  root.append(node('p','Nessun titolo visibile nella collezione.','meta'),link);
+  return;
+ }
+ const metrics=node('div',null,'metrics');
+ for(const [label,value] of [['Titoli visibili',films.length],['Durata totale',duration(total)||'—'],['Durata media',timed.length?duration(Math.round(total/timed.length)):'—']]){
+  const metric=node('div');
+  metric.append(node('span',label),node('strong',value));
+  metrics.append(metric);
+ }
+ root.append(metrics,node('p','Le durate escludono i titoli senza minutaggio e i cofanetti con contenuti visibili.','meta'));
  const panels=node('div',null,'panels');
- for(const [label,key] of [['Generi principali','primegenre'],['Formati','format'],['Anni di produzione','productionyear']]){
+ for(const [label,key] of [['Decenni','decade'],['Formati','format'],['Interpreti · Top 10','cast'],['Registi · Top 10','director'],['Generi principali','primegenre'],['Anni di produzione','productionyear']]){
   const panel=node('article');
   panel.append(node('h2',label));
-  const counts=new Map();
-  for(const f of films){const k=f[key]||'Sconosciuto';counts.set(k,(counts.get(k)||0)+1)}
-  for(const [k,n] of [...counts].sort((a,b)=>b[1]-a[1])){
-   const bar=node('progress');bar.max=films.length;bar.value=n;
-   const line=node('div',null,'line');line.append(node('span',k),node('strong',n));
-   panel.append(line,bar);
-  }
   panels.append(panel);
+  if(key==='cast'||key==='director'){
+   const body=node('div','Caricamento…');
+   body.id=key+'Ranking';
+   panel.append(body);
+   continue;
+  }
+  const groups=new Map();
+  for(const f of films){
+   const year=Number(f.productionyear);
+   const value=key==='decade'?Math.floor(year/10)*10:key==='productionyear'?year:f[key];
+   const k=String(value||'Sconosciuto');
+   if(!groups.has(k))groups.set(k,[]);
+   groups.get(k).push(f);
+  }
+  const chronological=key==='decade'||key==='productionyear';
+  const entries=[...groups].sort(([a,x],[b,y])=>chronological?(+b||0)-(+a||0):y.length-x.length);
+  for(const [k,items] of entries){
+   const name=key==='decade' && +k?k+'–'+(+k+9):k;
+   statRow(panel,name,items.length,()=>showGroup(name,items));
+  }
  }
- $('summary').append(panels,link);
+ root.append(panels,link);
+ if(!root.hidden)loadRankings();
 }
 get('?catalogo').then(rows=>{
  films=rows;

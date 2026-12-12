@@ -19,3 +19,9 @@ La richiesta a cineteca.php con person (caid positivo) e kind (cast o crew) usa 
 Aprire Filtri e combinare genere, formato, anno, interprete, regista, lingua audio e sottotitoli. Tutte le condizioni attive devono essere soddisfatte. Il genere comprende anche quelli secondari. I campi per le persone accettano parti del nome, inclusi i nomi accreditati. La ricerca principale continua a cercare titolo, titolo originale e regista principale. Azzera filtri mantiene il testo della ricerca principale.
 
 Le lingue e i generi vengono caricati con il catalogo. Dopo 300 ms di pausa i campi per le persone richiedono a cineteca.php gli ID visibili con i parametri credits, actor e director. La ricerca usa le regole di confronto del database. Con utf8mb4_unicode_520_ci ignora maiuscole e accenti.
+
+## Statistiche interattive
+
+Le statistiche riguardano tutti i profili visibili, indipendentemente dai filtri della ricerca. Le barre rappresentano la quota sul totale dei profili. Selezionare una barra per aprire i titoli corrispondenti. Ogni edizione conta separatamente. La durata media è arrotondata al minuto. Totale e media escludono le durate mancanti o nulle e i cofanetti con almeno un contenuto visibile.
+
+Le classifiche vengono richieste alla prima apertura. Ogni persona conta una volta per profilo, anche con più ruoli. I registi sono individuati dal credito Director. A parità di conteggio si ordina per nome e identificativo. Gli omonimi con identificativi distinti restano separati. La classifica mostra al massimo dieci persone per categoria.
