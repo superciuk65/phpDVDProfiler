@@ -1,6 +1,13 @@
 name: PHP Syntax Checker
 
-on: [push,workflow_dispatch]
+on:
+  push:
+  workflow_dispatch:
+  pull_request:
+    branches: [test, main]
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -8,7 +15,9 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v1
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
 
     - name: PHP Syntax Checker (Lint)
       uses: StephaneBour/actions-php-lint@8.4
