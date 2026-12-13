@@ -24,6 +24,14 @@ Test large collections and Safari on a physical iPad before deployment.
 
 When hideowned is enabled the default owned list is empty and direct detail requests return HTTP 404. The same visibility conditions apply to box-set links, adult content and separate collections.
 
+## Statistics · People
+
+Choose Top 10, 25, 50 or 100 to change all six rankings. Select a name to open the corresponding role-specific filmography. Rankings count distinct visible profiles per person, including profiles with CountAs zero. Ties are ordered by name and then by ID. The overview keeps its original Top 10.
+
+## Statistiche · Persone
+
+Scegli Top 10, 25, 50 o 100 per tutte le classifiche. Seleziona un nome per vedere la filmografia relativa al ruolo. Ogni profilo visibile conta una sola volta per persona e categoria, anche con CountAs a zero. A parità di conteggio si ordina per nome e poi per ID. La panoramica conserva le Top 10 originali.
+
 ## Filmografie
 
 Selezionare un nome nella scheda per vedere i titoli visibili della collezione, dal più recente. I ruoli della stessa persona nello stesso titolo sono raggruppati. La foto proviene dalla scheda di partenza. In sua assenza compaiono le iniziali. Il titolo evidenziato riporta alla scheda corrente, gli altri aprono la scheda corrispondente. I filtri della libreria restano invariati.

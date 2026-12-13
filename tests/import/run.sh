@@ -177,6 +177,10 @@ rankings() {
 }
 sql <<'SQL'
 INSERT INTO DVDPROFILER_dvd_credits (id,lineno,caid,creditsubtype) VALUES ('TEST00000002',1,41,'Producer');
+INSERT INTO DVDPROFILER_dvd_credits (id,lineno,caid,creditsubtype) VALUES
+ ('TEST00000001',2,41,'Screenwriter'),('TEST00000001',3,41,'Writer'),
+ ('TEST00000002',2,41,'Composer'),('TEST00000003',2,41,'Cinematographer'),
+ ('TEST00000001',4,41,'Director of Photography');
 INSERT INTO DVDPROFILER_dvd_boxset (id,child) VALUES ('TEST00000003','TEST00000002');
 UPDATE DVDPROFILER_dvd SET countryoforigin='Italy',countryoforigin2='France',countryoforigin3='Italy' WHERE id='TEST00000001';
 UPDATE DVDPROFILER_dvd SET countas=CASE id WHEN 'TEST00000003' THEN 0 WHEN 'TEST00000002' THEN 2 ELSE NULL END;
@@ -185,6 +189,19 @@ rankings | web php -r '
 $r=json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR);
 exit(array_map("intval",array_column($r["cast"],"titles"))===[2,1] &&
     array_map("intval",array_column($r["director"],"titles"))===[2] ? 0 : 1);'
+people_rankings() {
+    web php -r '$_GET["rankings"]="people"; include "cineteca.php";'
+}
+people_rankings | web php -r '
+$r=json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR);
+foreach (["cast"=>2,"director"=>2,"writer"=>1,"producer"=>1,"composer"=>1,"camera"=>2] as $kind=>$expected)
+    if ((int)($r[$kind][0]["titles"]??0)!==$expected) exit(1);'
+for kind in writer producer composer camera; do
+    person 41 "$kind" | web php -r '
+    $ids=array_unique(array_column(json_decode(stream_get_contents(STDIN),true),"id"));
+    $expected=["writer"=>["TEST00000001"],"producer"=>["TEST00000002"],"composer"=>["TEST00000002"],"camera"=>["TEST00000003","TEST00000001"]];
+    exit(array_values($ids)===$expected[$argv[1]] ? 0 : 1);' -- "$kind"
+done
 person 41 director | web php -r 'exit(count(json_decode(stream_get_contents(STDIN),true))===2 ? 0 : 1);'
 catalogue | web php -r 'exit(array_column(json_decode(stream_get_contents(STDIN),true),"hasVisibleChildren")===[true] ? 0 : 1);'
 web sh -c 'mkdir -p images/thumbnails; touch images/TEST00000001f.jpg images/thumbnails/TEST00000001f.jpg'
@@ -230,6 +247,7 @@ shelf all | web php -r 'exit(count(json_decode(stream_get_contents(STDIN),true))
 echo 'PASS modern catalogue shelves and viewing access'
 echo '$hideowned=true;'   | web sh -c 'cat >> localsiteconfig.php'
 test "$(rankings)" = '{"cast":[],"director":[]}'
+people_rankings | web php -r 'exit(array_filter(json_decode(stream_get_contents(STDIN),true)) ? 1 : 0);'
 echo 'PASS rankings, distinct profiles and visible box-set children'
 test "$(person 41 cast)" = '[]'
 test "$(person 41 crew)" = '[]'
