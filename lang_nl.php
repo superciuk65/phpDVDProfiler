@@ -501,6 +501,7 @@ $lang['PREFS']['LOCALE']['fr'] = "Frans";
 $lang['PREFS']['LOCALE']['nl'] = "Nederlands";
 $lang['PREFS']['LOCALE']['sv'] = "Zweeds";
 $lang['PREFS']['LOCALE']['fi'] = "Finnish";
+$lang['PREFS']['LOCALE']['it'] = "Italiaans";
 $lang['PREFS']['LOCALE']['ru'] = "Russian";
 $lang['PREFS']['STICKYBOXSETS']['NAME'] = "Box Sets Groeps Voorkeuren";
 $lang['PREFS']['STICKYBOXSETS'][0] = "Box Sets apart weergeven";

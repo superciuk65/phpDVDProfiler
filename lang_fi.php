@@ -496,6 +496,7 @@ $lang['PREFS']['LOCALE']['fr'] = "Ranska";
 $lang['PREFS']['LOCALE']['nl'] = "Hollanti";
 $lang['PREFS']['LOCALE']['sv'] = "Ruotsi";
 $lang['PREFS']['LOCALE']['fi'] = "Suomi";
+$lang['PREFS']['LOCALE']['it'] = "Italia";
 $lang['PREFS']['LOCALE']['ru'] = "Russian";
 $lang['PREFS']['STICKYBOXSETS']['NAME'] = "Boksit ";
 $lang['PREFS']['STICKYBOXSETS'][0] = "N&auml;yt&auml; boksin sis&auml;lt&ouml; erill&auml;&auml;n";

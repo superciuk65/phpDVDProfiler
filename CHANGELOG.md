@@ -4,6 +4,8 @@ This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](ht
 
 ## Unreleased
 
+- Add Italian to the classic language menu and user preferences, including localized dates, currency separators and import messages. The site default is unchanged.
+
 - Build Docker and manual test kits with both installation guides, the changelog and SHA-256 checksums. Verify the extracted kits in GitHub Actions before uploading them as temporary artifacts.
 
 ## test-0.1.0 — 2026-12-13

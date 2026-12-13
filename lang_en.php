@@ -496,6 +496,7 @@ $lang['PREFS']['LOCALE']['fr'] = "French";
 $lang['PREFS']['LOCALE']['nl'] = "Dutch";
 $lang['PREFS']['LOCALE']['sv'] = "Swedish";
 $lang['PREFS']['LOCALE']['fi'] = "Finnish";
+$lang['PREFS']['LOCALE']['it'] = "Italian";
 $lang['PREFS']['LOCALE']['ru'] = "Russian";
 $lang['PREFS']['STICKYBOXSETS']['NAME'] = "Box Sets Clustering Preference";
 $lang['PREFS']['STICKYBOXSETS'][0] = "Box Sets shown separately";

@@ -502,6 +502,7 @@ $lang['PREFS']['LOCALE']['fr'] = "Franz&ouml;sisch";
 $lang['PREFS']['LOCALE']['nl'] = "Holl&auml;ndisch";
 $lang['PREFS']['LOCALE']['sv'] = "Schwedisch";
 $lang['PREFS']['LOCALE']['fi'] = "Finnish";
+$lang['PREFS']['LOCALE']['it'] = "Italienisch";
 $lang['PREFS']['LOCALE']['ru'] = "Russian";
 $lang['PREFS']['STICKYBOXSETS']['NAME'] = "Box-Sets Zusammenfassung";
 $lang['PREFS']['STICKYBOXSETS'][0] = "Box-Sets werden separat gef&uuml;hrt";
