@@ -2,13 +2,15 @@
 
 The phpDVDProfiler project allows you to display on the web your DVD collection maintained with Invelos's DVDProfiler software.
 
-Alas, the project seems to have been dead for some time and has stopped working with newer versions of PHP. So for my own needs, I've decided to make it work again with PHP 7.2, and publish it too so that others can benefit if they need it. I have no intention on making more work than basic maintenance to support newer versions of PHP.
-
 ## Getting Started
 
-**[Download test-0.4.0](https://github.com/superciuk65/phpDVDProfiler/releases/tag/test-0.4.0)** · [Installation in English](docs/installation-en.md) · [Installazione in italiano](docs/installation-it.md) · [Changelog](CHANGELOG.md)
+**1.0.0-rc.1** updates documentation and tests only. Existing test-0.9.0 installations require no changes to application files or the database.
 
-Use `WAMP.zip` for a fresh local installation with PHP 8.2 or later. The small `import.zip` update requires the previous build with both `languages/` and `includes/`. See the installation guides before upgrading.
+**[Download 1.0.0-rc.1](https://github.com/superciuk65/phpDVDProfiler/releases/tag/1.0.0-rc.1)** · [Installation in English](docs/installation-en.md) · [Installazione in italiano](docs/installation-it.md) · [Changelog](CHANGELOG.md)
+
+For a fresh local test, use [WAMP.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.0.0-rc.1/WAMP.zip) with an empty database. The web installer requires PHP 8.2 or later. The regression suite passed on PHP 8.2 and 8.4 with MariaDB 10.11 on Linux. PHP 8.5 passed syntax checks. MySQL and native Windows WAMP still need runtime verification.
+
+Upgrading from test-0.8.0? Use [the two-file PHP update](https://github.com/superciuk65/phpDVDProfiler/releases/download/test-0.9.0/phpDVDProfiler-sql-aggiornamento.zip). The database index is optional. For earlier builds follow the sequence in the installation guides. Never run `schema.sql` on an existing catalogue.
 
 For older releases, see [the original installation guide](phpdvdprofiler-install.txt).
 

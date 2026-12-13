@@ -4,21 +4,51 @@
 
 Use a computer with a local browser. On an iPad, 127.0.0.1 points to the iPad itself. Keep this preview offline from public networks and use only synthetic data.
 
-## WAMP upgrade from test-0.8.0
+## Getting to 1.0.0-rc.1
 
-Stop Apache and back up the site outside www. Review custom changes to cineteca.php and cineteca/menu.php. Extract phpDVDProfiler-sql-aggiornamento.zip beside index.php, preserving the cineteca/ folder. Restart Apache. Check actor names and aliases, rankings, menu counts and box-set links. To revert, restore both files with Apache stopped.
+**1.0.0-rc.1** updates documentation and tests only. Existing test-0.9.0 installations require no changes to application files or the database.
 
-No reimport is needed. Never run schema.sql on an existing database. New installations include the index.
+**Fresh installation** — download [WAMP.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.0.0-rc.1/WAMP.zip) and follow the local web installer section. Use an empty database.
 
-For the optional reverse box-set index, extract phpDVDProfiler-boxset-index.zip outside www. Back up the TEST database, stop imports and follow the reverse box-set section of README.md. Verify the database, table prefix and existing keys before applying add-boxset-child-index.sql once. Only use drop-boxset-child-index.sql to reverse that exact installation. DDL can lock tables and commits implicitly.
+**Existing site** — back up the files and database outside www. Start at your installed version and follow each row in order through 0.9.0. Read each step below and verify the catalogue before continuing. Skip updates if already on 0.9.0. Never run schema.sql or rerun the installer on an existing catalogue. See the historical notes at the end for builds before 0.4.0.
 
-## WAMP upgrade from test-0.7.0
+Regression tests passed on Linux with MariaDB 10.11 and PHP 8.2 and 8.4. PHP 8.5 passed syntax checks. MySQL and native Windows WAMP still need runtime verification.
 
-Stop Apache and back up the site outside www. Review any local edits to cineteca.php and includes/functions.php. Extract phpDVDProfiler-covers-aggiornamento.zip beside index.php, preserving folders. Check that includes/covers.php is present. Restart Apache. To revert, restore your backup with Apache stopped.
+| From | To | Package |
+|---|---|---|
+| 0.4.0 | 0.5.0 | [phpDVDProfiler-statistics-aggiornamento.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/test-0.5.0/phpDVDProfiler-statistics-aggiornamento.zip) |
+| 0.5.0 | 0.6.0 | [phpDVDProfiler-admin-aggiornamento.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/test-0.6.0/phpDVDProfiler-admin-aggiornamento.zip) |
+| 0.6.0 | 0.7.0 | [phpDVDProfiler-maintenance-aggiornamento.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/test-0.7.0/phpDVDProfiler-maintenance-aggiornamento.zip) |
+| 0.7.0 | 0.8.0 | [phpDVDProfiler-covers-aggiornamento.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/test-0.8.0/phpDVDProfiler-covers-aggiornamento.zip) |
+| 0.8.0 | 0.9.0 | [phpDVDProfiler-sql-aggiornamento.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/test-0.9.0/phpDVDProfiler-sql-aggiornamento.zip) |
 
-No reimport or imagecache/ cleanup is needed. The filename index lasts for one request. The classic resized image cache is unchanged.
+## Local web installer for WAMP
 
-Test a title with both front images. Lists prefer thumbnails. Cards and galleries prefer full covers. Try a .JPG extension and a missing image. When enabled, the rear gallery should match the detail view even if $img_webpathb differs from $img_webpathf.
+The web kit supports new test installations on PHP 8.2 or later. Use a browser on the server computer without a proxy. The Docker and manual kits already have configuration files and use the separate instructions below.
+
+1. Extract the new `phpdvdprofiler-test` folder into `D:\wamp64\www`. Never unpack over an existing site.
+2. Create an empty database in phpMyAdmin and grant a dedicated user privileges on that database only, including table and temporary table creation. Use InnoDB with `utf8mb4_unicode_520_ci`. Do not run `schema.sql` manually.
+3. Open `http://localhost/phpdvdprofiler-test/install.php?lang=en`. Check PHP requirements and write access. Enter the MySQL or MariaDB host, port, database name and credentials. The connection check creates no tables.
+4. Choose an administrator name using ASCII letters, digits, dots, underscores or hyphens and a separate 12–72 byte password for collection updates. The installer stores a password hash for the administrator. The PHP configuration contains the database password, so restrict access and keep it private.
+5. Choose the title and language. Optionally copy a trusted logo to the site and enter a relative path such as `images/logo.svg`. Verify the database before confirming creation of 20 tables with prefix `DVDPROFILER_`, `localsiteconfig.php` and `.install.lock`.
+6. Open the catalogue or select **Import XML**. You can also import later from **Menu → Update**. Restrict write access to the site root after installation.
+
+Existing configuration files, a lock or visible tables or views block installation. Table creation is not transactional. If interrupted, retain the lock and inspect the database. Use a new folder and another empty database for a fresh attempt. The installer never drops tables or runs migrations.
+
+## WAMP upgrade from test-0.4.0
+
+1. Stop Apache and back up the site folder outside www. Compare any custom index.php changes before overwriting it.
+2. Extract phpDVDProfiler-statistics-aggiornamento.zip beside index.php. It contains index.php and statistics/. Keep the existing JPGraph configuration. No installer, database changes or reimport are needed.
+3. Restart Apache. Check Cineteca, classic statistics (index.php?mediaid=Statistics&action=show) and viewing statistics (ws.php).
+4. Archive only the old root statistics.php and nine original root gr_by*.php files outside www. Keep statistics/ and custom files. Prefix direct chart links with statistics/ and repeat the checks.
+5. To revert, stop Apache, restore the saved site folder and restart Apache.
+
+## WAMP upgrade from test-0.5.0
+
+1. Stop Apache and back up the site outside www. Compare any custom edits to index.php, catalogue-update.php and cineteca/menu.php before replacing them.
+2. Extract phpDVDProfiler-admin-aggiornamento.zip beside index.php. Preserve the admin/ and cineteca/ directories. No file removal, installer, database changes or reimport are required.
+3. Restart Apache. With updates enabled, open the Cineteca XML form and check both device and server options. Verify that index.php?action=update prompts for authentication in a private session. Use only a test database and synthetic XML for import tests.
+4. To revert, stop Apache, restore your backup and restart Apache.
 
 ## WAMP upgrade from test-0.6.0
 
@@ -36,61 +66,21 @@ Both checktables.php and maintenance/checktables.php should return HTTP 403 in a
 
 Root CLI paths still work. Review scheduled writes. CleanCommon.php removes unused cast and crew records. ForceDatabaseUpgrade.php sets the schema version to 0.0 and requires a subsequent update. Both require explicit `--apply`. Skip these commands during installation. Back up the database and stop imports before using either tool.
 
-## WAMP upgrade from test-0.5.0
+## WAMP upgrade from test-0.7.0
 
-1. Stop Apache and back up the site outside www. Compare any custom edits to index.php, catalogue-update.php and cineteca/menu.php before replacing them.
-2. Extract phpDVDProfiler-admin-aggiornamento.zip beside index.php. Preserve the admin/ and cineteca/ directories. No file removal, installer, database changes or reimport are required.
-3. Restart Apache. With updates enabled, open the Cineteca XML form and check both device and server options. Verify that index.php?action=update prompts for authentication in a private session. Use only a test database and synthetic XML for import tests.
-4. To revert, stop Apache, restore your backup and restart Apache.
+Stop Apache and back up the site outside www. Review any local edits to cineteca.php and includes/functions.php. Extract phpDVDProfiler-covers-aggiornamento.zip beside index.php, preserving folders. Check that includes/covers.php is present. Restart Apache. To revert, restore your backup with Apache stopped.
 
-## WAMP upgrade from test-0.4.0
+No reimport or imagecache/ cleanup is needed. The filename index lasts for one request. The classic resized image cache is unchanged.
 
-1. Stop Apache and back up the site folder outside www. Compare any custom index.php changes before overwriting it.
-2. Extract phpDVDProfiler-statistics-aggiornamento.zip beside index.php. It contains index.php and statistics/. Keep the existing JPGraph configuration. No installer, database changes or reimport are needed.
-3. Restart Apache. Check Cineteca, classic statistics (index.php?mediaid=Statistics&action=show) and viewing statistics (ws.php).
-4. Archive only the old root statistics.php and nine original root gr_by*.php files outside www. Keep statistics/ and custom files. Prefix direct chart links with statistics/ and repeat the checks.
-5. To revert, stop Apache, restore the saved site folder and restart Apache.
+Test a title with both front images. Lists prefer thumbnails. Cards and galleries prefer full covers. Try a .JPG extension and a missing image. When enabled, the rear gallery should match the detail view even if $img_webpathb differs from $img_webpathf.
 
-## Choosing a ZIP for test-0.4.0
+## WAMP upgrade from test-0.8.0
 
-- **[import.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/test-0.4.0/import.zip)** updates only the previous preview with `includes/` and `languages/` already installed. Follow the first upgrade procedure below.
-- **[WAMP.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/test-0.4.0/WAMP.zip)** contains the complete site for a fresh installation. Follow the local web installer section. Users of test-0.2.0 and earlier can try this version in a separate directory with an empty database.
-- Docker and manual kits are alternative test setups. GitHub source archives lack the installation kit layout.
+Stop Apache and back up the site outside www. Review custom changes to cineteca.php and cineteca/menu.php. Extract phpDVDProfiler-sql-aggiornamento.zip beside index.php, preserving the cineteca/ folder. Restart Apache. Check actor names and aliases, rankings, menu counts and box-set links. To revert, restore both files with Apache stopped.
 
-The later upgrade sections document earlier intermediate builds. Skip them after applying `import.zip`.
+No reimport is needed. Never run schema.sql on an existing database. New installations include the index.
 
-## WAMP upgrade from the includes/ build
-
-1. Check that `includes/` and `languages/` are present. Back up the site outside `www` and compare any local customizations. Wait for running imports to finish.
-2. Stop Apache and extract the incremental ZIP beside `index.php`, preserving `import/`. If you disabled the optional image hook by removing `imagedata.php`, omit `import/imagedata.php` as well. Restart Apache.
-3. Check the catalogue, update form and classic interface. Move only the old top-level copies of `incupdate.php` and `imagedata.php` outside `www`. Update direct references in local extensions. Restore the site backup to roll back.
-
-The `import/` directory contains PHP code. Keep `collection.xml` at its configured location. No installation, database change or reimport is required.
-
-## WAMP upgrade from the languages/ build
-
-1. Check that `languages/it.php` and `languages/en.php` already exist. Back up the site outside `www`. Compare local customizations before replacing any files.
-2. Stop Apache during the copy. Extract the incremental ZIP beside `index.php`, preserving `includes/`. Keep `siteconfig.php`, `localsiteconfig.php`, `.install.lock`, images and the database intact. Restart Apache. Skip installation and XML import.
-3. Check the catalogue, statistics, language switching and the classic interface. Update direct references in local extensions. Move only the old top-level copies of `functions.php`, `globalinits.php`, `locale.php`, `monetary.php`, `php-8.1-strftime.php` and `version.php` outside `www`. Keep the copies under `includes/` and repeat the checks. Restore the backup to roll back.
-
-## WAMP upgrade from the Technical details build
-
-1. Back up the site outside `www`. Use the update kit in the directory containing `locale.php`. Copy `languages/` first, then `locale.php` and `MakeHTMLFromSkin.php`. Skip installation and XML import.
-2. Keep `localsiteconfig.php`, `siteconfig.php`, `.install.lock`, images and custom files. Locale codes and `$language_override` paths remain unchanged. Compare any directly edited translations with the new files and transfer your changes before archiving the originals.
-3. Check Italian and English in both the modern and classic interfaces. Move only the old top-level `lang_xx.php` files for de, dk, en, fi, fr, it, nl, no, ru and sv outside `www`. Keep the files in `languages/`. Restore the site backup to roll back.
-
-## Local web installer for WAMP
-
-The web kit supports new test installations on PHP 8.2 or later. Use a browser on the server computer without a proxy. The Docker and manual kits already have configuration files and use the separate instructions below.
-
-1. Extract the new `phpdvdprofiler-test` folder into `D:\wamp64\www`. Never unpack over an existing site.
-2. Create an empty database in phpMyAdmin and grant a dedicated user privileges on that database only, including table and temporary table creation. Use InnoDB with `utf8mb4_unicode_520_ci`. Do not run `schema.sql` manually.
-3. Open `http://localhost/phpdvdprofiler-test/install.php?lang=en`. Check PHP requirements and write access. Enter the MySQL or MariaDB host, port, database name and credentials. The connection check creates no tables.
-4. Choose an administrator name using ASCII letters, digits, dots, underscores or hyphens and a separate 12–72 byte password for collection updates. The installer stores a password hash for the administrator. The PHP configuration contains the database password, so restrict access and keep it private.
-5. Choose the title and language. Optionally copy a trusted logo to the site and enter a relative path such as `images/logo.svg`. Verify the database before confirming creation of 20 tables with prefix `DVDPROFILER_`, `localsiteconfig.php` and `.install.lock`.
-6. Open the catalogue or select **Import XML**. You can also import later from **Menu → Update**. Restrict write access to the site root after installation.
-
-Existing configuration files, a lock or visible tables or views block installation. Table creation is not transactional. If interrupted, retain the lock and inspect the database. Use a new folder and another empty database for a fresh attempt. The installer never drops tables or runs migrations.
+For the optional reverse box-set index, extract [phpDVDProfiler-boxset-index.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/test-0.9.0/phpDVDProfiler-boxset-index.zip) outside www. Back up the TEST database, stop imports and follow the reverse box-set section of README.md. Verify the database, table prefix and existing keys before applying add-boxset-child-index.sql once. Only use drop-boxset-child-index.sql to reverse that exact installation. DDL can lock tables and commits implicitly.
 
 ## Choose one kit
 
@@ -187,3 +177,33 @@ With `$allowupdate` enabled, open **Menu → Administration → Update**. Choose
 Provide an uncompressed XML file with a nonempty `Collection` root and `DVD` children. DTDs are rejected. PHP removes the temporary upload at request end. **Server file** uses existing settings including directory precedence. Device imports neither replace an existing collection.xml nor protect it from web access.
 
 Enable PHP sessions, XMLReader and `file_uploads` in the web server PHP configuration. Use a writable temporary directory outside the web root. The application limit is 256 MiB. For example, for a 40 MiB export set `upload_max_filesize = 64M` and `post_max_size = 70M`, then restart Apache. Lower server limits may apply. Configure private update credentials and use HTTPS beyond localhost. The optional upload.php module is unnecessary.
+
+## Historical notes through 0.4.0
+
+## Choosing a ZIP for test-0.4.0
+
+- **[import.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/test-0.4.0/import.zip)** updates only the previous preview with `includes/` and `languages/` already installed. Follow the first upgrade procedure below.
+- **[WAMP.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/test-0.4.0/WAMP.zip)** contains the complete site for a fresh installation. Follow the local web installer section. Users of test-0.2.0 and earlier can try this version in a separate directory with an empty database.
+- Docker and manual kits are alternative test setups. GitHub source archives lack the installation kit layout.
+
+The later upgrade sections document earlier intermediate builds. Skip them after applying `import.zip`.
+
+## WAMP upgrade from the includes/ build
+
+1. Check that `includes/` and `languages/` are present. Back up the site outside `www` and compare any local customizations. Wait for running imports to finish.
+2. Stop Apache and extract the incremental ZIP beside `index.php`, preserving `import/`. If you disabled the optional image hook by removing `imagedata.php`, omit `import/imagedata.php` as well. Restart Apache.
+3. Check the catalogue, update form and classic interface. Move only the old top-level copies of `incupdate.php` and `imagedata.php` outside `www`. Update direct references in local extensions. Restore the site backup to roll back.
+
+The `import/` directory contains PHP code. Keep `collection.xml` at its configured location. No installation, database change or reimport is required.
+
+## WAMP upgrade from the languages/ build
+
+1. Check that `languages/it.php` and `languages/en.php` already exist. Back up the site outside `www`. Compare local customizations before replacing any files.
+2. Stop Apache during the copy. Extract the incremental ZIP beside `index.php`, preserving `includes/`. Keep `siteconfig.php`, `localsiteconfig.php`, `.install.lock`, images and the database intact. Restart Apache. Skip installation and XML import.
+3. Check the catalogue, statistics, language switching and the classic interface. Update direct references in local extensions. Move only the old top-level copies of `functions.php`, `globalinits.php`, `locale.php`, `monetary.php`, `php-8.1-strftime.php` and `version.php` outside `www`. Keep the copies under `includes/` and repeat the checks. Restore the backup to roll back.
+
+## WAMP upgrade from the Technical details build
+
+1. Back up the site outside `www`. Use the update kit in the directory containing `locale.php`. Copy `languages/` first, then `locale.php` and `MakeHTMLFromSkin.php`. Skip installation and XML import.
+2. Keep `localsiteconfig.php`, `siteconfig.php`, `.install.lock`, images and custom files. Locale codes and `$language_override` paths remain unchanged. Compare any directly edited translations with the new files and transfer your changes before archiving the originals.
+3. Check Italian and English in both the modern and classic interfaces. Move only the old top-level `lang_xx.php` files for de, dk, en, fi, fr, it, nl, no, ru and sv outside `www`. Keep the files in `languages/`. Restore the site backup to roll back.

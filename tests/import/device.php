@@ -17,8 +17,9 @@ if ($argc === 1) {
     }
 }
 $token = file_get_contents($url, false, stream_context_create(['http'=>['header'=>$header]]));
+$lines = function_exists('http_get_last_response_headers') ? http_get_last_response_headers() : $http_response_header;
 if (!preg_match('/^[a-f0-9]{64}$/D', $token) ||
-    !preg_match('/Set-Cookie: ([^;]+)/i', implode("\n", $http_response_header), $cookie))
+    !preg_match('/Set-Cookie: ([^;]+)/i', implode("\n", $lines), $cookie))
     throw new Exception('Missing CSRF session');
 $header .= "Cookie: ".$cookie[1]."\r\n";
 
@@ -36,8 +37,9 @@ function postXml($status, $xml, $options=[], $name='test.xml', $csrf=true) {
     $result = file_get_contents($url,false,stream_context_create(['http'=>[
         'method'=>'POST','header'=>$headers,'content'=>$body,'ignore_errors'=>true
     ]]));
-    if (!in_array((int)explode(' ', $http_response_header[0])[1], (array)$status, true) || str_contains($result, 'Fatal error'))
-        throw new Exception("Unexpected response ".$http_response_header[0]);
+    $lines = function_exists('http_get_last_response_headers') ? http_get_last_response_headers() : $http_response_header;
+    if (!in_array((int)explode(' ', $lines[0])[1], (array)$status, true) || str_contains($result, 'Fatal error'))
+        throw new Exception("Unexpected response ".$lines[0]);
     return $result;
 }
 if (($argv[1] ?? '') === 'rollback') {
