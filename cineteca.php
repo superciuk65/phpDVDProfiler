@@ -5,11 +5,23 @@ require_once 'global.php';
 header('Cache-Control: private, no-store');
 header('X-Content-Type-Options: nosniff');
 
-$visibility = ["collectiontype='owned'"];
-if ($hideowned) $visibility[] = "1=0";
+// Use the same server-side scope for the library and every drill-down.
+$lists = [];
+foreach (['owned'=>$hideowned, 'ordered'=>$hideordered, 'wishlist'=>$hidewishlist] as $type=>$hidden) {
+    if (!$hidden) $lists[$type] = "collectiontype='$type'";
+}
+$lists['all'] = $lists ? '('.implode(' OR ', $lists).')' : '1=0';
+if (!$hideloaned && DisplayIfIsPrivateOrAlways($displayloaned)) {
+    $lists['loaned'] = $lists['all']." AND loaninfo<>''";
+}
+$shelf = is_string($_GET['shelf'] ?? null) ? $_GET['shelf'] : 'owned';
+$visibility = [];
 if ($removetabbed) $visibility[] = "auxcolltype=''";
 if (!DisplayIfIsPrivateOrAlways($handleadult)) $visibility[] = 'isadulttitle=0';
-$whereVisible = implode(' AND ', $visibility);
+$commonScope = $visibility ? implode(' AND ', $visibility) : '1=1';
+$whereVisible = ($lists[$shelf] ?? '1=0').' AND '.$commonScope;
+$canWatch = is_readable('ws.php') && DisplayIfIsPrivateOrAlways($handlewatched);
+$canGallery = is_readable('gallery.php');
 
 // Classic labels contain HTML entities. Return plain text for JSON and DOM text nodes.
 function catalogueText($value) {
@@ -31,6 +43,34 @@ function libraryJson($value) {
     header('Content-Type: application/json; charset=UTF-8');
     echo json_encode($value, JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE);
     exit;
+}
+if (isset($_GET['viewings'])) {
+    if (!$canWatch) {
+        http_response_code(403);
+        libraryJson([]);
+    }
+    $events = [$watched ?? 'Watched'];
+    if (!empty($ws_borrowed_is_watched)) $events[] = $borrowed ?? 'Borrowed';
+    $types = implode(',', array_map(fn($event) => "'".$db->sql_escape($event)."'", $events));
+    $history = libraryRows("SELECT e.id, LEFT(e.timestamp,10) AS day, e.uid,
+        u.firstname,u.lastname FROM $DVD_EVENTS_TABLE e JOIN $DVD_TABLE d ON d.id=e.id
+        LEFT JOIN $DVD_USERS_TABLE u ON e.uid=u.uid
+        WHERE $whereVisible AND e.eventtype IN ($types) ORDER BY e.timestamp DESC");
+    $ignored = str_replace(' ', '', $ignore_list ?? []);
+    libraryJson(array_values(array_filter($history, static function ($row) use ($ignored) {
+        return !in_array(str_replace(' ', '', $row['firstname'].$row['lastname']), $ignored, true);
+    })));
+}
+if (isset($_GET['backs'])) {
+    if (!$canGallery || !$BackGallery || !$getimages) libraryJson([]);
+    $backs = [];
+    foreach (libraryRows("SELECT id FROM $DVD_TABLE WHERE $whereVisible") as $row) {
+        $id = $row['id'];
+        if (!preg_match('/^[a-zA-Z0-9._-]+$/D', $id)) continue;
+        $name = $getimages == 3 ? $id.'b.jpg' : find_a_file($id, false, false);
+        if ($name) $backs[$id] = $img_webpathf.$name;
+    }
+    libraryJson($backs);
 }
 // Cast and crew have independent ID sequences, even for identical names.
 if (isset($_GET['rankings'])) {
@@ -222,7 +262,11 @@ function catalogueLogoUrl($path) {
 $logoUrl = catalogueLogoUrl($sitelogo);
 $siteHeading = catalogueHtml(html_entity_decode($CurrentSiteTitle, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
 $labels = $lang['CATALOGUE'];
-foreach (['BOXSET','ADMIN','UPDATE','UPLOADM','TITLE','TITLES','NUMBER','GENRE','FORMAT','YEAR','COVERS','ACTOR','DIRECTOR','MEDIALANGUAGES',
+$labels['preferences'] = catalogueText($lang['PREFS']['USERPREFS']);
+foreach (['TOTAL','UNIQUEW','TOTRUN','VIEWER'] as $key) $labels[$key] = catalogueText($lang['WS'][$key]);
+foreach (['MENU','LANGUAGES','LISTS','OWNED','ORDERED','WISHLIST','LOANED','WATCHED','FRONTGALLERY',
+          'BACKGALLERY','MISCLINKS','NEWRELEASES','CHOOSERSHORT','CHOOSERPICK','LOGIN','PASSWORD','REMOVE',
+          'COMPLETE','IMPORTTITLE','BOXSET','ADMIN','UPDATE','UPLOADM','TITLE','TITLES','NUMBER','GENRE','FORMAT','YEAR','COVERS','ACTOR','DIRECTOR','MEDIALANGUAGES',
           'SUBTITLES','DVDCOVER','RUNTIME','CLOSE','ALL','LOADING','UNKNOWN','OVERVIEW','CREDITHEAD','CAST',
           'DUALLAYERED','EXTRAS','DISCS','VOICE','UNCREDITED','DIRECTION','TOTRUNTIME','FORMATS','ACTORS',
           'DIRECTORS','SCREENWRITER','WRITER','PRODUCER','COMPOSER','CINEMATOGRAPHER','FILMEDITOR'] as $key) {
@@ -242,6 +286,7 @@ $t = static fn($key) => catalogueHtml($labels[$key]);
 <link rel="stylesheet" href="cineteca/stile.css">
 <script type="application/json" id="catalogueLabels"><?= json_encode($labels, JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE) ?></script>
 <script defer src="cineteca/app.js"></script>
+<script defer src="cineteca/menu.js"></script>
 </head><body>
 <header><div class="wrap bar">
 <a class="brand" href="cineteca.php">
@@ -251,25 +296,12 @@ $t = static fn($key) => catalogueHtml($labels[$key]);
 <svg width="37" height="37" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="var(--accent)"/><g fill="#fff"><path d="M10 17h20v11q0 3-3 3H13q-3 0-3-3z"/><path d="M9 10l20-4 1 6-20 4z"/></g><path stroke="var(--accent)" stroke-width="2.6" d="M13 8l5 8m2-10 5 8"/><path fill="var(--accent)" d="M18 20l6 4-6 4z"/></svg>phpDVDProfiler</a>
 <nav><button id="library" aria-current="page"><i data-i="shelf"></i><?= $t('library') ?></button><button id="stats"><i data-i="stats"></i><?= $t('stats') ?></button></nav>
 <div class="tools">
-<details id="admin">
-<summary aria-label="<?= $t('ADMIN') ?>" title="<?= $t('ADMIN') ?>"><i data-i="menu"></i><span><?= $t('ADMIN') ?></span></summary>
-<div class="commands">
-<strong><?= $t('ADMIN') ?></strong>
-<a href="userpref.php"><?= catalogueHtml(catalogueText($lang['PREFS']['USERPREFS'])) ?></a>
-<?php if (is_readable('upload.php')): ?>
-<a href="index.php?action=upload"><?= $t('UPLOADM') ?></a>
-<?php endif; ?>
-<?php if ($allowupdate): ?>
-<a href="index.php?action=update"><?= $t('UPDATE') ?></a>
-<?php endif; ?>
-<a href="index.php"><?= $t('classic') ?><i data-i="out"></i></a>
-</div>
-</details>
+<button id="admin" aria-haspopup="dialog" aria-label="<?= $t('MENU') ?>"><i data-i="menu"></i><span><?= $t('MENU') ?></span></button>
 <button id="theme" aria-label="<?= $t('dark') ?>"><i data-i="moon"></i></button></div>
 </div></header>
 <main class="wrap">
 <section id="catalog">
-<div class="heading"><h1><?= $siteHeading ?></h1><span id="count" aria-live="polite"></span></div>
+<div class="heading"><h1><?= $siteHeading ?><?php if ($shelf !== 'owned' && isset($lists[$shelf])): ?> · <?= $t(strtoupper($shelf)) ?><?php endif; ?></h1><span id="count" aria-live="polite"></span></div>
 <div class="toolbar">
 <label class="search"><i data-i="search"></i><input id="query" type="search" placeholder="<?= $t('search') ?>" aria-label="<?= $t('search') ?>"></label>
 <button id="filters" aria-expanded="false" aria-controls="panel"><i data-i="filter"></i><?= $t('filters') ?><span id="badge"></span></button>
@@ -291,8 +323,9 @@ $t = static fn($key) => catalogueHtml($labels[$key]);
 </section>
 <section id="summary" hidden></section>
 <p id="error" role="alert"></p>
-<noscript><?= $t('javascript') ?> <a href="index.php"><?= $t('openClassic') ?></a></noscript>
+<noscript><?= $t('javascript') ?></noscript>
 </main>
+<?php require __DIR__.'/cineteca/menu.php'; ?>
 <dialog id="detail" aria-labelledby="name"><button id="close" aria-label="<?= $t('CLOSE') ?>"><i data-i="close"></i></button><div id="info"></div></dialog>
 <dialog id="person" aria-labelledby="personName">
 <button id="returnFilm">‹ <?= $t('backFilm') ?></button>

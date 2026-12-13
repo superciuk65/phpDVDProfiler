@@ -65,9 +65,17 @@ check_watched_totals() {
     ' "$1"
 }
 check_watched_totals '0 : 00 : 00 0 0'
+viewings() {
+    web php -r '$_GET["viewings"]=1; include "cineteca.php";'
+}
+echo '$handlewatched=0;' | web sh -c 'cat >> localsiteconfig.php'
+test "$(viewings)" = '[]'
 sql <<< "INSERT INTO DVDPROFILER_dvd_users (uid, firstname) VALUES (42,'Ada');
          INSERT INTO DVDPROFILER_dvd_events (id,uid,eventtype,timestamp) VALUES ('TEST00000001',42,'Watched','2024-01-15 12:00:00')"
 check_watched_totals '0 : 01 : 35 1 95'
+viewings | web php -r 'exit(array_column(json_decode(stream_get_contents(STDIN),true),"day")===["2024-01-15"] ? 0 : 1);'
+echo '$handlewatched=2;' | web sh -c 'cat >> localsiteconfig.php'
+test "$(viewings)" = '[]'
 sql <<< "DELETE FROM DVDPROFILER_dvd_events WHERE uid=42; DELETE FROM DVDPROFILER_dvd_users WHERE uid=42"
 echo 'PASS watched totals with zero and one viewing'
 # A missing main row may still own dependent rows or be referenced as a box.
@@ -190,6 +198,16 @@ sql <<< "UPDATE DVDPROFILER_dvd SET collectiontype='wishlist' WHERE id='TEST0000
 person 41 cast | web php -r 'exit(count(json_decode(stream_get_contents(STDIN),true))===2 ? 0 : 1);'
 test "$(credits 'Ada Luna' '' | web php -r 'echo count(json_decode(stream_get_contents(STDIN),true));')" = 2
 catalogue | web php -r 'exit(array_column(json_decode(stream_get_contents(STDIN),true),"hasVisibleChildren")===[] ? 0 : 1);'
+shelf() {
+    web php -r '$_GET=["catalogo"=>1,"shelf"=>$argv[1]]; include "cineteca.php";' -- "$1"
+}
+echo '$hidewishlist=false;' | web sh -c 'cat >> localsiteconfig.php'
+shelf wishlist | web php -r 'exit(array_column(json_decode(stream_get_contents(STDIN),true),"id")===["TEST00000002"] ? 0 : 1);'
+test "$(shelf invalid)" = '[]'
+echo '$hidewishlist=true;' | web sh -c 'cat >> localsiteconfig.php'
+test "$(shelf wishlist)" = '[]'
+shelf all | web php -r 'exit(count(json_decode(stream_get_contents(STDIN),true))===2 ? 0 : 1);'
+echo 'PASS modern catalogue shelves and viewing access'
 echo '$hideowned=true;'   | web sh -c 'cat >> localsiteconfig.php'
 test "$(rankings)" = '{"cast":[],"director":[]}'
 echo 'PASS rankings, distinct profiles and visible box-set children'

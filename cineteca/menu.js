@@ -1,0 +1,205 @@
+'use strict';
+(()=>{
+ const menu=$('menu'),home=$('menuHome'),page=$('menuPage'),back=$('menuBack');
+ let previous,busy=false;
+ function reset(){
+  page.replaceChildren();
+  page.hidden=back.hidden=true;
+  home.hidden=false;
+  $('menuTitle').textContent=labels.MENU;
+  menu.scrollTop=0;
+ }
+ $('admin').onclick=()=>{reset();menu.showModal()};
+ $('menuClose').onclick=()=>menu.close();
+ menu.oncancel=e=>{if(busy)e.preventDefault()};
+ menu.onclose=reset;
+ back.onclick=()=>{reset();previous.focus()};
+ function action(text,fn){
+  const button=node('button',text);
+  button.onclick=fn;
+  return button;
+ }
+ function choice(root,title,pairs,current,change){
+  const label=node('label',title),select=node('select');
+  for(const [value,name] of pairs)select.add(new Option(name,value,false,value===current));
+  select.onchange=()=>change(select.value);
+  label.append(select);
+  root.append(label);
+  return select;
+ }
+ function preferences(root){
+  choice(root,labels.library,[['grid',labels.grid],['list',labels.list]],layout,v=>$(v).click());
+  choice(root,labels.COVERS,[...$('size').options].map(o=>[String(o.index),o.text]),String($('size').selectedIndex),v=>{
+   $('size').selectedIndex=Number(v);
+   setting('size',v);
+   render();
+  });
+  choice(root,labels.sort,[...$('sort').options].map(o=>[String(o.index),o.text]),String($('sort').selectedIndex),v=>{
+   $('sort').selectedIndex=Number(v);
+   setting('sort',v);
+   render();
+  });
+  const toggle=action($('theme').title,()=>{$('theme').click();toggle.textContent=$('theme').title});
+  root.append(toggle);
+ }
+ function languages(root){
+  const names={en:'English',fr:'Français',de:'Deutsch',no:'Norsk',sv:'Svenska',dk:'Dansk',fi:'Suomi',nl:'Nederlands',it:'Italiano',ru:'Русский'};
+  root.className='languageGrid';
+  for(const [key,name] of Object.entries(names)){
+   const button=action(name,()=>{
+    document.cookie='locale='+key+'; Max-Age=315360000; SameSite=Lax';
+    location.reload();
+   });
+   const flag=node('span',null,'flag flag-'+key);
+   flag.setAttribute('aria-hidden','true');
+   button.prepend(flag);
+   button.setAttribute('aria-pressed',String((key==='dk'?'da':key)===locale));
+   root.append(button);
+  }
+ }
+ function titleRow(f,meta){
+  const button=action(f.title,()=>openFilm(f));
+  button.append(node('small',meta));
+  return button;
+ }
+ async function watched(root){
+  const history=await get('?viewings');
+  const results=node('div');
+  const users=new Map(),years=new Set();
+  for(const row of history){
+   users.set(row.uid,[row.firstname,row.lastname].filter(Boolean).join(' ')||labels.UNKNOWN);
+   years.add(row.day?.slice(0,4)||labels.UNKNOWN);
+  }
+  const who=choice(root,labels.VIEWER,[['',labels.ALL],...users],'',draw);
+  const year=choice(root,labels.YEAR,[['',labels.ALL],...[...years].map(y=>[y,y])],'',draw);
+  root.append(results);
+  function draw(){
+   const rows=history.filter(r=>(!who.value||String(r.uid)===who.value)&&(!year.value||(r.day?.slice(0,4)||labels.UNKNOWN)===year.value));
+   const total=rows.reduce((n,r)=>n+Number(filmsById.get(r.id)?.runningtime||0),0);
+   results.replaceChildren();
+   for(const [name,value] of [[labels.TOTAL,rows.length],[labels.UNIQUEW,new Set(rows.map(r=>r.id)).size],[labels.TOTRUN,duration(total)||minutes.format(0)]]){
+    const row=node('p',name);
+    row.append(node('strong',value));
+    results.append(row);
+   }
+   for(const r of rows){
+    const f=filmsById.get(r.id);
+    if(f)results.append(titleRow(f,group(r.day,users.get(r.uid))));
+   }
+  }
+  draw();
+ }
+ async function gallery(root,rear){
+  const covers=rear?await get('?backs'):{};
+  const grid=node('div',null,'coverGrid');
+  const items=galleryFilms.filter(f=>rear?covers[f.id]:f.cover);
+  if(!items.length){root.append(node('p',labels.noImage));return}
+  let offset=0;
+  const more=action(labels.more,()=>{
+   for(const f of items.slice(offset,offset+48)){
+    const src=rear?covers[f.id]:f.fullCover||f.cover;
+    const b=action('',()=>{
+     $('large').replaceChildren(poster({...f,cover:src}));
+     $('zoom').showModal();
+    });
+    const format=rear?'':f.format;
+    b.setAttribute('aria-label',group(f.title,format));
+    b.append(poster(rear?{...f,cover:src}:f,src),node('span',f.title));
+    if(format)b.append(node('span',format,'format'));
+    grid.append(b);
+   }
+   offset+=48;
+   more.hidden=offset>=items.length;
+  });
+  root.append(grid,more);
+  more.click();
+ }
+ function choose(root){
+  const result=node('div');
+  const filters=[];
+  for(const id of Object.keys(types)){
+   const select=choice(root,$(id).parentNode.firstChild.textContent,[...$(id).options].map(o=>[o.value,o.text]),$(id).value,()=>result.replaceChildren());
+   filters.push([types[id],select]);
+  }
+  const pick=action(labels.CHOOSERPICK,()=>{
+   const pool=films.filter(f=>(!creditIds||creditIds.has(f.id))&&f.search.includes(fold($('query').value.trim()))&&filters.every(([key,s])=>
+    !s.value||[f[key]].flat().includes(s.value)));
+   const f=pool[Math.floor(Math.random()*pool.length)];
+   result.replaceChildren(f?titleRow(f,group(f.productionyear,duration(f.runningtime))):node('p',labels.empty));
+  });
+  pick.className='primary';
+  root.append(pick,result);
+ }
+ // Reuse the installed handler. Never insert server HTML into the live document.
+ async function administration(root,upload){
+  let form;
+  if(upload){
+   const response=await fetch('index.php?action=upload',{redirect:'error'});
+   if(!response.ok)throw Error();
+   const template=node('template');
+   template.innerHTML=await response.text();
+   const source=template.content.querySelector('form');
+   if(!source)throw Error();
+   form=node('form',null,'menuForm');
+   form.method='post';
+   for(const input of source.querySelectorAll('input[name]')){
+    if(!['file','text','password','hidden','checkbox'].includes(input.type))continue;
+    const field=node('input');
+    field.type=input.type;
+    field.name=input.name;
+    if(input.type==='checkbox'){field.checked=input.checked;field.value=input.value}
+    if(input.type==='hidden'){field.value=input.value;form.append(field);continue}
+    const label=node('label',({auth_login:labels.LOGIN,auth_pass:labels.PASSWORD})[input.name]||input.name);
+    label.append(field);
+    form.append(label);
+   }
+   form.append(node('button',labels.UPLOADM,'primary'));
+  }else form=$('updateForm').content.firstElementChild.cloneNode(true);
+  const output=node('pre');
+  output.setAttribute('role','status');
+  root.append(form,output);
+  form.onsubmit=async e=>{
+   e.preventDefault();
+   if(busy)return;
+   const body=new FormData(form);
+   if(upload&&!body.has('action'))body.set('action','uploadxml');
+   const prompts=[labels.IMPORTTITLE+'?'];
+   if(body.has('complete'))prompts.push(labels.COMPLETE);
+   if(body.has('remove_missing_fromui'))prompts.push(labels.REMOVE);
+   if(!upload&&!confirm(prompts.join('\n')))return;
+   busy=back.disabled=$('menuClose').disabled=form.querySelector('button').disabled=true;
+   output.textContent=labels.LOADING;
+   try{
+    const response=await fetch('index.php',{method:'POST',body,redirect:'error'});
+    const template=node('template');
+    template.innerHTML=await response.text();
+    template.content.querySelectorAll('script,style,title,#phpdvd_notice').forEach(el=>el.remove());
+    template.content.querySelectorAll('br').forEach(el=>el.replaceWith('\n'));
+    output.textContent=(response.ok?'':'HTTP '+response.status+'\n')+template.content.textContent.trim();
+    if(!output.textContent)output.textContent=labels.loadError;
+   }catch{output.textContent=labels.loadError}
+   finally{
+    form.reset();
+    busy=back.disabled=$('menuClose').disabled=form.querySelector('button').disabled=false;
+   }
+  };
+ }
+ const pages={preferences,languages,watched,choose,front:r=>gallery(r,false),back:r=>gallery(r,true),
+  update:r=>administration(r,false),upload:r=>administration(r,true)};
+ for(const button of home.querySelectorAll('[data-page]'))button.onclick=async()=>{
+  const key=button.dataset.page;
+  if(key==='stats'){menu.close();$('stats').click();return}
+  previous=button;
+  home.hidden=true;
+  page.hidden=back.hidden=false;
+  $('menuTitle').textContent=button.textContent;
+  menu.scrollTop=0;
+  back.focus();
+  const root=node('div');
+  page.replaceChildren(root);
+  const loading=node('p',labels.LOADING);
+  root.append(loading);
+  try{await pages[key](root)}catch{root.replaceChildren(node('p',labels.loadError))}
+  loading.remove();
+ };
+})();
