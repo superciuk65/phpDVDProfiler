@@ -30,7 +30,7 @@ git show HEAD:schema.sql | sql
 compose exec -T web mkdir "/tmp/$name"
 git archive HEAD | web tar -xf -
 admin <<< "CREATE DATABASE ${name}setup; GRANT ALL ON ${name}setup.* TO '$name'@'%';"
-web sh -ec 'mkdir setup-test; cp -R *.php schema.sql installer cineteca gfx languages includes import setup-test/
+web sh -ec 'mkdir setup-test; cp -R *.php schema.sql installer cineteca gfx languages includes import statistics setup-test/
     cp tests/import/valid.xml setup-test/collection.xml
     cd setup-test
     php -S 127.0.0.1:8125 >server.log 2>&1 & pid=$!
@@ -77,6 +77,34 @@ web sh -ec 'php -S 127.0.0.1:8124 >server.log 2>&1 & pid=$!; trap "kill $pid" EX
 test "$(years)" = '1998,,2023'
 web sh -ec 'php -S 127.0.0.1:8124 >server.log 2>&1 & pid=$!; trap "kill $pid" EXIT; sleep 1; php tests/import/device.php server'
 test "$(years)" = '2020,,2023'
+# Verify classic links and relative JPGraph loading without requiring the optional library.
+web sh -ec 'php -d opcache.enable=0 -S 127.0.0.1:8126 >graphs.log 2>&1 & pid=$!; trap "kill $pid" EXIT; sleep 1; php' <<'PHP'
+<?php
+$base = 'http://127.0.0.1:8126/';
+$url = $base.'index.php?mediaid=Statistics&action=show';
+$config = file_get_contents('localsiteconfig.php');
+try {
+    $plain = file_get_contents($url);
+    if (!$plain || str_contains($plain, 'statistics/gr_by')) throw new Exception('Unexpected default graphs');
+    mkdir('jpgraph-test');
+    file_put_contents('jpgraph-test/jpgraph.php', '<?php exit("graph bootstrap OK");');
+    file_put_contents('localsiteconfig.php', "\n\$usejpgraph=true;\n\$jpgraphlocation='jpgraph-test/';\n", FILE_APPEND);
+    $html = file_get_contents($url);
+    if (!str_contains($html, 'statistics/gr_byproduction.php?low=2020&high=2023') ||
+        str_contains($html, 'src="gr_by')) throw new Exception('Incorrect production chart or path');
+    $graphs = glob('statistics/gr_by*.php');
+    if (count($graphs) !== 9) throw new Exception('Missing classic graph');
+    foreach ($graphs as $graph) {
+        if (file_get_contents($base.$graph) !== 'graph bootstrap OK') throw new Exception($graph);
+    }
+    file_put_contents('localsiteconfig.php', "\n\$productionyearspecialcondition='AND 1=0';\n", FILE_APPEND);
+    $html = file_get_contents($url);
+    if (!$html || str_contains($html, 'gr_byproduction.php')) throw new Exception('Unexpected empty chart');
+} finally {
+    file_put_contents('localsiteconfig.php', $config);
+}
+PHP
+echo 'PASS classic statistics, missing years and nine graph paths'
 check_watched_totals() {
     web php -d display_errors=stderr -d log_errors=0 -r '
         $_COOKIE["locale"] = "it";
