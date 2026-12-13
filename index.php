@@ -1645,7 +1645,8 @@ EOT;
     momItems[num++]=["Dansk", "javascript:top.setcookie('locale','dk',10*365);top.ChangeLang();", "_top", 1]
     momItems[num++]=["Suomi", "javascript:top.setcookie('locale','fi',10*365);top.ChangeLang();", "_top", 1, "no"]
     momItems[num++]=["Nederlands", "javascript:top.setcookie('locale','nl',10*365);top.ChangeLang();", "_top", 1]
-    momItems[num++]=["&#x420;&#x443;&#x441;&#x441;&#x43a;&#x438;&#x439;", "javascript:top.setcookie('locale','ru',10*365);top.ChangeLang();", "_top"]
+    momItems[num++]=["Italiano", "javascript:top.setcookie('locale','it',10*365);top.ChangeLang();", "_top", 1, "no"]
+    momItems[num++]=["&#x420;&#x443;&#x441;&#x441;&#x43a;&#x438;&#x439;", "javascript:top.setcookie('locale','ru',10*365);top.ChangeLang();", "_top", 1]
 
 EOT;
     echo <<<EOT

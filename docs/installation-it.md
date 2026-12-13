@@ -75,3 +75,9 @@ php -S 127.0.0.1:8123
 ```
 
 Premi Ctrl+C per arrestare il server. Con Docker esegui `docker compose down` nella cartella del pacchetto per rimuovere i container demo. Per l’installazione manuale esegui `unset DVD_SECRET` e conserva il database di prova per le verifiche successive.
+
+## Lingua dell’interfaccia classica
+
+Apri **Languages → Italiano** oppure **User Preferences → Language Display Preference**, seleziona **Italian** e salva. Il browser memorizza la scelta in un cookie. Seleziona **Predefinito del sito** per annullarla.
+
+Per impostare l’italiano per tutti i nuovi visitatori, aggiungi `$locale = 'it';` in `app/localsiteconfig.php` prima di avviare il server. Con Docker modifica il file prima di avviare il pacchetto. Il selettore è disponibile quando `$allowlocale` è attivo. Cineteca rimane in italiano.

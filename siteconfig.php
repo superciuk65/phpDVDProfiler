@@ -560,6 +560,7 @@ $DisplayNotesAsHTML = true;
 //  English  == 'en'
 //  French == 'fr'
 //  German == 'de'
+//  Italian == 'it'
 //  Norwegian  == 'no'
 //  Swedish  == 'sv'
 //  Finnish == 'fi'
