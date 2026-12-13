@@ -2,6 +2,11 @@
 
 This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](https://github.com/superciuk65/phpDVDProfiler/blob/58e8e5c/CHANGES) for earlier releases.
 
+## 0.5.0-test — 2026-12-13
+
+- Moved classic statistics and nine chart scripts into `statistics/`. Update direct chart URLs to use this prefix. The classic menu and `ws.php` remain unchanged.
+- Ignore missing and malformed production years when building the JPGraph year range to avoid PHP 8 arithmetic errors. Skip this chart if no valid years remain.
+
 ## 0.4.0-test — 2026-12-13
 
 - Group the XML importer, optional image metadata hook and device upload validation under `import/`. Preserve public update URLs, configured XML paths, authentication and transaction boundaries.

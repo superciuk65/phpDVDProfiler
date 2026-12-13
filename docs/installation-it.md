@@ -4,6 +4,14 @@
 
 Usa un computer e il browser dello stesso computer. Su iPad, 127.0.0.1 indica l’iPad stesso. Evita di esporre questa anteprima su reti pubbliche e usa solo dati inventati.
 
+## Aggiornamento WAMP da test-0.4.0
+
+1. Ferma Apache e salva una copia della cartella del sito fuori da www. Se hai personalizzato index.php, confrontalo prima di sostituirlo.
+2. Estrai phpDVDProfiler-statistics-aggiornamento.zip accanto a index.php. Comprende index.php e statistics/. Mantieni la configurazione JPGraph. Non occorrono installazione, modifiche al database o reimportazione.
+3. Riavvia Apache. Verifica Cineteca, le statistiche classiche (index.php?mediaid=Statistics&action=show) e le statistiche di visione (ws.php).
+4. Sposta fuori da www solo il vecchio statistics.php e i nove gr_by*.php originali nella radice. Conserva statistics/ e i file personalizzati. Aggiorna eventuali link diretti ai grafici aggiungendo statistics/ e ripeti i controlli.
+5. In caso di problemi ferma Apache, ripristina la cartella salvata e riavvia Apache.
+
 ## Quale ZIP scaricare per test-0.4.0
 
 - **[import.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/test-0.4.0/import.zip)** aggiorna solo la versione di prova con `includes/` e `languages/` già installate. Segui la prima procedura qui sotto.

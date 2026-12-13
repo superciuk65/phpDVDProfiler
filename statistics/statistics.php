@@ -1,4 +1,5 @@
 <?php
+if (!defined('IN_SCRIPT')) exit;
 
 function MakeAPercentage($value, $total, $decimals=0) {
     if ($total == 0 || $value == 0)
@@ -227,7 +228,7 @@ EOT;
 <center>
 <script type="text/javascript">
 j = GetWidth()-40;
-document.write('<img style="border-width:0px" id=bymonthgraph name=jpgraph src="gr_bymonth.php?year=last&graphx='+j+'&graphy=auto">');
+document.write('<img style="border-width:0px" id=bymonthgraph name=jpgraph src="statistics/gr_bymonth.php?year=last&graphx='+j+'&graphy=auto">');
 </script>
 </center><br>
 EOT;
@@ -282,7 +283,7 @@ var curr, next;
     obj.src = obj.src.replace(/&currency=.*&next=.*/, '&currency='+curr+'&next='+next);
 }
 
-document.write('<a style="cursor:pointer" title="{$lang['GRAPHS']['CLICK']}"><img style="border-width:0px" onClick="SwitchCurrency(this)" name=jpgraph src="gr_bycurrency.php?graphx='+j+'&graphy=auto&currency={$available[0]}&next={$available[1]}"></a>');
+document.write('<a style="cursor:pointer" title="{$lang['GRAPHS']['CLICK']}"><img style="border-width:0px" onClick="SwitchCurrency(this)" name=jpgraph src="statistics/gr_bycurrency.php?graphx='+j+'&graphy=auto&currency={$available[0]}&next={$available[1]}"></a>');
 </script>
 </center><br>
 
@@ -293,7 +294,7 @@ EOT;
 <center>
 <script type="text/javascript">
 j = GetWidth()-40;
-document.write('<img style="border-width:0px" name=jpgraph src="gr_bycurrency.php?graphx='+j+'&graphy=auto&currency={$available[0]}">');
+document.write('<img style="border-width:0px" name=jpgraph src="statistics/gr_bycurrency.php?graphx='+j+'&graphy=auto&currency={$available[0]}">');
 </script>
 </center><br>
 
@@ -306,7 +307,7 @@ EOT;
 <center>
 <script type="text/javascript">
 j = GetWidth()-40;
-document.write('<img name=jpgraph src="gr_byplace.php?graphx='+j+'&graphy=auto">');
+document.write('<img name=jpgraph src="statistics/gr_byplace.php?graphx='+j+'&graphy=auto">');
 
 </script>
 </center><br>
@@ -315,38 +316,40 @@ EOT;
         $numyears = 1;
         $allyears = $lang['GRAPHS']['PRODALL'];
 
-        $sql = "SELECT MIN(productionyear) AS minyear, MAX(productionyear) AS maxyear FROM $DVD_TABLE WHERE collectiontype='owned' $productionyearspecialcondition";
+        $sql = "SELECT MIN(productionyear) AS minyear, MAX(productionyear) AS maxyear FROM $DVD_TABLE WHERE collectiontype='owned' AND productionyear REGEXP '^[1-9][0-9]{3}$' $productionyearspecialcondition";
         $result = $db->sql_query($sql) or die($db->sql_error());
         $dvd = $db->sql_fetchrow($result);
         $db->sql_freeresult($result);
-        $maxyear = $dvd['maxyear'];
-        $minyear = 10*(int)($dvd['minyear']/10);
-        $numyears += 1+(int)(($maxyear-$minyear)/10);
+        if ($dvd['minyear'] !== null) {
+            $maxyear = (int)$dvd['maxyear'];
+            $minyear = 10 * intdiv((int)$dvd['minyear'], 10);
+            $numyears += 1+(int)(($maxyear-$minyear)/10);
 
-        $cols = intval(($numyears+1)/2);
-        $width = intval(100/$cols);
-        echo<<<EOT
+            $cols = intval(($numyears+1)/2);
+            $width = intval(100/$cols);
+            echo<<<EOT
 <table border width="100%" cellspacing=2 cellpadding=0>
 <tr>
 <td width="$width%" align=center><a style="cursor:pointer" onClick="FiddleProd('$minyear','$maxyear')">$allyears</a></td>
 
 EOT;
-        for ($i=1,$tmp=$minyear; $i<$numyears; $i++,$tmp+=10) {
-            $tmp1 = $tmp + 9;
-            if ($i == $cols) echo "</tr><tr>\n";
-            echo "<td width='$width%' align=center><a style=\"cursor:pointer\" onClick=\"FiddleProd('$tmp','$tmp1')\">$tmp</a></td>\n";
-        }
+            for ($i=1,$tmp=$minyear; $i<$numyears; $i++,$tmp+=10) {
+                $tmp1 = $tmp + 9;
+                if ($i == $cols) echo "</tr><tr>\n";
+                echo "<td width='$width%' align=center><a style=\"cursor:pointer\" onClick=\"FiddleProd('$tmp','$tmp1')\">$tmp</a></td>\n";
+            }
 
-        echo<<<EOT
+            echo<<<EOT
 </tr></table>
 <center>
 <script type="text/javascript">
 j = GetWidth()-40;
-document.write('<img id=byprodyeargraph name=jpgraph src="gr_byproduction.php?low=$minyear&high=$maxyear&graphx='+j+'&graphy=auto">');
+document.write('<img id=byprodyeargraph name=jpgraph src="statistics/gr_byproduction.php?low=$minyear&high=$maxyear&graphx='+j+'&graphy=auto">');
 </script>
 </center><br>
 
 EOT;
+        }
     }
 
 
@@ -402,13 +405,13 @@ EOT;
 <center>
 <script type="text/javascript">
 j = GetWidth()-40;
-document.write('<img name=jpgraph src="gr_bylocality.php?graphx='+j+'&graphy=auto">');
+document.write('<img name=jpgraph src="statistics/gr_bylocality.php?graphx='+j+'&graphy=auto">');
 </script>
 </center><br>
 <center>
 <script type="text/javascript">
 j = GetWidth()-40;
-document.write('<img name=jpgraph src="gr_byorigin.php?graphx='+j+'&graphy=auto">');
+document.write('<img name=jpgraph src="statistics/gr_byorigin.php?graphx='+j+'&graphy=auto">');
 </script>
 </center><br>
 
@@ -471,13 +474,13 @@ EOT;
 <center>
 <script type="text/javascript">
 j = GetWidth()-40;
-document.write('<img name=jpgraph src="gr_byprimarygenre.php?graphx='+j+'&graphy=auto">');
+document.write('<img name=jpgraph src="statistics/gr_byprimarygenre.php?graphx='+j+'&graphy=auto">');
 </script>
 </center><br>
 <center>
 <script type="text/javascript">
 j = GetWidth()-40;
-document.write('<img name=jpgraph src="gr_bygenre.php?graphx='+j+'&graphy=auto">');
+document.write('<img name=jpgraph src="statistics/gr_bygenre.php?graphx='+j+'&graphy=auto">');
 </script>
 </center><br>
 

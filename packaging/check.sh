@@ -28,6 +28,10 @@ for kit in Docker Manuale; do
         test -s "$tmp/$kit/app/import/$file.php"
         test ! -e "$tmp/$kit/app/$file.php"
     done
+    for file in statistics bootstrap gr_by{currency,genre,locality,month,neworigin,origin,place,primarygenre,production}; do
+        test -s "$tmp/$kit/app/statistics/$file.php"
+        test ! -e "$tmp/$kit/app/$file.php"
+    done
     cmp CHANGELOG.md "$tmp/$kit/CHANGELOG.md"
     test ! -e "$tmp/$kit/.env"
 done
