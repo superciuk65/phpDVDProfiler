@@ -1,0 +1,27 @@
+name: Test installation kits
+on:
+  pull_request:
+    branches: [test]
+  push:
+    branches: [test]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  kits:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash packaging/build.sh dist
+      - run: bash packaging/check.sh dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: test-kits-${{ github.sha }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14

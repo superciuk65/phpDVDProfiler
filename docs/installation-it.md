@@ -1,4 +1,4 @@
-# phpDVDProfiler test-0.1.0 | Installazione (italiano)
+# phpDVDProfiler TEST | Installazione (italiano)
 
 [English](installation-en.md) · [Changelog](../CHANGELOG.md)
 
@@ -6,10 +6,10 @@ Usa un computer e il browser dello stesso computer. Su iPad, 127.0.0.1 indica l�
 
 ## Scegli un pacchetto
 
-Scarica uno ZIP dalla [pre-release](https://github.com/superciuk65/phpDVDProfiler/releases/tag/test-0.1.0). Gli archivi automatici del codice sorgente sono privi della configurazione demo.
+Estrai l’archivio di GitHub Actions e scegli un pacchetto, oppure scaricalo dalla [pagina delle release](https://github.com/superciuk65/phpDVDProfiler/releases). Gli archivi automatici del codice sorgente sono privi della configurazione demo.
 
-- **DVD-Docker-c39d33e.zip** — Docker Compose v2. PHP e MariaDB girano nei container. Arrestando il database perdi i dati demo.
-- **DVD-Manuale-c39d33e.zip** — Bash, PHP 8.2 CLI e MariaDB 10.11 su una macchina locale dedicata ai test. I dati restano dopo lo spegnimento.
+- **DVD-Docker-*.zip** — Docker Compose v2. PHP e MariaDB girano nei container. Arrestando il database perdi i dati demo.
+- **DVD-Manuale-*.zip** — Bash, PHP 8.2 CLI e MariaDB 10.11 su una macchina locale dedicata ai test. I dati restano dopo lo spegnimento.
 
 Confronta l’impronta dello ZIP con SHA256SUMS.txt usando `sha256sum` (Linux), `shasum -a 256` (macOS) o `Get-FileHash` (PowerShell) seguito dal nome del file. Estrai in una cartella nuova e apri lì il terminale. Lascia libera la porta 8123.
 

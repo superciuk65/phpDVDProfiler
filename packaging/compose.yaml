@@ -1,0 +1,30 @@
+services:
+  db:
+    image: mariadb:10.11
+    environment:
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+      MARIADB_DATABASE: dvdtest
+      MARIADB_USER: dvdtest
+      MARIADB_PASSWORD: ${DVD_SECRET:?Genera il file .env}
+    tmpfs:
+      - /var/lib/mysql:size=512m
+    volumes:
+      - ./schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      retries: 30
+  web:
+    build: .
+    environment:
+      DVD_SECRET: ${DVD_SECRET:?Genera il file .env}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./app:/src:ro
+      - ./invalid.xml:/demo.xml:ro
+    ports:
+      - "127.0.0.1:8123:8123"
+    working_dir: /tmp/demo
+    command: ["sh","-ec","cp -R /src/. . && cp /demo.xml collection.xml && php index.php action=update && exec php -S 0.0.0.0:8123"]
