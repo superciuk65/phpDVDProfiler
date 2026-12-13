@@ -65,7 +65,7 @@ php -S 127.0.0.1:8123
 ## Verifica e arresto
 
 1. Verifica che siano stati importati tre profili. L’avviso per l’anno 20245 è previsto. Il secondo anno resta vuoto e il terzo profilo viene importato regolarmente.
-2. Apri l’[interfaccia classica](http://127.0.0.1:8123/) e [Cineteca](http://127.0.0.1:8123/cineteca.php) con JavaScript attivo. Controlla i tre titoli e apri una scheda.
+2. Apri l’[interfaccia classica](http://127.0.0.1:8123/) e [catalogo moderno](http://127.0.0.1:8123/cineteca.php) con JavaScript attivo. Controlla i tre titoli e apri una scheda.
 3. **Solo installazione manuale.** Premi Ctrl+C. Dalla cartella app, nella stessa shell, esegui i comandi seguenti. Il secondo anno dovrebbe diventare 2024 e la raccolta dovrebbe mantenere tre profili.
 
 ```bash
@@ -80,4 +80,14 @@ Premi Ctrl+C per arrestare il server. Con Docker esegui `docker compose down` ne
 
 Apri **Languages → Italiano** oppure **User Preferences → Language Display Preference**, seleziona **Italian** e salva. Il browser memorizza la scelta in un cookie. Seleziona **Predefinito del sito** per annullarla.
 
-Per impostare l’italiano per tutti i nuovi visitatori, aggiungi `$locale = 'it';` in `app/localsiteconfig.php` prima di avviare il server. Con Docker modifica il file prima di avviare il pacchetto. Il selettore è disponibile quando `$allowlocale` è attivo. Cineteca rimane in italiano.
+Per impostare l’italiano per tutti i nuovi visitatori, aggiungi `$locale = 'it';` in `app/localsiteconfig.php` prima di avviare il server. Con Docker modifica il file prima di avviare il pacchetto. Il selettore è disponibile quando `$allowlocale` è attivo. Ricarica il catalogo moderno dopo aver cambiato lingua. Il nome phpDVDProfiler resta nell’intestazione. Puoi personalizzare il titolo in `app/localsiteconfig.php` con `$sitetitle = 'I miei film';` e indicare una variante per lingua, ad esempio `$sitetitle_translation['en'] = 'My films';`.
+
+## Logo del catalogo moderno
+
+Copia un’immagine di fiducia in `app/images/` (crea la cartella se necessario). Prima di avviare il pacchetto, aggiungi in `app/localsiteconfig.php` la riga seguente.
+
+```php
+$sitelogo = 'images/logo.svg';
+```
+
+Puoi usare SVG, PNG, JPEG o WebP. Usa un percorso relativo con lettere, numeri, spazi, trattini o trattini bassi. Il logo mantiene le proporzioni entro 37 × 37 pixel (32 × 32 su schermi piccoli). Scegli colori leggibili su fondo chiaro e scuro. Per ripristinare l’icona originale imposta `$sitelogo = '';`. La stessa icona appare se il file è assente o il browser non riesce a visualizzarlo.
