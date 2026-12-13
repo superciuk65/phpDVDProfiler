@@ -1,0 +1,77 @@
+# phpDVDProfiler test-0.1.0 | Installation (English)
+
+[Italiano](installation-it.md) · [Changelog](../CHANGELOG.md)
+
+Use a computer with a local browser. On an iPad, 127.0.0.1 points to the iPad itself. Keep this preview offline from public networks and use only synthetic data.
+
+## Choose one kit
+
+Download one ZIP from the [release](https://github.com/superciuk65/phpDVDProfiler/releases/tag/test-0.1.0). The automatic source archives lack the demo configuration.
+
+- **DVD-Docker-c39d33e.zip** — Docker Compose v2. PHP and MariaDB run in containers. Stopping the database erases the demo data.
+- **DVD-Manuale-c39d33e.zip** — Bash, PHP 8.2 CLI and MariaDB 10.11 on a dedicated local test machine. Data persists after shutdown.
+
+Compare the ZIP digest with SHA256SUMS.txt using `sha256sum` (Linux), `shasum -a 256` (macOS) or `Get-FileHash` (PowerShell) followed by the filename. Extract into a new directory and open a terminal there. Keep port 8123 free.
+
+## A. Docker
+
+Start Docker. The first build needs internet access to download images and packages. Generate a local secret once, using the command for your shell. Keep .env private.
+
+**Linux / macOS (Bash + OpenSSL)**
+
+```bash
+printf 'DVD_SECRET=%s\n' "$(openssl rand -hex 24)" > .env
+```
+
+**Windows PowerShell**
+
+```powershell
+"DVD_SECRET=$([guid]::NewGuid().ToString('N'))" | Set-Content -Encoding ascii .env
+```
+
+From the folder containing compose.yaml, run
+
+```sh
+docker compose version
+docker compose config -q
+docker compose up --build
+```
+
+Wait for the automatic import and PHP server startup. Continue to the checks below. If startup fails, inspect `docker compose logs web` and `docker compose ps -a` in a second terminal. Keep database logs private because they can contain generated credentials.
+
+## B. Manual installation
+
+Check `php -v` and `php -m` for PHP CLI and the mysqli, intl, xml, mbstring and gd extensions. Start the local MariaDB service. Create an empty database named dvdtest and a dedicated user dvdtest with a random password and privileges limited to dvdtest.* over TCP at 127.0.0.1. If either name is already in use, stop and use a fresh test instance.
+
+**Data loss risk.** schema.sql drops tables. First run the following check and proceed only if it returns no tables.
+
+```bash
+mariadb -h 127.0.0.1 -u dvdtest -p dvdtest -e 'SHOW TABLES'
+```
+
+In app/localsiteconfig.php replace `$dbhost='db';` with `$dbhost='127.0.0.1';`. Use the same disposable password at both prompts. Run each command only if the previous one succeeded.
+
+```bash
+mariadb -h 127.0.0.1 -u dvdtest -p dvdtest < schema.sql
+cp invalid.xml app/collection.xml
+cd app
+read -rsp 'DVD_SECRET ' DVD_SECRET
+echo
+export DVD_SECRET
+php index.php action=update
+php -S 127.0.0.1:8123
+```
+
+## Verify and stop
+
+1. Expect three imported profiles. The warning for year 20245 is intentional. The second year stays blank and the third profile imports normally.
+2. Open the [classic interface](http://127.0.0.1:8123/) and [Cineteca](http://127.0.0.1:8123/cineteca.php) with JavaScript enabled. Check the three titles and open a film detail page.
+3. **Manual only.** Press Ctrl+C. From app in the same shell, run the commands below. The second year should now be 2024. The collection should still contain three profiles.
+
+```bash
+cp ../valid.xml collection.xml
+php index.php action=update
+php -S 127.0.0.1:8123
+```
+
+Press Ctrl+C to stop. For Docker, run `docker compose down` in the kit directory to remove the demo containers. For manual installation, run `unset DVD_SECRET` and retain the test database for subsequent checks.
