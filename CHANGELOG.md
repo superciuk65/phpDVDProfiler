@@ -2,6 +2,11 @@
 
 This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](https://github.com/superciuk65/phpDVDProfiler/blob/58e8e5c/CHANGES) for earlier releases.
 
+## 0.7.0-test — 2026-12-13
+
+- Moved seven standalone database tools into `maintenance/` and retained their root CLI entry points. HTTP requests now return 403 before database initialization.
+- Require explicit `--apply` for orphan cleanup and schema version invalidation. Restrict command arguments and table selection. Added access, diagnostic and write checks on disposable data.
+
 ## 0.6.0-test — 2026-12-13
 
 - Grouped the classic and Cineteca administration menus, XML form and catalogue update handler in `admin/`. Preserved the existing update URLs and authentication flow.

@@ -4,6 +4,22 @@
 
 Usa un computer e il browser dello stesso computer. Su iPad, 127.0.0.1 indica l’iPad stesso. Evita di esporre questa anteprima su reti pubbliche e usa solo dati inventati.
 
+## Aggiornamento WAMP da test-0.6.0
+
+Ferma Apache e salva una copia del sito fuori da www. Confronta eventuali personalizzazioni dei sette script elencati sotto. Estrai phpDVDProfiler-maintenance-aggiornamento.zip accanto a index.php e accetta la sostituzione di tutti e sette i file nella radice. Copiare solo maintenance/ lascerebbe attivi i vecchi script. Riavvia Apache. Nessuna modifica al database o reimportazione richiesta. Per annullare, ripristina la copia a server fermo. La versione precedente ripristina anche il vecchio accesso web.
+
+### Strumenti riservati alla riga di comando
+
+Nel browser sia checktables.php sia maintenance/checktables.php devono restituire HTTP 403. Cineteca e l'importazione XML restano disponibili. Apri un terminale nella cartella del sito e usa il PHP CLI di WAMP con la stessa configurazione del database di test. Se php non è nel PATH usa il percorso completo di php.exe.
+
+- `php maintenance/check_credits.php` controlla i ruoli troncati.
+- `php maintenance/checkruntimes.php runtimeslack=2` confronta le durate dei cofanetti con una tolleranza in minuti.
+- `php maintenance/no_coo.php collection=owned` segnala paesi di origine mancanti. Ometti il filtro per tutte le collezioni.
+- `php maintenance/wrong_srp.php` verifica le valute dei prezzi di listino.
+- `php maintenance/checktables.php` produce un rapporto HTML sulle statistiche. Accetta anche table=NAME per una tabella configurata del catalogo. Conserva i rapporti fuori da www.
+
+I percorsi precedenti restano validi da terminale. Le attività pianificate che scrivono nel database richiedono ora una revisione. CleanCommon.php elimina riferimenti anagrafici inutilizzati di cast e troupe. ForceDatabaseUpgrade.php imposta la versione dello schema a 0.0 e richiede un successivo aggiornamento. Entrambi richiedono l'opzione esplicita `--apply`. Non eseguirli durante l'installazione. Prima di usarli salva il database e interrompi eventuali importazioni.
+
 ## Aggiornamento WAMP da test-0.5.0
 
 1. Ferma Apache e salva una copia del sito fuori da www. Confronta eventuali personalizzazioni di index.php, catalogue-update.php e cineteca/menu.php prima di sostituirli.
