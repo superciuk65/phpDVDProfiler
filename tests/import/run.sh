@@ -178,6 +178,7 @@ rankings() {
 sql <<'SQL'
 INSERT INTO DVDPROFILER_dvd_credits (id,lineno,caid,creditsubtype) VALUES ('TEST00000002',1,41,'Producer');
 INSERT INTO DVDPROFILER_dvd_boxset (id,child) VALUES ('TEST00000003','TEST00000002');
+UPDATE DVDPROFILER_dvd SET countryoforigin='Italy',countryoforigin2='France',countryoforigin3='Italy' WHERE id='TEST00000001';
 UPDATE DVDPROFILER_dvd SET countas=CASE id WHEN 'TEST00000003' THEN 0 WHEN 'TEST00000002' THEN 2 ELSE NULL END;
 SQL
 rankings | web php -r '
@@ -190,6 +191,7 @@ web sh -c 'mkdir -p images/thumbnails; touch images/TEST00000001f.jpg images/thu
 catalogue | web php -r '
 $f=array_column(json_decode(stream_get_contents(STDIN),true),null,"id");
 exit(($f["TEST00000002"]["parentIds"]??[])===["TEST00000003"] &&
+    count($f["TEST00000001"]["countries"])===2 && $f["TEST00000002"]["countries"]===[] &&
     array_map("intval",[$f["TEST00000003"]["countas"],$f["TEST00000002"]["countas"],$f["TEST00000001"]["countas"]])===[0,2,1] &&
     str_ends_with($f["TEST00000001"]["cover"],"thumbnails/TEST00000001f.jpg") &&
     str_ends_with($f["TEST00000001"]["fullCover"],"images/TEST00000001f.jpg") ? 0 : 1);'

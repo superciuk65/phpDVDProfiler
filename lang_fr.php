@@ -984,4 +984,7 @@ $lang['CATALOGUE']['catalogueCards'] = "Fiches du catalogue";
 $lang['CATALOGUE']['setsTotal'] = "Coffrets";
 $lang['CATALOGUE']['profilesTotal'] = "Profils";
 $lang['CATALOGUE']['chartsNote'] = "Les graphiques et classements comptent tous les profils de la liste, même avec CountAs à zéro.";
+$lang['CATALOGUE']['statsOverview'] = "Aperçu";
+$lang['CATALOGUE']['cinema'] = "Cinéma";
+$lang['CATALOGUE']['cinemaNote'] = "Les pourcentages portent sur les profils de la liste. Plusieurs pays et genres sont possibles. Les durées excluent les valeurs nulles ou inconnues et les coffrets au contenu visible.";
 $lang['CATALOGUE']['loadError'] = "Chargement impossible. Réessayez ou ouvrez la version classique.";
