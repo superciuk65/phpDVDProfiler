@@ -4,6 +4,8 @@ This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](ht
 
 ## Unreleased
 
+- Import a local XML export through the catalogue update dialog with file selection, drag and drop, transfer progress, session CSRF protection and XML validation. Keep server-side imports available and leave the configured XML untouched.
+
 - Show catalogue format badges on front gallery covers to distinguish editions with identical artwork.
 
 - Add flags to the language picker and keep both cover galleries in sync with catalogue sorting and box-set grouping.
