@@ -219,8 +219,21 @@ sql <<'SQL'
 UPDATE DVDPROFILER_dvd_actor SET creditedas='Lúna Blu' WHERE id='TEST00000001';
 INSERT INTO DVDPROFILER_dvd_genres (id,genre) VALUES ('TEST00000001','Avventura'),('TEST00000001','Commedia');
 INSERT INTO DVDPROFILER_dvd_audio (id,audiocontent) VALUES ('TEST00000001','Italian'),('TEST00000001','Italian'),('TEST00000002','French');
+UPDATE DVDPROFILER_dvd_audio SET audioformat='DTS',audiochannels='5.1 Surround' WHERE id='TEST00000001';
+UPDATE DVDPROFILER_dvd SET region='AB',formatvideostandard='PAL',formataspectratio='1.85',formatcolorbw=1 WHERE id='TEST00000001';
+INSERT INTO DVDPROFILER_dvd_discs (id,discno) VALUES ('TEST00000001',1),('TEST00000001',2);
 INSERT INTO DVDPROFILER_dvd_subtitle (id,subtitle) VALUES ('TEST00000001','English');
 SQL
+technical() {
+    web php -r '$_GET["technical"]=1; include "cineteca.php";'
+}
+technical | web php -r '
+$r=json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR);
+$f=$r["TEST00000001"];
+exit(count($r)===3 && $f["regions"]===["A","B"] && $f["video"]==="PAL" &&
+    $f["aspect"]==="1.85" && !empty($f["colors"]) && $f["discs"]===2 &&
+    $f["codecs"]===["DTS"] && $f["channels"]===["5.1 Surround"] &&
+    !isset($r["TEST00000002"]["discs"]) ? 0 : 1);'
 test "$(credits 'luna blu' 'mori')" = '["TEST00000001"]'
 test "$(credits 'Luna' 'Nessuno')" = '[]'
 test "$(credits '%' '')" = '[]'
@@ -246,6 +259,7 @@ test "$(shelf wishlist)" = '[]'
 shelf all | web php -r 'exit(count(json_decode(stream_get_contents(STDIN),true))===2 ? 0 : 1);'
 echo 'PASS modern catalogue shelves and viewing access'
 echo '$hideowned=true;'   | web sh -c 'cat >> localsiteconfig.php'
+test "$(technical)" = '{}'
 test "$(rankings)" = '{"cast":[],"director":[]}'
 people_rankings | web php -r 'exit(array_filter(json_decode(stream_get_contents(STDIN),true)) ? 1 : 0);'
 echo 'PASS rankings, distinct profiles and visible box-set children'
