@@ -65,7 +65,7 @@ php -S 127.0.0.1:8123
 ## Verify and stop
 
 1. Expect three imported profiles. The warning for year 20245 is intentional. The second year stays blank and the third profile imports normally.
-2. Open the [classic interface](http://127.0.0.1:8123/) and [Cineteca](http://127.0.0.1:8123/cineteca.php) with JavaScript enabled. Check the three titles and open a film detail page.
+2. Open the [classic interface](http://127.0.0.1:8123/) and [modern catalogue](http://127.0.0.1:8123/cineteca.php) with JavaScript enabled. Check the three titles and open a film detail page.
 3. **Manual only.** Press Ctrl+C. From app in the same shell, run the commands below. The second year should now be 2024. The collection should still contain three profiles.
 
 ```bash
@@ -80,4 +80,14 @@ Press Ctrl+C to stop. For Docker, run `docker compose down` in the kit directory
 
 Open **Languages → Italiano** or choose **Italian** in **User Preferences → Language Display Preference** and save. The browser stores your choice in a cookie. Select **Predefinito del sito** to restore the site default.
 
-To use Italian for new visitors, add `$locale = 'it';` to `app/localsiteconfig.php` before starting the server or Docker kit. Visitors can change languages when `$allowlocale` is enabled. Cineteca remains in Italian.
+To use Italian for new visitors, add `$locale = 'it';` to `app/localsiteconfig.php` before starting the server or Docker kit. Visitors can change languages when `$allowlocale` is enabled. Reload the modern catalogue after changing language. The header retains the phpDVDProfiler name. Set the title in `app/localsiteconfig.php` with `$sitetitle = 'My films';` and optionally add a language-specific title such as `$sitetitle_translation['it'] = 'I miei film';`.
+
+## Modern catalogue logo
+
+Copy a trusted image into `app/images/` (create the directory if needed). Before starting the kit, add the following line to `app/localsiteconfig.php`.
+
+```php
+$sitelogo = 'images/logo.svg';
+```
+
+Supported formats include SVG, PNG, JPEG and WebP. Use a relative path with letters, digits, spaces, hyphens or underscores. The image retains its proportions within 37 × 37 pixels (32 × 32 on small screens). Choose artwork that works on both light and dark backgrounds. Set `$sitelogo = '';` to restore the original icon. It also appears if the file is absent or the browser cannot display it.
