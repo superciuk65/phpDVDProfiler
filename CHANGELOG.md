@@ -4,6 +4,13 @@ This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](ht
 
 ## Unreleased
 
+- Show catalogue format badges on front gallery covers to distinguish editions with identical artwork.
+
+- Add flags to the language picker and keep both cover galleries in sync with catalogue sorting and box-set grouping.
+
+- Bring the classic menu categories into a responsive catalogue dialog with language selection, display preferences, galleries, viewing history, filtered random selection and administration forms.
+- Scope catalogue requests to the selected visible DVD list and remove classic page links from details and statistics.
+
 - Prefer original covers on catalogue cards and thumbnails in list view.
 - Group visible box-set contents under their containers, including in search results.
 - Render basic emphasis and line breaks safely in catalogue descriptions.
