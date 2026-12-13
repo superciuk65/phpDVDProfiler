@@ -75,3 +75,9 @@ php -S 127.0.0.1:8123
 ```
 
 Press Ctrl+C to stop. For Docker, run `docker compose down` in the kit directory to remove the demo containers. For manual installation, run `unset DVD_SECRET` and retain the test database for subsequent checks.
+
+## Classic interface language
+
+Open **Languages → Italiano** or choose **Italian** in **User Preferences → Language Display Preference** and save. The browser stores your choice in a cookie. Select **Predefinito del sito** to restore the site default.
+
+To use Italian for new visitors, add `$locale = 'it';` to `app/localsiteconfig.php` before starting the server or Docker kit. Visitors can change languages when `$allowlocale` is enabled. Cineteca remains in Italian.
