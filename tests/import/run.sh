@@ -105,6 +105,37 @@ try {
 }
 PHP
 echo 'PASS classic statistics, missing years and nine graph paths'
+# Exercise both paths against the disposable fixture database only.
+web sh -ec 'php -S 127.0.0.1:8127 >maintenance.log 2>&1 & pid=$!; trap "kill $pid" EXIT; sleep 1; php' <<'PHP'
+<?php
+foreach (glob('maintenance/*.php') as $file) {
+    $paths = [$file];
+    if (basename($file) !== 'bootstrap.php') $paths[] = basename($file);
+    foreach ($paths as $path) {
+        foreach (['GET','POST'] as $method) {
+            $ctx = stream_context_create(['http'=>['method'=>$method,'ignore_errors'=>true]]);
+            $body = file_get_contents('http://127.0.0.1:8127/'.$path, false, $ctx);
+            if ($body !== '' || !str_contains($http_response_header[0], ' 403 '))
+                throw new Exception("Expected empty 403 for $method $path");
+        }
+    }
+}
+PHP
+web sh -ec '
+    for f in check_credits checkruntimes checktables wrong_srp no_coo; do
+        php -d display_errors=stderr "maintenance/$f.php" > report 2> errors
+        test ! -s errors || { cat errors; exit 1; }
+    done
+    php maintenance/checkruntimes.php runtimeslack=3 > report
+    php maintenance/no_coo.php collection=owned > report
+    php checktables.php table=DVDPROFILER_dvd > report
+    grep -q TEST0000000 report
+    for cmd in "CleanCommon.php" "maintenance/ForceDatabaseUpgrade.php" "checktables.php table=unknown"; do
+        rc=0
+        php $cmd > report 2>&1 || rc=$?
+        test "$rc" = 2 || { cat report; exit 1; }
+    done'
+echo 'PASS maintenance HTTP denial, CLI reports and write confirmation'
 check_watched_totals() {
     web php -d display_errors=stderr -d log_errors=0 -r '
         $_COOKIE["locale"] = "it";
@@ -345,3 +376,10 @@ git show HEAD:migrations/drop-boxparent-index.sql | sed 's/DVDPROFILER_/LEGACY_/
 test -z "$(parent_index LEGACY_dvd)"
 test "$(links)" = "$before"
 echo 'PASS boxparent index installation, link rollback and index removal'
+
+sql <<< "INSERT INTO DVDPROFILER_dvd_common_actor (fullname) VALUES ('Synthetic orphan');"
+web php maintenance/CleanCommon.php --apply
+test "$(sql <<< "SELECT COUNT(*) FROM DVDPROFILER_dvd_common_actor WHERE fullname='Synthetic orphan'")" = 0
+web php ForceDatabaseUpgrade.php --apply
+test "$(sql <<< "SELECT value FROM DVDPROFILER_dvd_properties WHERE property='db_schema_version'")" = 0.0
+echo 'PASS explicit maintenance writes on disposable database'
