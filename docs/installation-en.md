@@ -4,6 +4,12 @@
 
 Use a computer with a local browser. On an iPad, 127.0.0.1 points to the iPad itself. Keep this preview offline from public networks and use only synthetic data.
 
+## WAMP upgrade from the Technical details build
+
+1. Back up the site outside `www`. Use the update kit in the directory containing `locale.php`. Copy `languages/` first, then `locale.php` and `MakeHTMLFromSkin.php`. Skip installation and XML import.
+2. Keep `localsiteconfig.php`, `siteconfig.php`, `.install.lock`, images and custom files. Locale codes and `$language_override` paths remain unchanged. Compare any directly edited translations with the new files and transfer your changes before archiving the originals.
+3. Check Italian and English in both the modern and classic interfaces. Move only the old top-level `lang_xx.php` files for de, dk, en, fi, fr, it, nl, no, ru and sv outside `www`. Keep the files in `languages/`. Restore the site backup to roll back.
+
 ## Local web installer for WAMP
 
 The web kit supports new test installations on PHP 8.2 or later. Use a browser on the server computer without a proxy. The Docker and manual kits already have configuration files and use the separate instructions below.

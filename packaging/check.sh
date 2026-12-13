@@ -16,6 +16,10 @@ for kit in Docker Manuale; do
     for file in docs/installation-{en,it}.md CHANGELOG.md app/localsiteconfig.php; do
         test -s "$tmp/$kit/$file"
     done
+    for code in de dk en fi fr it nl no ru sv; do
+        test -s "$tmp/$kit/app/languages/$code.php"
+        test ! -e "$tmp/$kit/app/lang_$code.php"
+    done
     cmp CHANGELOG.md "$tmp/$kit/CHANGELOG.md"
     test ! -e "$tmp/$kit/.env"
 done

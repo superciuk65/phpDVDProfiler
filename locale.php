@@ -13,7 +13,7 @@
 // On many Unix derived systems, the command locale -a" will print out a list of supported
 // locales, please consult your OS manual for details.
 //
-if ($allowlocale && isset($_COOKIE['locale'])) {
+if ($allowlocale && is_string($_COOKIE['locale'] ?? null)) {
     $tmp = htmlentities($_COOKIE['locale']);
     if (($tmp == 'en') ||
         ($tmp == 'dk') ||
@@ -29,6 +29,10 @@ if ($allowlocale && isset($_COOKIE['locale'])) {
         }
 }
 
+if (!is_string($locale) || !preg_match('/^[a-z]{2}$/D', $locale) ||
+    !is_readable(__DIR__."/languages/$locale.php")) {
+    $locale = 'en';
+}
 $localeset = 'C';
 switch ($locale) {
 case 'de':
@@ -121,7 +125,7 @@ case 'sv':
 // This requires that the system have the appropriate locale installed
 // PHP pre-4.3.0 will throw a warning with the muliple strings in the array, hence the @
 @setlocale(LC_ALL, $localeset);
-require_once("lang_$locale.php");
+require_once __DIR__."/languages/$locale.php";
 if ($language_override != '') {
     if (($x = strrpos($language_override, '.')) !== false) {
         if (substr($language_override, $x) == '.php') {
