@@ -1,0 +1,40 @@
+# phpDVDProfiler changelog
+
+This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](https://github.com/superciuk65/phpDVDProfiler/blob/58e8e5c/CHANGES) for earlier releases.
+
+## Unreleased
+
+## test-0.1.0 — 2026-12-13
+
+First test build from [c39d33e](https://github.com/superciuk65/phpDVDProfiler/commit/c39d33e192ffaa55af96e9cbf5c3765ab6ea660a). Use a disposable database. The installation schema drops existing tables.
+
+### XML imports and data integrity
+
+- [#1](https://github.com/superciuk65/phpDVDProfiler/pull/1) Warn and continue when ProductionYear is invalid, including five-digit values. Keep the previous year on updates and leave it blank for new profiles. Added synthetic XML examples.
+- [#3](https://github.com/superciuk65/phpDVDProfiler/pull/3) Require InnoDB for all 20 application tables. Check the schema before importing and wrap collection updates in a database transaction so failed imports can roll back. Added a migration for existing installations. File operations and post-commit hooks remain outside the transaction.
+- [#4](https://github.com/superciuk65/phpDVDProfiler/pull/4) Adopt utf8mb4 across database connections, storage, XML imports, pages and feeds. Added a conversion script for existing databases.
+- [#6](https://github.com/superciuk65/phpDVDProfiler/pull/6) Reject duplicate profile IDs, unexpected collection elements and profile count mismatches before removing missing titles. Apply validation to the Unicode reader. Preserve standalone DVD imports and skip missing-title removal when resuming from a legacy offset.
+- [#11](https://github.com/superciuk65/phpDVDProfiler/pull/11) Index boxparent lookups for box sets. Added scripts to create and remove the index on existing installations.
+- [#12](https://github.com/superciuk65/phpDVDProfiler/pull/12) Check for leftover records and incoming box-set links in one query before cleaning up a new profile ID. Skip redundant deletes when no references exist. Preserve cleanup for existing profiles and orphaned data.
+
+### Catalogue and statistics
+
+- [#2](https://github.com/superciuk65/phpDVDProfiler/pull/2) Handle incomplete statistics and zero denominators on modern PHP, including missing country, genre and aspect ratio data.
+- [#5](https://github.com/superciuk65/phpDVDProfiler/pull/5) Add Cineteca, an optional Italian catalogue with local filtering, sorting, saved preferences, on-demand film details and box-set navigation. Keep the classic interface available for administration.
+- [#6](https://github.com/superciuk65/phpDVDProfiler/pull/6) Honor hideowned across the catalogue, direct detail requests and related profiles.
+- [#7](https://github.com/superciuk65/phpDVDProfiler/pull/7) Browse visible cast and crew filmographies from film details. Group roles by title, preserve catalogue filters and improve missing-cover icons.
+- [#8](https://github.com/superciuk65/phpDVDProfiler/pull/8) Combine cast, director, secondary genre, audio and subtitle filters with year and format. Match partial credited names using the database collation and treat search terms literally.
+- [#9](https://github.com/superciuk65/phpDVDProfiler/pull/9) Add interactive charts, runtime totals and averages, and cast and director rankings across visible profiles. Count each person once per profile and distinguish people with identical names by ID. Exclude missing or zero runtimes and box sets with visible children from runtime metrics.
+
+### Tests and distribution
+
+- #6 and #7 added disposable Docker regression tests and GitHub Actions coverage for initial and incremental imports, malformed input, rollback, catalogue visibility and legacy table conversion. Fixed the test runner's handling of negative IDs.
+- [#10](https://github.com/superciuk65/phpDVDProfiler/pull/10) Run PHP lint and XML import checks on the test branch and incoming pull requests.
+- #11 and #12 added regression checks for index migration and reversal, orphaned credits and tags, stale parent links and rollback on retry.
+- Published Docker and manual test kits with Italian setup instructions, synthetic XML files and SHA-256 checksums. The Docker kit uses a temporary database and binds the web server to localhost.
+
+### Upgrade notes and limitations
+
+Use schema.sql only for a fresh database. For existing collections, work on a verified backup clone and follow [the migration guide](https://github.com/superciuk65/phpDVDProfiler/blob/c39d33e/migrations/README.md). Schema changes commit independently of the import transaction.
+
+The demo import and HTTP navigation were checked with PHP 8.2 and MariaDB 10.11. A clean Docker kit startup remains unverified because the build host ran out of disk space. Physical iPad testing is pending.
