@@ -1,5 +1,17 @@
 'use strict';
 const $ = id => document.getElementById(id);
+// Keep the built-in icon until the browser has loaded the custom image.
+const logo=$('siteLogo');
+if(logo){
+ const showLogo=()=>{logo.hidden=!logo.naturalWidth};
+ logo.addEventListener('load',showLogo);
+ if(logo.complete)showLogo();
+}
+const labels=JSON.parse($('catalogueLabels').textContent);
+const locale=document.documentElement.lang;
+const titleCount=n=>labels.TITLES+' · '+n.toLocaleString(locale);
+const hours=new Intl.NumberFormat(locale,{style:'unit',unit:'hour',unitDisplay:'short'});
+const minutes=new Intl.NumberFormat(locale,{style:'unit',unit:'minute',unitDisplay:'short'});
 const paths = {
  shelf:'M4 4v16M9 4v16m5-15 6 14M3 8h2m3 8h2',
  stats:'M5 20V10m7 10V4m7 16v-7',
@@ -32,7 +44,7 @@ function setting(key,value) {
 function theme(dark) {
  document.documentElement.classList.toggle('dark',dark);
  $('theme').innerHTML=icon(dark?'sun':'moon');
- $('theme').title=dark?'Tema chiaro':'Tema scuro';
+ $('theme').title=dark?labels.light:labels.dark;
  $('theme').setAttribute('aria-label',$('theme').title);
 }
 theme(setting('theme')==='dark');
@@ -41,7 +53,7 @@ $('theme').onclick=()=>{
  theme(dark);
  setting('theme',dark?'dark':'light');
 };
-const fold=s=>(s||'').normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('it');
+const fold=s=>(s||'').normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase(locale);
 const types={genre:'genres',format:'format',year:'productionyear',audio:'audio',subtitles:'subtitles'};
 let films=[],limit=48,layout=setting('view')==='list'?'list':'grid',selected;
 function poster(f) {
@@ -56,12 +68,12 @@ function poster(f) {
  return box;
 }
 function iconNode(){
- const el=node('span','Copertina assente','placeholder');
+ const el=node('span',labels.noImage,'placeholder');
  el.insertAdjacentHTML('afterbegin',icon('shelf'));
  return el;
 }
 function duration(n) {
- return +n ? [Math.floor(n/60)?Math.floor(n/60)+' h':'',n%60?n%60+' min':''].filter(Boolean).join(' ') : '';
+ return +n ? [Math.floor(n/60)?hours.format(Math.floor(n/60)):'',n%60?minutes.format(n%60):''].filter(Boolean).join(' ') : '';
 }
 function group(...parts){return parts.filter(Boolean).join('  ·  ')}
 function tile(f) {
@@ -95,7 +107,7 @@ function searchCredits(){
  }
  const request=new AbortController();
  pendingSearch=request;
- status.textContent='Ricerca in corso…';
+ status.textContent=labels.searching;
  creditIds=new Set();
  render();
  searchTimer=setTimeout(async()=>{
@@ -107,7 +119,7 @@ function searchCredits(){
    pendingSearch=null;
    render();
   } catch {
-   if(!request.signal.aborted)status.textContent='Ricerca non disponibile. Modifica il nome per riprovare.';
+   if(!request.signal.aborted)status.textContent=labels.searchError;
   }
  },300);
 }
@@ -129,7 +141,7 @@ function render(reset=true) {
  }
  $('films').className=layout+' size'+$('size').selectedIndex;
  $('films').replaceChildren(...items.slice(0,limit).map(tile));
- $('count').textContent=pendingSearch?'…':items.length===1?'1 titolo':items.length+' titoli';
+ $('count').textContent=pendingSearch?'…':titleCount(items.length);
  $('more').hidden=items.length<=limit;
  $('empty').hidden=!!items.length||!!pendingSearch;
  for(const id of ['grid','list']) $(id).setAttribute('aria-pressed',String(layout===id));
@@ -171,32 +183,32 @@ function artwork(f,d){
   return button;
  }
  if(front.querySelector('img')){
-  const show=control('Ingrandisci fronte',d.cover||f.cover);
+  const show=control(labels.zoomFront,d.cover||f.cover);
   front.onclick=()=>show.click();
   front.style.cursor='zoom-in';
   front.querySelector('img')?.addEventListener('error',()=>{show.disabled=true;show.hidden=true});
  }
  if(d.back){
   const probe=new Image();
-  probe.onload=()=>control('Ingrandisci retro',d.back);
+  probe.onload=()=>control(labels.zoomBack,d.back);
   probe.src=d.back;
  }
  const votes=Object.entries(d.reviews);
  if(votes.length){
-  side.append(node('h3','Valutazioni personali'));
-  const names={film:'Film',video:'Video',audio:'Audio',extras:'Extra'};
+  side.append(node('h3',labels.ratings));
+  const names={film:labels.reviews.F,video:labels.reviews.V,audio:labels.reviews.A,extras:labels.reviews.E};
   for(const [key,value] of votes){
    const row=node('div',null,'vote');
-   row.append(node('span',names[key]),node('strong',value?value+'/10':'Senza voto'));
+   row.append(node('span',names[key]),node('strong',value?value+'/10':labels.unrated));
    side.append(row);
   }
  }
  return side;
 }
-const roles={Director:'Regia',Screenwriter:'Sceneggiatura',Writer:'Testi',Producer:'Produzione',Composer:'Musica',Cinematographer:'Fotografia',Editor:'Montaggio'};
+const roles={Director:labels.DIRECTION,Screenwriter:labels.SCREENWRITER,Writer:labels.WRITER,Producer:labels.PRODUCER,Composer:labels.COMPOSER,Cinematographer:labels.CINEMATOGRAPHER,Editor:labels.FILMEDITOR};
 function job(a,kind){
- if(kind==='cast')return group(a.role,+a.voice?'Voce':'',+a.uncredited?'Non accreditato':'')||'Cast';
- return a.customrole||roles[a.creditsubtype]||a.creditsubtype||a.credittype;
+ if(kind==='cast')return group(a.role,+a.voice?labels.VOICE:'',+a.uncredited?labels.UNCREDITED:'')||labels.CAST;
+ return a.customrole||lookup(roles,a.creditsubtype)||a.credittype;
 }
 function portrait(a){
  const avatar=node('span',a.actorname.trim().split(/\s+/).slice(0,2).map(s=>s[0]).join(''),'avatar');
@@ -211,11 +223,11 @@ function portrait(a){
 $('returnFilm').onclick=()=>$('person').close();
 async function filmography(a,kind){
  const current=$('detail').open?selected.id:null;
- $('returnFilm').textContent=current?'‹ Torna alla scheda':'‹ Torna alle statistiche';
+ $('returnFilm').textContent=current?'‹ '+labels.backFilm:'‹ '+labels.backStats;
  const heading=node('h2',a.actorname);
  heading.id='personName';
  $('personHeader').replaceChildren(portrait(a),heading);
- const list=node('div','Caricamento…');
+ const list=node('div',labels.LOADING);
  $('works').replaceChildren(list);
  $('person').showModal();
  $('person').scrollTop=0;
@@ -228,12 +240,12 @@ async function filmography(a,kind){
    if(!titles.has(row.id))titles.set(row.id,new Set());
    titles.get(row.id).add(job(row,kind));
   }
-  list.replaceChildren(node('h3',titles.size===1?'1 titolo in collezione':titles.size+' titoli in collezione'));
+  list.replaceChildren(node('h3',titleCount(titles.size)));
   for(const [id,jobs] of titles){
    const f=byId.get(id);
    list.append(workButton(f,group(f.productionyear,...jobs),current));
   }
- } catch {list.textContent='Filmografia non disponibile.'}
+ } catch {list.textContent=labels.worksError}
 }
 function people(parent,label,rows,kind){
  if(!rows.length)return;
@@ -249,17 +261,20 @@ function people(parent,label,rows,kind){
   grid.append(item);
  }
 }
-function language(name){return ({Italian:'Italiano',English:'Inglese',French:'Francese',German:'Tedesco',Spanish:'Spagnolo',Japanese:'Giapponese'})[name]||name}
+function language(name){return lookup(labels.languages,name)}
+function lookup(map,key){
+ return Object.prototype.hasOwnProperty.call(map,key)?map[key]:key;
+}
 function sections(f,d,extra){
  $('info').firstChild.replaceWith(artwork(f,d));
  function field(label,value){
   if(value)extra.append(node('h3',label),node('p',value));
  }
- field('Trama',d.overview);
- people(extra,'Regia e troupe',d.crew,'crew');
- if(!d.crew.some(a=>a.creditsubtype==='Director'))field('Regia',f.primedirector);
- people(extra,'Cast',d.cast,'cast');
- for(const [label,ids] of [['Nel cofanetto',d.parents],['Contenuto del cofanetto',d.children]]){
+ field(labels.OVERVIEW,d.overview);
+ people(extra,labels.CREDITHEAD,d.crew,'crew');
+ if(!d.crew.some(a=>a.creditsubtype==='Director'))field(labels.DIRECTION,f.primedirector);
+ people(extra,labels.CAST,d.cast,'cast');
+ for(const [label,ids] of [[labels.parent,d.parents],[labels.children,d.children]]){
   const related=ids.map(id=>films.find(t=>t.id===id)).filter(Boolean);
   if(related.length)extra.append(node('h3',label));
   for(const title of related){
@@ -268,26 +283,26 @@ function sections(f,d,extra){
    extra.append(link);
   }
  }
- field('Video',group(d.formatvideostandard,d.formataspectratio?d.formataspectratio+':1':'',...d.video));
- field('Audio',d.audio.map(a=>group(language(a.audiocontent),a.audioformat,a.audiochannels)).join('\n'));
- field('Sottotitoli',d.subtitles.map(language).join(', '));
- field('Contenuti speciali',d.features.join('  ·  '));
- field('Dischi',d.discs.map(a=>{
-  const side=k=>group(a['discdescside'+k],+a['duallayeredside'+k]?'Doppio strato':'');
+ field(labels.reviews.V,group(d.formatvideostandard,d.formataspectratio?d.formataspectratio+':1':'',...d.video));
+ field(labels.reviews.A,d.audio.map(a=>group(language(a.audiocontent),a.audioformat,a.audiochannels)).join('\n'));
+ field(labels.SUBTITLES,d.subtitles.map(language).join(', '));
+ field(labels.EXTRAS,d.features.join('  ·  '));
+ field(labels.DISCS,d.discs.map(a=>{
+  const side=k=>group(a['discdescside'+k],+a['duallayeredside'+k]?labels.DUALLAYERED:'');
   const both=+a.dualsided||a.discdescsideb;
-  return group('Disco '+a.discno,both?'A — '+side('a'):side('a'),both?'B — '+side('b'):'');
+  return group(labels.disc+' '+a.discno,both?'A — '+side('a'):side('a'),both?'B — '+side('b'):'');
  }).join('\n'));
- field('Edizione',group(d.countryoforigin,d.rating,f.collectionnumber>0?'N. '+f.collectionnumber:''));
+ field(labels.edition,group(d.countryoforigin,d.rating,f.collectionnumber>0?labels.NUMBER+' '+f.collectionnumber:''));
 }
 async function openFilm(f) {
  selected=f;
  const content=node('div',null,'description');
  const title=node('h2',f.title); title.id='name';
  content.append(title,node('p',group(f.productionyear,f.primegenre,duration(f.runningtime),f.format),'meta'));
- const classic=node('a','Scheda classica','link');
+ const classic=node('a',labels.classicProfile,'link');
  classic.insertAdjacentHTML('beforeend',icon('out'));
  classic.href='index.php?action=show&mediaid='+encodeURIComponent(f.id);
- const extra=node('div','Caricamento…');
+ const extra=node('div',labels.LOADING);
  content.append(extra,classic);
  $('info').replaceChildren(poster(f),content);
  if(!$('detail').open) $('detail').showModal();
@@ -298,7 +313,7 @@ async function openFilm(f) {
   if(selected!==f) return;
   extra.replaceChildren();
   sections(f,d,extra);
- } catch {extra.textContent='Dettagli non disponibili.'}
+ } catch {extra.textContent=labels.detailError}
 }
 $('close').onclick=()=>$('detail').close();
 $('detail').onclick=e=>{if(e.target===$('detail')) $('detail').close()};
@@ -339,13 +354,13 @@ function statRow(panel,label,count,open){
  panel.append(button);
 }
 function showGroup(label,items){
- $('returnFilm').textContent='‹ Torna alle statistiche';
+ $('returnFilm').textContent='‹ '+labels.backStats;
  const heading=node('h2',label);
  heading.id='personName';
  $('personHeader').replaceChildren(heading);
  $('person').showModal();
  $('person').scrollTop=0;
- const more=node('button','Altri titoli','related');
+ const more=node('button',labels.more,'related');
  let offset=0;
  $('works').replaceChildren(more);
  more.onclick=()=>{
@@ -367,45 +382,45 @@ async function loadRankings(){
    const entries=data[kind];
    for(const a of entries){
     const sameName=entries.filter(other=>other.actorname===a.actorname);
-    const name=a.actorname||'Nome sconosciuto';
+    const name=a.actorname||labels.UNKNOWN;
     const label=sameName.length>1?name+' ('+(sameName.indexOf(a)+1)+')':name;
     statRow(panel,label,Number(a.titles),()=>filmography({...a,actorname:label},kind));
    }
-   if(!data[kind].length)panel.textContent='Nessun credito disponibile';
+   if(!data[kind].length)panel.textContent=labels.noCredits;
   }
  }catch{
   rankingsLoaded=false;
   for(const kind of ['cast','director']){
-   $(kind+'Ranking').textContent='Classifica non disponibile. Riapri Statistiche per riprovare.';
+   $(kind+'Ranking').textContent=labels.rankingError;
   }
  }
 }
 function summary(){
  const timed=films.filter(f=>!f.hasVisibleChildren && +f.runningtime>0);
  const total=timed.reduce((n,f)=>n+Number(f.runningtime),0);
- const link=node('a','Statistiche classiche','link');
+ const link=node('a',labels.classicStats,'link');
  link.insertAdjacentHTML('beforeend',icon('out'));
  link.href='index.php?action=show&mediaid=Statistics';
  const root=$('summary');
- root.replaceChildren(node('h1','Statistiche'));
+ root.replaceChildren(node('h1',labels.stats));
  if(!films.length){
-  root.append(node('p','Nessun titolo visibile nella collezione.','meta'),link);
+  root.append(node('p',labels.noTitles,'meta'),link);
   return;
  }
  const metrics=node('div',null,'metrics');
- for(const [label,value] of [['Titoli visibili',films.length],['Durata totale',duration(total)||'—'],['Durata media',timed.length?duration(Math.round(total/timed.length)):'—']]){
+ for(const [label,value] of [[labels.visible,films.length],[labels.TOTRUNTIME,duration(total)||'—'],[labels.average,timed.length?duration(Math.round(total/timed.length)):'—']]){
   const metric=node('div');
   metric.append(node('span',label),node('strong',value));
   metrics.append(metric);
  }
- root.append(metrics,node('p','Le durate escludono i titoli senza minutaggio e i cofanetti con contenuti visibili.','meta'));
+ root.append(metrics,node('p',labels.durationNote,'meta'));
  const panels=node('div',null,'panels');
- for(const [label,key] of [['Decenni','decade'],['Formati','format'],['Interpreti · Top 10','cast'],['Registi · Top 10','director'],['Generi principali','primegenre'],['Anni di produzione','productionyear']]){
+ for(const [label,key] of [[labels.decades,'decade'],[labels.FORMATS,'format'],[labels.ACTORS+' · Top 10','cast'],[labels.DIRECTORS+' · Top 10','director'],[labels.genres,'primegenre'],[labels.years,'productionyear']]){
   const panel=node('article');
   panel.append(node('h2',label));
   panels.append(panel);
   if(key==='cast'||key==='director'){
-   const body=node('div','Caricamento…');
+   const body=node('div',labels.LOADING);
    body.id=key+'Ranking';
    panel.append(body);
    continue;
@@ -414,7 +429,7 @@ function summary(){
   for(const f of films){
    const year=Number(f.productionyear);
    const value=key==='decade'?Math.floor(year/10)*10:key==='productionyear'?year:f[key];
-   const k=String(value||'Sconosciuto');
+   const k=String(value||labels.UNKNOWN);
    if(!groups.has(k))groups.set(k,[]);
    groups.get(k).push(f);
   }
@@ -432,15 +447,17 @@ get('?catalogo').then(rows=>{
  films=rows;
  for(const f of films){
   f.search=fold(group(f.title,f.originaltitle,f.primedirector));
-  f.genres=[f.primegenre,...(f.genres||[])].filter(Boolean);
+  f.genres=[f.primegenre,...(f.genres||[])].filter(Boolean).map(g=>lookup(labels.genreNames,g));
+  f.primegenre=lookup(labels.genreNames,f.primegenre);
   f.audio=f.audio||[];
   f.subtitles=f.subtitles||[];
  }
  for(const [id,key] of Object.entries(types)){
-  const values=[...new Set(films.flatMap(f=>f[key]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'it'));
+  const display=id==='audio'||id==='subtitles'?language:v=>v;
+  const values=[...new Set(films.flatMap(f=>f[key]).filter(Boolean))].sort((a,b)=>display(a).localeCompare(display(b),locale));
   if(id==='year')values.reverse();
-  $(id).add(new Option('Tutti',''));
-  values.forEach(v=>$(id).add(new Option(id==='audio'||id==='subtitles'?language(v):v,v)));
+  $(id).add(new Option(labels.ALL,''));
+  values.forEach(v=>$(id).add(new Option(display(v),v)));
  }
  render();summary();
-}).catch(()=>{$('error').textContent='Impossibile caricare la collezione. Riprova o apri la versione classica.'});
+}).catch(()=>{$('error').textContent=labels.loadError});

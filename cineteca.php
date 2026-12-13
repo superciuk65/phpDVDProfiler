@@ -11,6 +11,14 @@ if ($removetabbed) $visibility[] = "auxcolltype=''";
 if (!DisplayIfIsPrivateOrAlways($handleadult)) $visibility[] = 'isadulttitle=0';
 $whereVisible = implode(' AND ', $visibility);
 
+// Classic labels contain HTML entities. Return plain text for JSON and DOM text nodes.
+function catalogueText($value) {
+    return trim(html_entity_decode(strip_tags($value), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+}
+function catalogueHtml($value) {
+    return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
 function libraryRows($query) {
     global $db;
     $result = $db->sql_query($query);
@@ -60,22 +68,20 @@ if (isset($_GET['person'])) {
 if (isset($_GET['film'])) {
     $filmId = is_string($_GET['film']) ? $_GET['film'] : '';
     $quoted = "'" . $db->sql_escape($filmId) . "'";
-    $video = ['colorcolor'=>'Colore','colorbw'=>'Bianco e nero','colorcolorized'=>'Colorizzato',
-        'colormixed'=>'Misto','letterbox'=>'Letterbox','panandscan'=>'Pan & scan','fullframe'=>'Full frame',
-        '16x9'=>'16∶9','dualsided'=>'Doppio lato','duallayered'=>'Doppio strato'];
-    $flags = ['dim2d'=>'2D','dim3danaglyph'=>'3D anaglifico','dim3dbluray'=>'Blu-ray 3D',
-        'drhdr10'=>'HDR10','drdolbyvision'=>'Dolby Vision'];
-    foreach ($video as $key=>$label) $flags['format'.$key]=$label;
+    $flags = [
+        'dim2d'=>'DIM2D', 'dim3danaglyph'=>'DIM3DANAGLYPH', 'dim3dbluray'=>'DIM3DBLURAY',
+        'drhdr10'=>'HDR10', 'drdolbyvision'=>'DOLBYVISION', 'formatcolorcolor'=>'COLOR',
+        'formatcolorbw'=>'BLACK&WHITE', 'formatcolorcolorized'=>'COLORIZED', 'formatcolormixed'=>'MIXED',
+        'formatletterbox'=>'Letterbox', 'formatpanandscan'=>'PANANDSCAN', 'formatfullframe'=>'FULLFRAME',
+        'format16x9'=>'16∶9', 'formatdualsided'=>'DUALSIDED', 'formatduallayered'=>'DUALLAYERED'
+    ];
     $features = [];
-    foreach (['sceneaccess'=>'Selezione scene','playall'=>'Riproduci tutto','trailer'=>'Trailer',
-        'bonustrailers'=>'Altri trailer','makingof'=>'Making of','commentary'=>'Commento audio',
-        'deletedscenes'=>'Scene eliminate','interviews'=>'Interviste','outtakes'=>'Errori sul set',
-        'storyboardcomparisons'=>'Confronto storyboard','photogallery'=>'Galleria fotografica',
-        'productionnotes'=>'Note di produzione','dvdromcontent'=>'DVD-ROM','game'=>'Gioco',
-        'multiangle'=>'Multiangolo','musicvideos'=>'Video musicali','thxcertified'=>'THX',
-        'closedcaptioned'=>'Closed caption','digitalcopy'=>'Copia digitale','pip'=>'Picture in picture',
-        'bdlive'=>'BD-Live','dbox'=>'D-BOX','cinechat'=>'CineChat','movieiq'=>'MovieIQ'] as $key=>$label)
-        $features['feature'.$key]=$label;
+    foreach (['sceneaccess','playall','trailer','bonustrailers','makingof','commentary','deletedscenes',
+              'interviews','outtakes','storyboardcomparisons','photogallery','productionnotes','dvdromcontent',
+              'game','multiangle','musicvideos','thxcertified','closedcaptioned','digitalcopy','pip',
+              'bdlive','dbox','cinechat','movieiq'] as $key) {
+        $features['feature'.$key] = strtoupper($key);
+    }
     $columns = implode(',',array_keys($flags+$features));
     $details = libraryRows("SELECT overview,countryoforigin,rating,formataspectratio,formatvideostandard,
         reviewfilm,reviewvideo,reviewaudio,reviewextras,featureother,$columns FROM $DVD_TABLE
@@ -85,10 +91,14 @@ if (isset($_GET['film'])) {
         libraryJson(null);
     }
     $film = &$details[0];
+    $country = $CountryToLocality[$film['countryoforigin']] ?? null;
+    if ($country !== null && isset($lang['LOCALE'.$country])) {
+        $film['countryoforigin'] = catalogueText($lang['LOCALE'.$country]);
+    }
     foreach (['video'=>$flags,'features'=>$features] as $section=>$map) {
         $film[$section]=[];
         foreach ($map as $field=>$label) {
-            if ($film[$field]) $film[$section][]=$label;
+            if ($film[$field]) $film[$section][]=catalogueText($lang[$label] ?? $label);
             unset($film[$field]);
         }
     }
@@ -193,49 +203,81 @@ if (isset($_GET['catalogo'])) {
     libraryJson($films);
 }
 header('Content-Type: text/html; charset=UTF-8');
+$pageLanguage = $locale === 'dk' ? 'da' : $locale;
+// Keep custom artwork in an image context, including SVG.
+function catalogueLogoUrl($path) {
+    if (!is_string($path) || !preg_match('~^(?:[\w -]+/)*[\w -][\w .-]*\.(?:png|jpe?g|webp|svg)$~iuD', $path)) {
+        return '';
+    }
+    $file = realpath(__DIR__ . '/' . $path);
+    if (!$file || !str_starts_with($file, __DIR__ . DIRECTORY_SEPARATOR) || !is_file($file) || !is_readable($file)) {
+        return '';
+    }
+    return implode('/', array_map('rawurlencode', explode('/', $path)));
+}
+$logoUrl = catalogueLogoUrl($sitelogo);
+$siteHeading = catalogueHtml(html_entity_decode($CurrentSiteTitle, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+$labels = $lang['CATALOGUE'];
+foreach (['TITLE','TITLES','NUMBER','GENRE','FORMAT','YEAR','COVERS','ACTOR','DIRECTOR','MEDIALANGUAGES',
+          'SUBTITLES','DVDCOVER','RUNTIME','CLOSE','ALL','LOADING','UNKNOWN','OVERVIEW','CREDITHEAD','CAST',
+          'DUALLAYERED','EXTRAS','DISCS','VOICE','UNCREDITED','DIRECTION','TOTRUNTIME','FORMATS','ACTORS',
+          'DIRECTORS','SCREENWRITER','WRITER','PRODUCER','COMPOSER','CINEMATOGRAPHER','FILMEDITOR'] as $key) {
+    $labels[$key] = catalogueText($lang[$key]);
+}
+$labels['reset'] = catalogueText($lang['WS']['CLEAR']);
+$labels['noImage'] = catalogueText($lang['WS']['NOIMAGE']);
+$labels['reviews'] = array_map('catalogueText', $lang['REVIEWNAMES']);
+$labels['languages'] = array_map('catalogueText', $alang_translation);
+$labels['genreNames'] = array_map('catalogueText', $genre_translation);
+$t = static fn($key) => catalogueHtml($labels[$key]);
 ?>
 <!doctype html>
-<html lang="it"><head>
+<html lang="<?= catalogueHtml($pageLanguage) ?>"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cineteca · phpDVDProfiler</title>
+<title><?= $siteHeading ?> · phpDVDProfiler</title>
 <link rel="stylesheet" href="cineteca/stile.css">
+<script type="application/json" id="catalogueLabels"><?= json_encode($labels, JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE) ?></script>
 <script defer src="cineteca/app.js"></script>
 </head><body>
 <header><div class="wrap bar">
-<a class="brand" href="cineteca.php"><svg width="37" height="37" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="var(--accent)"/><g fill="#fff"><path d="M10 17h20v11q0 3-3 3H13q-3 0-3-3z"/><path d="M9 10l20-4 1 6-20 4z"/></g><path stroke="var(--accent)" stroke-width="2.6" d="M13 8l5 8m2-10 5 8"/><path fill="var(--accent)" d="M18 20l6 4-6 4z"/></svg>Cineteca</a>
-<nav><button id="library" aria-current="page"><i data-i="shelf"></i>Collezione</button><button id="stats"><i data-i="stats"></i>Statistiche</button></nav>
-<div class="tools"><a class="classic" href="index.php" aria-label="Versione classica"><span>Versione classica</span><i data-i="out"></i></a><button id="theme" aria-label="Tema scuro"><i data-i="moon"></i></button></div>
+<a class="brand" href="cineteca.php">
+<?php if ($logoUrl !== ''): ?>
+<img id="siteLogo" hidden alt="" src="<?= catalogueHtml($logoUrl) ?>">
+<?php endif; ?>
+<svg width="37" height="37" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="var(--accent)"/><g fill="#fff"><path d="M10 17h20v11q0 3-3 3H13q-3 0-3-3z"/><path d="M9 10l20-4 1 6-20 4z"/></g><path stroke="var(--accent)" stroke-width="2.6" d="M13 8l5 8m2-10 5 8"/><path fill="var(--accent)" d="M18 20l6 4-6 4z"/></svg>phpDVDProfiler</a>
+<nav><button id="library" aria-current="page"><i data-i="shelf"></i><?= $t('library') ?></button><button id="stats"><i data-i="stats"></i><?= $t('stats') ?></button></nav>
+<div class="tools"><a class="classic" href="index.php" aria-label="<?= $t('classic') ?>"><span><?= $t('classic') ?></span><i data-i="out"></i></a><button id="theme" aria-label="<?= $t('dark') ?>"><i data-i="moon"></i></button></div>
 </div></header>
 <main class="wrap">
 <section id="catalog">
-<div class="heading"><h1>La mia collezione</h1><span id="count" aria-live="polite"></span></div>
+<div class="heading"><h1><?= $siteHeading ?></h1><span id="count" aria-live="polite"></span></div>
 <div class="toolbar">
-<label class="search"><i data-i="search"></i><input id="query" type="search" placeholder="Cerca titolo o regista" aria-label="Cerca titolo o regista"></label>
-<button id="filters" aria-expanded="false" aria-controls="panel"><i data-i="filter"></i>Filtri<span id="badge"></span></button>
-<label class="order"><i data-i="sort"></i><select aria-label="Ordina per" id="sort"><option>Titolo A–Z</option><option>Titolo Z–A</option><option>Più recenti</option><option>Più vecchi</option><option>Durata</option><option>N. collezione</option></select></label>
-<div class="switch"><button id="grid" aria-label="Griglia" aria-pressed="true"><i data-i="grid"></i></button><button id="list" aria-label="Elenco" aria-pressed="false"><i data-i="list"></i></button></div>
+<label class="search"><i data-i="search"></i><input id="query" type="search" placeholder="<?= $t('search') ?>" aria-label="<?= $t('search') ?>"></label>
+<button id="filters" aria-expanded="false" aria-controls="panel"><i data-i="filter"></i><?= $t('filters') ?><span id="badge"></span></button>
+<label class="order"><i data-i="sort"></i><select aria-label="<?= $t('sort') ?>" id="sort"><option><?= $t('TITLE') ?> A–Z</option><option><?= $t('TITLE') ?> Z–A</option><option><?= $t('newest') ?></option><option><?= $t('oldest') ?></option><option><?= $t('RUNTIME') ?></option><option><?= $t('NUMBER') ?></option></select></label>
+<div class="switch"><button id="grid" aria-label="<?= $t('grid') ?>" aria-pressed="true"><i data-i="grid"></i></button><button id="list" aria-label="<?= $t('list') ?>" aria-pressed="false"><i data-i="list"></i></button></div>
 </div>
 <div id="panel" hidden>
-<label>Genere<select id="genre"></select></label><label>Formato<select id="format"></select></label><label>Anno<select id="year"></select></label>
-<label>Copertine<select id="size"><option>Piccole</option><option selected>Medie</option><option>Grandi</option></select></label>
-<label>Interprete<input type="search" maxlength="250" id="actor" placeholder="Nome o cognome"></label>
-<label>Regista<input type="search" maxlength="250" id="director" placeholder="Nome o cognome"></label>
-<label>Lingua audio<select id="audio"></select></label>
-<label>Sottotitoli<select id="subtitles"></select></label>
+<label><?= $t('GENRE') ?><select id="genre"></select></label><label><?= $t('FORMAT') ?><select id="format"></select></label><label><?= $t('YEAR') ?><select id="year"></select></label>
+<label><?= $t('COVERS') ?><select id="size"><option><?= $t('small') ?></option><option selected><?= $t('medium') ?></option><option><?= $t('large') ?></option></select></label>
+<label><?= $t('ACTOR') ?><input type="search" maxlength="250" id="actor" placeholder="<?= $t('name') ?>"></label>
+<label><?= $t('DIRECTOR') ?><input type="search" maxlength="250" id="director" placeholder="<?= $t('name') ?>"></label>
+<label><?= $t('MEDIALANGUAGES') ?><select id="audio"></select></label>
+<label><?= $t('SUBTITLES') ?><select id="subtitles"></select></label>
 <p id="searchStatus" role="status"></p>
-<button id="reset">Azzera filtri</button></div>
+<button id="reset"><?= $t('reset') ?></button></div>
 <div id="films"></div>
-<div id="empty" hidden><h2>Nessun titolo trovato</h2><button id="clear">Cancella ricerca e filtri</button></div>
-<button id="more" hidden>Mostra altri film</button>
+<div id="empty" hidden><h2><?= $t('empty') ?></h2><button id="clear"><?= $t('clear') ?></button></div>
+<button id="more" hidden><?= $t('more') ?></button>
 </section>
 <section id="summary" hidden></section>
 <p id="error" role="alert"></p>
-<noscript>Per questa vista serve JavaScript. <a href="index.php">Apri la versione classica</a></noscript>
+<noscript><?= $t('javascript') ?> <a href="index.php"><?= $t('openClassic') ?></a></noscript>
 </main>
-<dialog id="detail" aria-labelledby="name"><button id="close" aria-label="Chiudi"><i data-i="close"></i></button><div id="info"></div></dialog>
+<dialog id="detail" aria-labelledby="name"><button id="close" aria-label="<?= $t('CLOSE') ?>"><i data-i="close"></i></button><div id="info"></div></dialog>
 <dialog id="person" aria-labelledby="personName">
-<button id="returnFilm">‹ Torna alla scheda</button>
+<button id="returnFilm">‹ <?= $t('backFilm') ?></button>
 <div id="personHeader"></div><div id="works" aria-live="polite"></div>
 </dialog>
-<dialog id="zoom" aria-label="Copertina"><button id="shrink">Chiudi</button><div id="large"></div></dialog>
+<dialog id="zoom" aria-label="<?= $t('DVDCOVER') ?>"><button id="shrink"><?= $t('CLOSE') ?></button><div id="large"></div></dialog>
 </body></html>
