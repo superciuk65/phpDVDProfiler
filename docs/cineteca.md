@@ -32,6 +32,14 @@ Choose Top 10, 25, 50 or 100 to change all six rankings. Select a name to open t
 
 Scegli Top 10, 25, 50 o 100 per tutte le classifiche. Seleziona un nome per vedere la filmografia relativa al ruolo. Ogni profilo visibile conta una sola volta per persona e categoria, anche con CountAs a zero. A parità di conteggio si ordina per nome e poi per ID. La panoramica conserva le Top 10 originali.
 
+## Statistics · Technical details
+
+Select a bar to see the matching profiles. Percentages use all visible profiles in the selected list, including CountAs zero. Each profile counts once per value, so categories can overlap. Disc counts use recorded disc entries per profile. Missing entries are unknown. Language icons use local files from gfx when available.
+
+## Statistiche · Caratteristiche tecniche
+
+Seleziona una barra per vedere i profili corrispondenti. Le percentuali usano tutti i profili visibili della lista, inclusi quelli con CountAs a zero. Ogni profilo conta una sola volta per valore. Le categorie possono sovrapporsi. Il numero di dischi deriva dalle schede disco registrate per profilo. Se mancano, il numero è sconosciuto. Le icone delle lingue provengono dalla cartella locale gfx quando disponibili.
+
 ## Filmografie
 
 Selezionare un nome nella scheda per vedere i titoli visibili della collezione, dal più recente. I ruoli della stessa persona nello stesso titolo sono raggruppati. La foto proviene dalla scheda di partenza. In sua assenza compaiono le iniziali. Il titolo evidenziato riporta alla scheda corrente, gli altri aprono la scheda corrispondente. I filtri della libreria restano invariati.

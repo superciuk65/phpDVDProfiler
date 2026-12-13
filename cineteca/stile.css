@@ -276,3 +276,6 @@ h1{font-size:clamp(27px,8.4vw,36px)}.heading{gap:10px;justify-content:space-betw
 .peoplePanels .line{flex-wrap:wrap;gap:2px 6px}
 .peoplePanels .line strong{font-size:13px}
 @media(max-width:480px){.statsSwitch button{padding:0 8px;font-size:13px}}
+.technicalPanels .line img{flex:none}
+.technicalPanels .statRow .line{flex-wrap:wrap}
+@media(min-width:1100px){.technicalPanels{grid-template-columns:repeat(3,minmax(0,1fr))}}
