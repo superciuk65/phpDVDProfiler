@@ -845,6 +845,12 @@ function CollectionParser(&$count) {
     return $parser;
 }
 
+function catalogueYearWarnings($increment = false) {
+    static $count = 0;
+    if ($increment) $count++;
+    return $count;
+}
+
 // Only the database phase is atomic. Files and custom hooks run after commit.
 function ProcessXMLCollection($prelim_output) {
 global $db, $table_prefix, $eoln, $inbrowser;
@@ -1257,6 +1263,11 @@ global $common_actor, $common_actor_stats, $common_credit, $common_credit_stats,
         if (!$db->sql_transaction('commit'))
             throw new RuntimeException('Cannot commit import');
         $active = false;
+        // Only expose confirmed changes. The final #theend marker follows the hooks.
+        if (defined('DVD_CATALOGUE_REPORT')) {
+            printf('<span hidden id="importCounts" data-total="%d" data-added="%d" data-changed="%d" data-removed="%d" data-years="%d" data-missing="%d"></span>',
+                $total, $added, $changed, $removed, catalogueYearWarnings(), !empty($missing));
+        }
 
         if (is_readable('ws.php')) {
             global $handlewatched, $jpgraphlocation, $profiles, $imagecachedir, $ws_wb, $IsPrivate, $ClassColor;
@@ -1472,6 +1483,7 @@ global $db_schema_version, $AddBannerOnThumbnails;
     $year = trim($dvd_info['PRODUCTIONYEAR'][0]['VALUE'] ?? '');
     if ($year !== '' && !preg_match('/^[0-9]{1,4}$/D', $year)) {
         $previous = $oldhashs['productionyear'] ?? '';
+        if (defined('DVD_CATALOGUE_REPORT')) catalogueYearWarnings(true);
         $message = sprintf('Invalid ProductionYear "%s" for %s [%s]. Using "%s".',
             $year, $dvd_info['TITLE'][0]['VALUE'] ?? '', $TheProfileID, $previous);
         $message = preg_replace('/[[:cntrl:]]/', ' ', $message);

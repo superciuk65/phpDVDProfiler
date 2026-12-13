@@ -184,6 +184,46 @@
    xhr.send(body);
   });
  }
+ function importReport(root,form,output,content,failed,log){
+  const counts=content.querySelector('#importCounts')?.dataset;
+  const complete=counts && !failed && content.querySelector('#theend');
+  const panel=node('div',null,'importReport');
+  const heading=node('h3',complete?labels.UPDATECOMPLETE:counts?labels.savedCheck:labels.importFailed);
+  heading.className=complete?'done':counts?'notice':'problem';
+  heading.tabIndex=-1;
+  panel.append(heading);
+  if(counts){
+   const metrics=node('dl');
+   for(const [key,title] of [['total',labels.processed],['added',labels.added],['changed',labels.changed],['removed',labels.removed]]){
+    const metric=node('div');
+    metric.append(node('dt',title),node('dd',Number(counts[key]).toLocaleString(locale)));
+    metrics.append(metric);
+   }
+   panel.append(metrics);
+   if(+counts.years)panel.append(node('p',group(labels.invalidYears,counts.years),'notice'));
+   if(+counts.missing)panel.append(node('p',labels.missingSections,'notice'));
+   form.reset();
+  }
+  if(log){
+   const details=node('details');
+   const text=node('pre',log);
+   text.tabIndex=0;
+   details.append(node('summary',labels.importDetails),text);
+   panel.append(details);
+  }
+  const button=counts?action(labels.reloadCatalogue,()=>location.reload()):action(labels.backToForm,()=>{
+   panel.remove();
+   form.hidden=false;
+   form.querySelector('input:not([type=hidden])')?.focus();
+  });
+  button.className='primary';
+  panel.append(button);
+  form.hidden=true;
+  output.textContent='';
+  root.append(panel);
+  menu.scrollTop=0;
+  heading.focus({preventScroll:true});
+ }
  // Reuse the installed handler. Never insert server HTML into the live document.
  async function administration(root,upload){
   let form;
@@ -242,7 +282,12 @@
     const failed=!response.ok||template.content.querySelector('#phpdvd_ErrorExit');
     template.content.querySelectorAll('script,style,title,#phpdvd_notice,a').forEach(el=>el.remove());
     template.content.querySelectorAll('br').forEach(el=>el.replaceWith('\n'));
-    output.textContent=(failed?labels.importFailed+(response.ok?'':' (HTTP '+response.status+')')+'\n':'')+template.content.textContent.trim();
+    const log=template.content.textContent.trim().replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n');
+    if(!upload){
+     importReport(root,form,output,template.content,failed,log);
+     return;
+    }
+    output.textContent=(failed?labels.importFailed+'\n':'')+log;
     if(!failed&&output.textContent)form.reset();
     if(!output.textContent)output.textContent=labels.loadError;
    }catch{output.textContent=upload?labels.loadError:labels.importFailed}

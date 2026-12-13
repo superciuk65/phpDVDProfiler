@@ -30,7 +30,7 @@ if (($argv[1] ?? '') === 'rollback') {
     $duplicate = str_replace(['2020','TEST00000003'], ['1988','TEST00000002'], file_get_contents('tests/import/valid.xml'));
     // The browser importer may already have flushed headers when it rolls back.
     $report = postXml([200,500],$duplicate);
-    if (!str_contains($report, 'phpdvd_ErrorExit')) throw new Exception('Expected import failure');
+    if (str_contains($report, 'id="importCounts"') || !str_contains($report, 'phpdvd_ErrorExit')) throw new Exception('Expected import failure');
     exit;
 }
 if (($argv[1] ?? '') === 'server') {
@@ -48,6 +48,7 @@ postXml(422,'<!DOCTYPE Collection><Collection><DVD/></Collection>');
 postXml(422,substr($xml,0,-20),['complete'=>'on']);
 postXml(413,str_repeat('x',1100000));
 $report = postXml(200,$xml);
-if (!str_contains($report,'20246') || str_contains($report,'phpdvd_ErrorExit') || file_get_contents('collection.xml') !== $original)
+if (!str_contains($report,'data-total="3" data-added="0" data-changed="2" data-removed="0" data-years="1" data-missing="1"') ||
+    !str_contains($report,'id="theend"') || !str_contains($report,'20246') || str_contains($report,'phpdvd_ErrorExit') || file_get_contents('collection.xml') !== $original)
     throw new Exception('Device update failed');
 echo "PASS multipart upload, CSRF, authentication, validation and unchanged server XML\n";
