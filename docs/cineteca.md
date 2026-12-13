@@ -2,7 +2,15 @@
 
 Open cineteca.php in a modern browser with JavaScript enabled. This optional view uses the existing database and site configuration. Apply the UTF-8 changes first. Keep the same server access restrictions as index.php, including the JSON endpoints. Verify visibility and review settings before enabling public access.
 
-The catalogue loads owned title metadata once. Filtering and sorting run locally. Details load on demand. Check covers, actors, reviews, audio, subtitles and links between box sets and their visible contents. Missing portraits use initials. Browser preferences persist locally. The Administration menu links to user preferences and the classic interface. It shows Upload when upload.php is readable and Update when $allowupdate is enabled. These actions still use the existing administration pages and their access controls.
+The catalogue loads metadata once per selected list, starting with owned titles. Filtering and sorting run locally. Details load on demand. Check covers, actors, reviews, audio, subtitles and links between box sets and their visible contents. Missing portraits use initials. Browser preferences persist locally. Open Menu in the header to change lists, browse the galleries, review viewing history, choose a film or manage preferences. Use the back arrow to return to the menu and Escape to close it. Statistics and list selection use the main catalogue area. Only external resources open another tab.
+
+List counts include individual profiles inside box sets. The grid groups those profiles under their outer box. Empty and hidden lists are omitted. All combines visible owned, ordered and wish list profiles. Loans require loan visibility. The same list scope applies to details, credits, statistics and viewing history.
+
+Front covers display the same format badges as catalogue cards. Rear covers remain unlabelled. Both galleries follow catalogue filters, sorting and box-set grouping. Searching for an included disc shows the outer cover when available. Enable `$BackGallery` for the rear gallery and `$AllowChooser` for random selection. The chooser uses catalogue search and credits plus genre, format, year, audio and subtitle criteria. Viewing statistics require access under `$handlewatched`. Filter the history by year or viewer and open a title to see its details.
+
+Preferences control the modern layout, cover size, sort order and theme. Legacy frame, column and skin options apply only to the classic interface. If `$allowlocale` is enabled, selecting a language by its native name and flag reloads the current list.
+
+Update is available when `$allowupdate` is enabled. Confirm the import in the dialog. The form posts to the existing authenticated handler in the background. Complete import and removal of missing profiles start unchecked. Keep the dialog open until the report appears, then reload the catalogue to see changes. Protect the handler itself and use HTTPS outside localhost. Optional Upload requires an installed upload.php with a standard HTML form. Verify custom upload modules locally before deployment.
 
 The grid and detail view prefer the original front cover and fall back to the thumbnail. List view prefers thumbnails. If only small images are available, install the original covers in the configured image directory for sharper cards.
 
@@ -12,7 +20,7 @@ Descriptions support bold and italic text (b, strong, i and em) and line breaks 
 
 Test large collections and Safari on a physical iPad before deployment.
 
-When hideowned is enabled the catalogue is empty and direct detail requests return HTTP 404. The same visibility conditions apply to box-set links, adult content and separate collections.
+When hideowned is enabled the default owned list is empty and direct detail requests return HTTP 404. The same visibility conditions apply to box-set links, adult content and separate collections.
 
 ## Filmografie
 

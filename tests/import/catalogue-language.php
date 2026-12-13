@@ -10,7 +10,11 @@ require 'cineteca.php';
 $html = ob_get_clean();
 $expectedLanguage = $argv[1] === 'dk' ? 'da' : $argv[1];
 $expectedTitle = $argv[1] === 'it' ? 'Film &amp; DVD' : 'Test &lt;DVD&gt;';
-if (!str_contains($html, '<html lang="'.$expectedLanguage.'">') ||
+if (!str_contains($html, 'id="menu"') ||
+    !str_contains($html, 'data-page="preferences"') ||
+    str_contains($html, 'href="userpref.php"') ||
+    str_contains($html, 'href="index.php?action=') ||
+    !str_contains($html, '<html lang="'.$expectedLanguage.'">') ||
     !str_contains($html, '<h1>'.$expectedTitle.'</h1>') ||
     !str_contains($html, '<title>'.$expectedTitle.' · phpDVDProfiler</title>') ||
     !preg_match('~id="catalogueLabels">(.*?)</script>~s', $html, $matches)) {
