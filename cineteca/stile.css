@@ -24,8 +24,17 @@ nav button{height:100%;position:relative;font-size:14px;color:var(--secondary)}
 nav button[aria-current=page],.link,#reset,#clear{color:var(--accent)}
 nav button[aria-current=page]:after{content:"";position:absolute;inset:auto 0 0;height:3px;background:var(--accent);border-radius:5px 5px 0 0}
 .tools{margin-left:auto;gap:20px}
-.classic{color:var(--secondary);font-size:13px;font-weight:500;min-height:44px}
-.classic svg{width:16px}
+#admin{position:relative}
+#admin summary{display:flex;align-items:center;justify-content:center;cursor:pointer;min-width:40px;min-height:44px;gap:7px;font-size:13px;font-weight:600;list-style:none}
+#admin summary::-webkit-details-marker{display:none}
+#admin[open] summary,.boxLink{color:var(--accent)}
+.commands{position:absolute;z-index:10;top:calc(100% + 6px);right:0;width:min(250px,72vw);background:var(--paper);border:1px solid var(--border);border-radius:var(--radius);box-shadow:0 6px 20px #21120629;padding:8px;font-size:14px}
+.commands strong{display:block;padding:10px;color:var(--secondary)}
+.commands a{justify-content:flex-start;min-height:44px;padding:8px 10px}
+.commands a:hover,.commands a:focus-visible{background:var(--soft)}
+.boxLink{display:block;font-size:13px;margin-top:5px}
+@media(max-width:1050px){#admin summary span{display:none}}
+
 #theme{width:44px;border:1px solid var(--border);border-radius:50%}
 .heading{gap:16px;margin:39px 0 25px}
 h1,h2,h3,p{margin:0}
@@ -87,9 +96,9 @@ dialog::backdrop{background:#12100ec2}
 .description p{white-space:pre-line}
 .description .link{margin-top:18px}
 h3{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--secondary);margin:18px 0 4px}
-@media(hover:hover){.tile:hover .poster{transform:translateY(-3px);box-shadow:0 8px 20px #21120629}.tile:hover strong,nav button:hover,.classic:hover{color:var(--accent)}#theme:hover{background:var(--soft)}}
+@media(hover:hover){.tile:hover .poster{transform:translateY(-3px);box-shadow:0 8px 20px #21120629}.tile:hover strong,nav button:hover,#admin summary:hover{color:var(--accent)}#theme:hover{background:var(--soft)}}
 @media(max-width:900px){
-.wrap{width:93%}.bar{gap:30px;height:68px}.tools{gap:14px}nav{gap:18px}.classic span{display:none}.classic{width:40px}.classic svg{width:20px}
+.wrap{width:93%}.bar{gap:30px;height:68px}.tools{gap:14px}nav{gap:18px}
 .grid.size0{grid-template-columns:repeat(5,minmax(0,1fr))}.toolbar{gap:9px}.grid{row-gap:24px}.heading{margin:30px 0 22px}
 }
 @media(max-width:700px){

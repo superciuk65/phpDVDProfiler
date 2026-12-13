@@ -4,6 +4,11 @@ This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](ht
 
 ## Unreleased
 
+- Prefer original covers on catalogue cards and thumbnails in list view.
+- Group visible box-set contents under their containers, including in search results.
+- Render basic emphasis and line breaks safely in catalogue descriptions.
+- Add an Administration menu to the modern catalogue using existing actions.
+
 - Show zero watched titles and zero runtime without PHP warnings when no viewing events match the statistics query.
 
 - Support a local SVG, PNG, JPEG or WebP logo in the modern catalogue, with automatic fallback to the built-in icon.
