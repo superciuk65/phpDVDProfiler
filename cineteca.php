@@ -1,6 +1,6 @@
 <?php
 define('IN_SCRIPT', 1);
-require_once 'version.php';
+require_once __DIR__.'/includes/version.php';
 require_once 'global.php';
 header('Cache-Control: private, no-store');
 header('X-Content-Type-Options: nosniff');
