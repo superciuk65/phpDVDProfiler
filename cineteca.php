@@ -90,10 +90,13 @@ if (isset($_GET['rankings'])) {
         [$table,$names] = $kind === 'cast'
             ? [$DVD_ACTOR_TABLE,$DVD_COMMON_ACTOR_TABLE]
             : [$DVD_CREDITS_TABLE,$DVD_COMMON_CREDITS_TABLE];
-        $rankings[$kind] = libraryRows("SELECT a.caid,c.fullname AS actorname,COUNT(DISTINCT a.id) AS titles
-            FROM $table a JOIN $names c ON c.caid=a.caid JOIN $DVD_TABLE d ON d.id=a.id
-            WHERE $whereVisible AND a.caid>0 $role
-            GROUP BY a.caid,c.fullname ORDER BY titles DESC,c.fullname,a.caid LIMIT $limit");
+        // Count distinct visible profiles before looking up names. Homonyms retain separate IDs.
+        $rankings[$kind] = libraryRows("SELECT r.caid,c.fullname AS actorname,r.titles
+            FROM (SELECT a.caid,COUNT(DISTINCT a.id) AS titles
+                FROM $table a JOIN $DVD_TABLE d ON d.id=a.id
+                WHERE $whereVisible AND a.caid>0 $role GROUP BY a.caid) r
+            JOIN $names c ON c.caid=r.caid
+            ORDER BY r.titles DESC,c.fullname,r.caid LIMIT $limit");
     }
     libraryJson($rankings);
 }
@@ -230,6 +233,7 @@ if (isset($_GET['film'])) {
 // Search credits on demand so the catalogue never downloads the entire cast.
 if (isset($_GET['credits'])) {
     $conditions = [$whereVisible];
+    $actorJoin = '';
     foreach (['actor'=>[$DVD_ACTOR_TABLE,$DVD_COMMON_ACTOR_TABLE],
               'director'=>[$DVD_CREDITS_TABLE,$DVD_COMMON_CREDITS_TABLE]] as $key=>[$table,$names]) {
         $value = $_GET[$key] ?? '';
@@ -241,14 +245,25 @@ if (isset($_GET['credits'])) {
         // LIKE follows the column collation. Treat user-supplied wildcards literally.
         $literal = strtr(trim($value), ['!'=>'!!','%'=>'!%','_'=>'!_']);
         $pattern = "LIKE _utf8mb4 0x" . bin2hex('%'.$literal.'%') . " ESCAPE '!'";
-        $role = $key === 'director' ? "AND a.creditsubtype='Director'" : '';
-        $match = "EXISTS (SELECT 1 FROM $table a JOIN $names c ON c.caid=a.caid
-            WHERE a.id=d.id AND a.caid>0 $role
-            AND (c.fullname $pattern OR a.creditedas $pattern))";
-        if ($key === 'director') $match = "(d.primedirector $pattern OR $match)";
-        $conditions[] = $match;
+        // On smaller shelves a correlated lookup avoids scanning the entire cast.
+        if ($key === 'actor' && in_array($shelf, ['owned','all'], true)) {
+            // Search names once per person and aliases once per credit. UNION removes repeated roles.
+            $actorJoin = " JOIN (
+                SELECT a.id AS film_id FROM $table a JOIN $names c ON c.caid=a.caid
+                WHERE a.caid>0 AND c.fullname $pattern
+                UNION
+                SELECT a.id FROM $table a STRAIGHT_JOIN $names c ON c.caid=a.caid
+                WHERE a.caid>0 AND a.creditedas $pattern
+            ) hits ON hits.film_id=d.id";
+        } else {
+            $role = $key === 'director' ? "AND a.creditsubtype='Director'" : '';
+            $match = "EXISTS (SELECT 1 FROM $table a JOIN $names c ON c.caid=a.caid
+                WHERE a.id=d.id AND a.caid>0 $role
+                AND (c.fullname $pattern OR a.creditedas $pattern))";
+            $conditions[] = $key === 'director' ? "(d.primedirector $pattern OR $match)" : $match;
+        }
     }
-    libraryJson(array_column(libraryRows("SELECT d.id FROM $DVD_TABLE d WHERE " .
+    libraryJson(array_column(libraryRows("SELECT d.id FROM $DVD_TABLE d$actorJoin WHERE " .
         implode(' AND ', $conditions)), 'id'));
 }
 if (isset($_GET['catalogo'])) {

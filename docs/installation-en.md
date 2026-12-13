@@ -4,6 +4,14 @@
 
 Use a computer with a local browser. On an iPad, 127.0.0.1 points to the iPad itself. Keep this preview offline from public networks and use only synthetic data.
 
+## WAMP upgrade from test-0.8.0
+
+Stop Apache and back up the site outside www. Review custom changes to cineteca.php and cineteca/menu.php. Extract phpDVDProfiler-sql-aggiornamento.zip beside index.php, preserving the cineteca/ folder. Restart Apache. Check actor names and aliases, rankings, menu counts and box-set links. To revert, restore both files with Apache stopped.
+
+No reimport is needed. Never run schema.sql on an existing database. New installations include the index.
+
+For the optional reverse box-set index, extract phpDVDProfiler-boxset-index.zip outside www. Back up the TEST database, stop imports and follow the reverse box-set section of README.md. Verify the database, table prefix and existing keys before applying add-boxset-child-index.sql once. Only use drop-boxset-child-index.sql to reverse that exact installation. DDL can lock tables and commits implicitly.
+
 ## WAMP upgrade from test-0.7.0
 
 Stop Apache and back up the site outside www. Review any local edits to cineteca.php and includes/functions.php. Extract phpDVDProfiler-covers-aggiornamento.zip beside index.php, preserving folders. Check that includes/covers.php is present. Restart Apache. To revert, restore your backup with Apache stopped.
