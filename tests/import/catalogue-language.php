@@ -24,7 +24,7 @@ $messages = json_decode($matches[1], true, 512, JSON_THROW_ON_ERROR);
 $reference = (static function () {
     $TopX = 10;
     $xmlfile = $xmldir = $dbname = 'test';
-    require 'lang_en.php';
+    require __DIR__.'/../../languages/en.php';
     return $lang['CATALOGUE'];
 })();
 foreach ($reference as $key => $unused) {
