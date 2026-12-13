@@ -4,6 +4,8 @@ This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](ht
 
 ## Unreleased
 
+- Show zero watched titles and zero runtime without PHP warnings when no viewing events match the statistics query.
+
 - Support a local SVG, PNG, JPEG or WebP logo in the modern catalogue, with automatic fallback to the built-in icon.
 
 - Show the phpDVDProfiler name and configured collection title in the modern catalogue. Follow the active language across the catalogue, filters, film details and statistics in all ten supported languages.

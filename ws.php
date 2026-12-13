@@ -418,11 +418,9 @@ if (($handleadult == 2) || (($handleadult == 1) && !$IsPrivate))
 
 $cmd .= " GROUP BY eventtype";
 $sql = $db->sql_query($cmd) or die($db->sql_error());
-$rt = 0;
-$cnt = 0;
 $row = $db->sql_fetch_array($sql);
-$cnt = $row['count'];
-$rt = $row['runningtime'];
+$cnt = $row['count'] ?? 0;
+$rt = $row['runningtime'] ?? 0;
 $avg = 0;
 if ($cnt <> 0) $avg = intval($rt / $cnt);
 
