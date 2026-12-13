@@ -2,6 +2,20 @@
 if (PHP_SAPI !== 'cli') exit;
 $url = 'http://127.0.0.1:8124/catalogue-update.php';
 $header = "X-Catalogue: update\r\n";
+if ($argc === 1) {
+    $base = dirname($url).'/';
+    $catalogue = file_get_contents($base.'cineteca.php');
+    if (!str_contains($catalogue, 'data-page="update"') ||
+        !str_contains($catalogue, 'action="catalogue-update.php"') ||
+        !str_contains(file_get_contents($base.'index.php?action=menu'), '?action=update') ||
+        !str_contains(file_get_contents($base.'index.php?action=update'), 'name=auth_login'))
+        throw new Exception('Missing administration links or login form');
+    foreach (['catalogue-menu','catalogue-update','classic-menu','update-form'] as $module) {
+        $direct = dirname($url)."/admin/$module.php";
+        if (file_get_contents($direct, false, stream_context_create(['http'=>['header'=>$header]])) !== '')
+            throw new Exception("Unexpected direct output from $module");
+    }
+}
 $token = file_get_contents($url, false, stream_context_create(['http'=>['header'=>$header]]));
 if (!preg_match('/^[a-f0-9]{64}$/D', $token) ||
     !preg_match('/Set-Cookie: ([^;]+)/i', implode("\n", $http_response_header), $cookie))
