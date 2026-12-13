@@ -91,3 +91,11 @@ $sitelogo = 'images/logo.svg';
 ```
 
 Supported formats include SVG, PNG, JPEG and WebP. Use a relative path with letters, digits, spaces, hyphens or underscores. The image retains its proportions within 37 × 37 pixels (32 × 32 on small screens). Choose artwork that works on both light and dark backgrounds. Set `$sitelogo = '';` to restore the original icon. It also appears if the file is absent or the browser cannot display it.
+
+## Import from a device in the modern catalogue
+
+With `$allowupdate` enabled, open **Menu → Administration → Update**. Choose **From this device → Browse…** or drop a single DVD Profiler XML export. Check the name and size, authenticate and confirm. Use an isolated test database and leave complete import and missing profile removal unchecked for testing. The progress bar measures transfer. Wait for the import report, then reload the catalogue.
+
+Provide an uncompressed XML file with a nonempty `Collection` root and `DVD` children. DTDs are rejected. PHP removes the temporary upload at request end. **Server file** uses existing settings including directory precedence. Device imports neither replace an existing collection.xml nor protect it from web access.
+
+Enable PHP sessions, XMLReader and `file_uploads` in the web server PHP configuration. Use a writable temporary directory outside the web root. The application limit is 256 MiB. For example, for a 40 MiB export set `upload_max_filesize = 64M` and `post_max_size = 70M`, then restart Apache. Lower server limits may apply. Configure private update credentials and use HTTPS beyond localhost. The optional upload.php module is unnecessary.

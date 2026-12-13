@@ -37,6 +37,8 @@ $dbuser=$dbname=getenv('DVD_TEST_NAME');
 $dbpasswd=getenv('DVD_TEST_SECRET');
 $table_prefix='DVDPROFILER_';
 $xmlfile='collection.xml';
+$allowupdate=true;
+$force_formlogin=1;
 $update_login=$dbuser;
 $update_pass=$dbpasswd;
 $sitetitle='Test <DVD>';
@@ -53,6 +55,12 @@ years() {
 git show HEAD:tests/import/invalid.xml | run_import
 test "$(years)" = '2020,,2023'
 test "$(sql <<< "SELECT COUNT(*) FROM DVDPROFILER_dvd WHERE id='TEST00000002' AND productionyear=''")" = 1
+web sh -ec 'php -d upload_max_filesize=1M -S 127.0.0.1:8124 >server.log 2>&1 & pid=$!; trap "kill $pid" EXIT; sleep 1; php tests/import/device.php'
+test "$(years)" = '1998,,2023'
+web sh -ec 'php -S 127.0.0.1:8124 >server.log 2>&1 & pid=$!; trap "kill $pid" EXIT; sleep 1; php tests/import/device.php rollback'
+test "$(years)" = '1998,,2023'
+web sh -ec 'php -S 127.0.0.1:8124 >server.log 2>&1 & pid=$!; trap "kill $pid" EXIT; sleep 1; php tests/import/device.php server'
+test "$(years)" = '2020,,2023'
 check_watched_totals() {
     web php -d display_errors=stderr -d log_errors=0 -r '
         $_COOKIE["locale"] = "it";
