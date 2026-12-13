@@ -1,7 +1,7 @@
 <?php
 defined('IN_SCRIPT') || define('IN_SCRIPT', 1);
 
-include_once('global.php');
+require_once __DIR__.'/bootstrap.php';
 if ($TryToChangeMemoryAndTimeLimits) @ini_set('memory_limit', -1);
 include_once($jpgraphlocation.'jpgraph.php');
 include_once($jpgraphlocation.'jpgraph_bar.php');
@@ -15,7 +15,7 @@ if ($graphy == 'auto')
 
 $sql = $db->sql_query("SELECT productionyear,COUNT(title) AS count "
             ."FROM $DVD_TABLE WHERE collectiontype='owned' "
-            ."AND productionyear>0 "
+            ."AND productionyear REGEXP '^[1-9][0-9]{3}$' "
             ."$productionyearspecialcondition GROUP BY productionyear "
             ."ORDER BY productionyear") or die($db->sql_error());
 

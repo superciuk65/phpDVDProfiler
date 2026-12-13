@@ -4,6 +4,14 @@
 
 Use a computer with a local browser. On an iPad, 127.0.0.1 points to the iPad itself. Keep this preview offline from public networks and use only synthetic data.
 
+## WAMP upgrade from test-0.4.0
+
+1. Stop Apache and back up the site folder outside www. Compare any custom index.php changes before overwriting it.
+2. Extract phpDVDProfiler-statistics-aggiornamento.zip beside index.php. It contains index.php and statistics/. Keep the existing JPGraph configuration. No installer, database changes or reimport are needed.
+3. Restart Apache. Check Cineteca, classic statistics (index.php?mediaid=Statistics&action=show) and viewing statistics (ws.php).
+4. Archive only the old root statistics.php and nine original root gr_by*.php files outside www. Keep statistics/ and custom files. Prefix direct chart links with statistics/ and repeat the checks.
+5. To revert, stop Apache, restore the saved site folder and restart Apache.
+
 ## Choosing a ZIP for test-0.4.0
 
 - **[import.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/test-0.4.0/import.zip)** updates only the previous preview with `includes/` and `languages/` already installed. Follow the first upgrade procedure below.

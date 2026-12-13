@@ -38,3 +38,11 @@ disc entries, two recorded discs and a multi-region profile. Region codes 0 and
 @ mean all DVD and all Blu-ray regions respectively, following the importer's
 defaults for unspecified regions. Check that selecting a bar opens exactly the
 profiles counted. The technical fields are read from the database as imported.
+
+## Classic charts
+
+Open `index.php?mediaid=Statistics&action=show` with and without optional JPGraph.
+With tests/import/invalid.xml the year chart should span 2020–2023 and ignore 20245.
+With no valid years the chart should disappear. Check that enabled images load from
+`statistics/`. The automated stub checks library loading only. Verify image rendering
+separately with a real JPGraph installation.
