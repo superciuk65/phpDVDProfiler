@@ -252,6 +252,24 @@ INSERT INTO DVDPROFILER_dvd_boxset (id,child) VALUES ('TEST00000003','TEST000000
 UPDATE DVDPROFILER_dvd SET countryoforigin='Italy',countryoforigin2='France',countryoforigin3='Italy' WHERE id='TEST00000001';
 UPDATE DVDPROFILER_dvd SET countas=CASE id WHEN 'TEST00000003' THEN 0 WHEN 'TEST00000002' THEN 2 ELSE NULL END;
 SQL
+boxset_index() {
+    sql <<< "SELECT GROUP_CONCAT(column_name ORDER BY seq_in_index), MIN(non_unique)
+        FROM information_schema.statistics WHERE table_schema=DATABASE()
+        AND table_name='DVDPROFILER_dvd_boxset' AND index_name='idx_boxset_child'"
+}
+boxset_rows() {
+    sql <<< "SELECT id,child FROM DVDPROFILER_dvd_boxset ORDER BY id,child"
+}
+expected=$(boxset_rows)
+test -n "$expected"
+test "$(boxset_index)" = $'child,id\t1'
+git show HEAD:migrations/drop-boxset-child-index.sql | sql
+test "$(boxset_index)" = $'NULL\tNULL'
+test "$(boxset_rows)" = "$expected"
+git show HEAD:migrations/add-boxset-child-index.sql | sql
+test "$(boxset_index)" = $'child,id\t1'
+test "$(boxset_rows)" = "$expected"
+echo 'PASS reverse box-set index removal and installation preserve links'
 rankings | web php -r '
 $r=json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR);
 exit(array_map("intval",array_column($r["cast"],"titles"))===[2,1] &&
@@ -333,6 +351,10 @@ exit(count($r)===3 && $f["regions"]===["A","B"] && $f["video"]==="PAL" &&
     $f["aspect"]==="1.85" && !empty($f["colors"]) && $f["discs"]===2 &&
     $f["codecs"]===["DTS"] && $f["channels"]===["5.1 Surround"] &&
     !isset($r["TEST00000002"]["discs"]) ? 0 : 1);'
+sql <<< "UPDATE DVDPROFILER_dvd_actor SET creditedas='Ada Lúna Blu' WHERE id='TEST00000001' AND caid=41"
+test "$(credits 'Ada Luna Blu' '')" = '["TEST00000001"]'
+test "$(credits 'Ada Luna' 'Mori' | web php -r '$ids=json_decode(stream_get_contents(STDIN),true); sort($ids); echo implode(",",$ids);')" = 'TEST00000001,TEST00000003'
+echo 'PASS repeated actor aliases and combined director search'
 test "$(credits 'luna blu' 'mori')" = '["TEST00000001"]'
 test "$(credits 'Luna' 'Nessuno')" = '[]'
 test "$(credits '%' '')" = '[]'
@@ -351,11 +373,17 @@ shelf() {
     web php -r '$_GET=["catalogo"=>1,"shelf"=>$argv[1]]; include "cineteca.php";' -- "$1"
 }
 echo '$hidewishlist=false;' | web sh -c 'cat >> localsiteconfig.php'
+web php -r '$_GET=["credits"=>1,"shelf"=>"wishlist","actor"=>"Ada Luna"]; include "cineteca.php";' |
+    web php -r 'exit(json_decode(stream_get_contents(STDIN),true)===["TEST00000002"] ? 0 : 1);'
+web php -r '$_GET=["credits"=>1,"shelf"=>"all","actor"=>"Ada Luna"]; include "cineteca.php";' |
+    web php -r 'exit(count(json_decode(stream_get_contents(STDIN),true))===3 ? 0 : 1);'
 shelf wishlist | web php -r 'exit(array_column(json_decode(stream_get_contents(STDIN),true),"id")===["TEST00000002"] ? 0 : 1);'
 test "$(shelf invalid)" = '[]'
 echo '$hidewishlist=true;' | web sh -c 'cat >> localsiteconfig.php'
 test "$(shelf wishlist)" = '[]'
 shelf all | web php -r 'exit(count(json_decode(stream_get_contents(STDIN),true))===2 ? 0 : 1);'
+web php -r 'ob_start(); include "cineteca.php"; ob_end_clean();
+    exit((int)$counts["all"]===2 && (int)$counts["owned"]===2 && !isset($counts["wishlist"]) ? 0 : 1);'
 echo 'PASS modern catalogue shelves and viewing access'
 echo '$hideowned=true;'   | web sh -c 'cat >> localsiteconfig.php'
 test "$(technical)" = '{}'

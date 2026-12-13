@@ -4,6 +4,20 @@
 
 Usa un computer e il browser dello stesso computer. Su iPad, 127.0.0.1 indica l’iPad stesso. Evita di esporre questa anteprima su reti pubbliche e usa solo dati inventati.
 
+## Aggiornamento WAMP da test-0.8.0
+
+Ferma Apache e salva una copia del sito fuori da www. Confronta eventuali personalizzazioni di cineteca.php e cineteca/menu.php. Estrai phpDVDProfiler-sql-aggiornamento.zip accanto a index.php mantenendo la sottocartella cineteca/. Riavvia Apache. Prova la ricerca di un attore e di uno pseudonimo, le classifiche, i conteggi del menu e i collegamenti dei cofanetti. Per tornare indietro ripristina i due file a server fermo.
+
+Non serve reimportare la collezione. Non eseguire schema.sql su un database esistente. Per le nuove installazioni l'indice è già incluso.
+
+### Indice facoltativo per i cofanetti
+
+Estrai phpDVDProfiler-boxset-index.zip fuori da www. Salva un backup verificato del database TEST e ferma le importazioni. In phpMyAdmin seleziona il database TEST. Adatta il prefisso DVDPROFILER_ nei comandi e negli script. Esegui `SELECT DATABASE();` e `SHOW INDEX FROM DVDPROFILER_dvd_boxset;`. Se esiste già un indice adeguato che inizia con child o se il nome idx_boxset_child è occupato, fermati.
+
+Importa una sola volta add-boxset-child-index.sql. Ripeti SHOW INDEX e verifica che idx_boxset_child sia non univoco e ordinato per child, id. Controlla i collegamenti prima e dopo. Conserva l'indice preesistente su id.
+
+Solo se hai creato tu questo indice con lo script, verificane la definizione e usa drop-boxset-child-index.sql per rimuoverlo. Entrambi gli script possono bloccare la tabella e fanno commit implicito. Un ROLLBACK dell'importazione non li annulla.
+
 ## Aggiornamento WAMP da test-0.7.0
 
 Ferma Apache e salva una copia del sito fuori da www. Confronta eventuali modifiche locali a cineteca.php e includes/functions.php. Estrai phpDVDProfiler-covers-aggiornamento.zip accanto a index.php, mantenendo la struttura delle cartelle. Verifica che ci sia anche includes/covers.php. Riavvia Apache. Per annullare, ripristina la copia a server fermo.
