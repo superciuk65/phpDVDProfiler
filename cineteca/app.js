@@ -225,7 +225,7 @@ function artwork(f,d){
  }
  return side;
 }
-const roles={Director:labels.DIRECTION,Screenwriter:labels.SCREENWRITER,Writer:labels.WRITER,Producer:labels.PRODUCER,Composer:labels.COMPOSER,Cinematographer:labels.CINEMATOGRAPHER,Editor:labels.FILMEDITOR};
+const roles={Director:labels.DIRECTION,Screenwriter:labels.SCREENWRITER,Writer:labels.WRITER,Producer:labels.PRODUCER,Composer:labels.COMPOSER,Cinematographer:labels.CINEMATOGRAPHER,'Director of Photography':labels.DIRECTOROFPHOTOGRAPHY,Editor:labels.FILMEDITOR};
 function job(a,kind){
  if(kind==='cast')return group(a.role,+a.voice?labels.VOICE:'',+a.uncredited?labels.UNCREDITED:'')||labels.CAST;
  return a.customrole||lookup(roles,a.creditsubtype)||a.credittype;
@@ -418,21 +418,64 @@ function showGroup(label,items){
  };
  more.click();
 }
+function rankingRows(panel,entries,kind,limit){
+ panel.replaceChildren();
+ if(!entries.length){
+  panel.textContent=labels.noCredits;
+  return;
+ }
+ const names=new Map(),seen=new Map();
+ for(const a of entries)names.set(a.actorname,(names.get(a.actorname)||0)+1);
+ for(const a of entries.slice(0,limit)){
+  const name=a.actorname||labels.UNKNOWN;
+  const index=(seen.get(a.actorname)||0)+1;
+  seen.set(a.actorname,index);
+  const label=names.get(a.actorname)>1?name+' ('+index+')':name;
+  statRow(panel,label,Number(a.titles),()=>filmography({...a,actorname:label},kind));
+ }
+}
+async function peopleStats(root){
+ const loading=node('p',labels.LOADING);
+ root.append(loading);
+ try{
+  const data=await get('?rankings=people');
+  const controls=node('div',null,'switch statsSwitch topCounts');
+  const panels=node('div',null,'panels peoplePanels');
+  const categories={cast:labels.ACTORS,director:labels.DIRECTORS,writer:labels.writers,
+   producer:labels.producers,composer:labels.composers,camera:labels.cinematographers};
+  const lists=new Map();
+  for(const [kind,label] of Object.entries(categories)){
+   const panel=node('article');
+   const list=node('div');
+   panel.append(node('h2',label),list);
+   panels.append(panel);
+   lists.set(kind,list);
+  }
+  for(const limit of [10,25,50,100]){
+   const button=node('button','Top '+limit);
+   button.onclick=()=>{
+    for(const option of controls.children)option.setAttribute('aria-pressed',String(option===button));
+    for(const [kind,list] of lists){
+     rankingRows(list,data[kind],kind,limit);
+     list.scrollTop=0;
+    }
+   };
+   controls.append(button);
+  }
+  controls.firstChild.click();
+  root.replaceChildren(node('p',labels.chartsNote,'meta'),controls,panels);
+ }catch{
+  const retry=node('button',labels.rankingError,'statRow');
+  retry.onclick=()=>{retry.remove();peopleStats(root)};
+  root.replaceChildren(retry);
+ }
+}
 async function loadRankings(){
  rankingsLoaded=true;
  try{
   const data=await get('?rankings');
   for(const kind of ['cast','director']){
-   const panel=$(kind+'Ranking');
-   panel.replaceChildren();
-   const entries=data[kind];
-   for(const a of entries){
-    const sameName=entries.filter(other=>other.actorname===a.actorname);
-    const name=a.actorname||labels.UNKNOWN;
-    const label=sameName.length>1?name+' ('+(sameName.indexOf(a)+1)+')':name;
-    statRow(panel,label,Number(a.titles),()=>filmography({...a,actorname:label},kind));
-   }
-   if(!data[kind].length)panel.textContent=labels.noCredits;
+   rankingRows($(kind+'Ranking'),data[kind],kind,10);
   }
  }catch{
   rankingsLoaded=false;
@@ -503,20 +546,23 @@ function summary(){
   return;
  }
  const controls=node('div',null,'switch statsSwitch');
- const overview=node('div'),cinema=node('div');
+ const overview=node('div'),cinema=node('div'),rankings=node('div');
+ rankings.hidden=true;
  cinema.hidden=true;
- for(const [label,pane] of [[labels.statsOverview,overview],[labels.cinema,cinema]]){
+ for(const [label,pane] of [[labels.statsOverview,overview],[labels.cinema,cinema],[labels.peopleStats,rankings]]){
   const button=node('button',label);
   button.setAttribute('aria-pressed',String(!pane.hidden));
   button.onclick=()=>{
    if(pane===cinema&&!cinema.childElementCount)cinemaStats(cinema,timed);
+   if(pane===rankings&&!rankings.childElementCount)peopleStats(rankings);
+   rankings.hidden=pane!==rankings;
    overview.hidden=pane!==overview;
    cinema.hidden=pane!==cinema;
    for(const tab of controls.children)tab.setAttribute('aria-pressed',String(tab===button));
   };
   controls.append(button);
  }
- root.append(controls,overview,cinema);
+ root.append(controls,overview,cinema,rankings);
  const metrics=node('div',null,'metrics');
  const counted=films.reduce((sum,f)=>sum+Number(f.countas??1),0);
  const sets=films.filter(f=>f.hasVisibleChildren).length;

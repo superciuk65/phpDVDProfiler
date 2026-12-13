@@ -20,3 +20,12 @@ or five-digit years belong to Unknown and cannot set a record. Verify a repeated
 country and a repeated primary genre count only once per profile. Open the bars
 and compare the resulting list sizes. Check runtime boundaries at 60, 90, 120,
 150 and 180 minutes and check the empty state with all durations set to zero.
+
+## People
+
+The People tab loads up to 100 entries per category once per page. The cast
+uses actor IDs. Crew rankings use the imported credit subtypes Director,
+Screenwriter or Writer, Producer, Composer, and Cinematographer or Director of
+Photography. Executive Producer and custom roles alone do not qualify.
+Check each limit, duplicate names, hidden profiles and empty categories.
+Open each filmography and compare its distinct profile count with the ranking.

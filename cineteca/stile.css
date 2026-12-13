@@ -265,3 +265,14 @@ h1{font-size:clamp(27px,8.4vw,36px)}.heading{gap:10px;justify-content:space-betw
 .cinemaPanels article{max-height:460px;overflow:auto;padding-top:0}
 .cinemaPanels h2{position:sticky;top:0;background:var(--paper);padding:18px 0 10px;margin:0;z-index:1;overflow-wrap:anywhere}
 @media(max-width:800px){.cinemaRecords{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cinemaRecords button{padding:10px}}
+.statsSwitch{flex-wrap:wrap;max-width:100%}
+.topCounts{background:var(--paper);border:1px solid var(--border)}
+.peoplePanels article{padding:18px 14px}
+.peoplePanels h2{padding:0 6px;font-size:23px;overflow-wrap:anywhere}
+.peoplePanels article>div{max-height:510px;overflow:auto;counter-reset:rank}
+.peoplePanels .statRow{counter-increment:rank;display:grid;grid-template-columns:30px minmax(0,1fr);column-gap:8px;align-items:center}
+.peoplePanels .statRow:before{content:counter(rank);grid-row:span 2;text-align:center;padding:5px 0;border-radius:8px;background:var(--soft);color:var(--secondary);font-size:13px;font-weight:600}
+.peoplePanels .statRow:nth-child(-n+3):before{color:var(--accent);background:var(--tint)}
+.peoplePanels .line{flex-wrap:wrap;gap:2px 6px}
+.peoplePanels .line strong{font-size:13px}
+@media(max-width:480px){.statsSwitch button{padding:0 8px;font-size:13px}}
