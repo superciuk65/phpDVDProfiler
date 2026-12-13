@@ -496,6 +496,7 @@ $lang['PREFS']['LOCALE']['fr'] = "Franska";
 $lang['PREFS']['LOCALE']['nl'] = "Holl&auml;ndska";
 $lang['PREFS']['LOCALE']['sv'] = "Svenska";
 $lang['PREFS']['LOCALE']['fi'] = "Finnish";
+$lang['PREFS']['LOCALE']['it'] = "Italienska";
 $lang['PREFS']['LOCALE']['ru'] = "Russian";
 $lang['PREFS']['STICKYBOXSETS']['NAME'] = "Filmboxar";
 $lang['PREFS']['STICKYBOXSETS'][0] = "Visa filmer i boxar separat";

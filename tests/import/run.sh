@@ -29,6 +29,7 @@ admin <<< "CREATE USER '$name'@'%' IDENTIFIED BY '$DVD_TEST_SECRET'; GRANT ALL O
 git show HEAD:schema.sql | sql
 compose exec -T web mkdir "/tmp/$name"
 git archive HEAD | web tar -xf -
+web php tests/import/italian.php
 web sh -c 'cat > localsiteconfig.php' <<'PHP'
 <?php
 $dbhost='db';
