@@ -11,8 +11,8 @@ if (!defined('IN_SCRIPT')) {
     die('This script should not be manually executed ... Possible Hacking attempt');
 }
 
-include_once('functions.php');
-include_once('version.php');
+include_once __DIR__.'/includes/functions.php';
+include_once __DIR__.'/includes/version.php';
 
 // Force GET/POST,etc. arguments to _not_ be quoted, and push GET and POST into the namespace
 // Ensure that we can find superglobals
@@ -36,7 +36,7 @@ $EGPCS = array(
 @extract($_POST);
 @extract($_GET);
 
-include_once('globalinits.php');
+include_once __DIR__.'/includes/globalinits.php';
 if (is_readable('multisite.php'))
     include_once('multisite.php');
 
@@ -240,7 +240,7 @@ if ($skinfile != 'internal') {
     }
 }
 
-include_once('locale.php');
+include_once __DIR__.'/includes/locale.php';
 
 $CurrentSiteTitle = $sitetitle;
 if (isset($sitetitle_translation[$locale]))

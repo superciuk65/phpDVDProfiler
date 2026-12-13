@@ -2,9 +2,9 @@
 
 defined('IN_SCRIPT') || define('IN_SCRIPT', 1);
 
-include_once('version.php');
-include_once('functions.php');
-include_once('globalinits.php');
+include_once __DIR__.'/includes/version.php';
+include_once __DIR__.'/includes/functions.php';
+include_once __DIR__.'/includes/globalinits.php';
 if (is_readable('multisite.php'))
     include_once('multisite.php');
 
