@@ -53,6 +53,23 @@ years() {
 git show HEAD:tests/import/invalid.xml | run_import
 test "$(years)" = '2020,,2023'
 test "$(sql <<< "SELECT COUNT(*) FROM DVDPROFILER_dvd WHERE id='TEST00000002' AND productionyear=''")" = 1
+check_watched_totals() {
+    web php -d display_errors=stderr -d log_errors=0 -r '
+        $_COOKIE["locale"] = "it";
+        ob_start();
+        include "ws.php";
+        $html = ob_get_clean();
+        if (!preg_match("~Visioni totali</td>(.*?)</tr>~s", $html, $matches)) exit(1);
+        $totals = preg_replace("/\s+/", " ", trim(strip_tags($matches[1])));
+        if ($totals !== $argv[1]) exit(1);
+    ' "$1"
+}
+check_watched_totals '0 : 00 : 00 0 0'
+sql <<< "INSERT INTO DVDPROFILER_dvd_users (uid, firstname) VALUES (42,'Ada');
+         INSERT INTO DVDPROFILER_dvd_events (id,uid,eventtype,timestamp) VALUES ('TEST00000001',42,'Watched','2024-01-15 12:00:00')"
+check_watched_totals '0 : 01 : 35 1 95'
+sql <<< "DELETE FROM DVDPROFILER_dvd_events WHERE uid=42; DELETE FROM DVDPROFILER_dvd_users WHERE uid=42"
+echo 'PASS watched totals with zero and one viewing'
 # A missing main row may still own dependent rows or be referenced as a box.
 sql <<'SQL'
 DELETE FROM DVDPROFILER_dvd WHERE id IN ('TEST00000001','TEST00000003');
