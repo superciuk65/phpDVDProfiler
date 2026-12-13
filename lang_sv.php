@@ -984,4 +984,7 @@ $lang['CATALOGUE']['catalogueCards'] = "Katalogkort";
 $lang['CATALOGUE']['setsTotal'] = "Samlingsboxar";
 $lang['CATALOGUE']['profilesTotal'] = "Profiler";
 $lang['CATALOGUE']['chartsNote'] = "Diagram och topplistor räknar alla profiler i listan, även dem med CountAs satt till noll.";
+$lang['CATALOGUE']['statsOverview'] = "Översikt";
+$lang['CATALOGUE']['cinema'] = "Film";
+$lang['CATALOGUE']['cinemaNote'] = "Procenttalen gäller profiler i listan. Flera länder och genrer är möjliga. Speltid omfattar bara positiva värden och utesluter boxar med synligt innehåll.";
 $lang['CATALOGUE']['loadError'] = "Samlingen kunde inte hämtas. Försök igen eller öppna klassisk vy.";

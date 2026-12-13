@@ -984,4 +984,7 @@ $lang['CATALOGUE']['catalogueCards'] = "Luettelokortit";
 $lang['CATALOGUE']['setsTotal'] = "Boksit";
 $lang['CATALOGUE']['profilesTotal'] = "Profiilit";
 $lang['CATALOGUE']['chartsNote'] = "Kaaviot ja sijoitukset sisältävät kaikki listan profiilit, myös ne, joiden CountAs on nolla.";
+$lang['CATALOGUE']['statsOverview'] = "Yhteenveto";
+$lang['CATALOGUE']['cinema'] = "Elokuvat";
+$lang['CATALOGUE']['cinemaNote'] = "Prosentit perustuvat luettelon profiileihin. Profiililla voi olla useita maita ja lajityyppejä. Kestoissa huomioidaan vain positiiviset arvot ilman näkyvää sisältöä sisältäviä bokseja.";
 $lang['CATALOGUE']['loadError'] = "Kokoelmaa ei voitu ladata. Yritä uudelleen tai avaa perinteinen näkymä.";

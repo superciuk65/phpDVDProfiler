@@ -38,6 +38,10 @@ Le lingue e i generi vengono caricati con il catalogo. Dopo 300 ms di pausa i ca
 
 ## Statistiche interattive
 
+In Statistiche → Cinema seleziona un record per vedere tutti i titoli a pari merito o una barra per aprire il gruppo corrispondente. Ogni profilo conta una volta per Paese e genere. Le percentuali di categorie sovrapposte possono quindi superare il 100% in totale. Le fasce di durata usano come base solo i profili con durata positiva, esclusi i cofanetti con contenuti visibili.
+
+In Statistics → Cinema, select a record to see all tied titles or a bar to see the matching group. Each profile counts once per country and genre, so percentages across overlapping categories may exceed 100% in total. Runtime bands use positive runtimes only and exclude boxes with visible contents.
+
 Titoli somma i valori CountAs della lista selezionata. Le schede corrispondono alle voci del catalogo senza filtri dopo il raggruppamento dei cofanetti. I cofanetti comprendono tutti i profili con contenuti visibili, anche quelli annidati. I grafici e le classifiche includono anche i profili con CountAs a zero.
 
 Le statistiche riguardano tutti i profili visibili, indipendentemente dai filtri della ricerca. Le barre rappresentano la quota sul totale dei profili. Selezionare una barra per aprire i titoli corrispondenti. Ogni edizione conta separatamente. La durata media è arrotondata al minuto. Totale e media escludono le durate mancanti o nulle e i cofanetti con almeno un contenuto visibile.

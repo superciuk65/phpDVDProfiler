@@ -990,4 +990,7 @@ $lang['CATALOGUE']['catalogueCards'] = "Katalogkarten";
 $lang['CATALOGUE']['setsTotal'] = "Boxsets";
 $lang['CATALOGUE']['profilesTotal'] = "Profile";
 $lang['CATALOGUE']['chartsNote'] = "Diagramme und Ranglisten zählen alle Profile der Liste, auch mit CountAs gleich null.";
+$lang['CATALOGUE']['statsOverview'] = "Übersicht";
+$lang['CATALOGUE']['cinema'] = "Film";
+$lang['CATALOGUE']['cinemaNote'] = "Prozentwerte beziehen sich auf die Profile der Liste. Mehrere Länder und Genres sind möglich. Laufzeiten berücksichtigen nur positive Werte und keine Boxen mit sichtbaren Inhalten.";
 $lang['CATALOGUE']['loadError'] = "Sammlung konnte nicht geladen werden. Erneut versuchen oder klassische Ansicht öffnen.";

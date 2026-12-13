@@ -989,4 +989,7 @@ $lang['CATALOGUE']['catalogueCards'] = "Cataloguskaarten";
 $lang['CATALOGUE']['setsTotal'] = "Boxsets";
 $lang['CATALOGUE']['profilesTotal'] = "Profielen";
 $lang['CATALOGUE']['chartsNote'] = "Grafieken en ranglijsten tellen alle profielen in de lijst, ook die met CountAs op nul.";
+$lang['CATALOGUE']['statsOverview'] = "Overzicht";
+$lang['CATALOGUE']['cinema'] = "Film";
+$lang['CATALOGUE']['cinemaNote'] = "Percentages gelden voor profielen op de lijst. Meerdere landen en genres zijn mogelijk. Speelduur telt alleen positieve waarden en sluit boxsets met zichtbare inhoud uit.";
 $lang['CATALOGUE']['loadError'] = "Collectie laden mislukt. Probeer opnieuw of open de klassieke weergave.";
