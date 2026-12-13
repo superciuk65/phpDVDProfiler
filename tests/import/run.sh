@@ -115,7 +115,8 @@ foreach (glob('maintenance/*.php') as $file) {
         foreach (['GET','POST'] as $method) {
             $ctx = stream_context_create(['http'=>['method'=>$method,'ignore_errors'=>true]]);
             $body = file_get_contents('http://127.0.0.1:8127/'.$path, false, $ctx);
-            if ($body !== '' || !str_contains($http_response_header[0], ' 403 '))
+            $lines = function_exists('http_get_last_response_headers') ? http_get_last_response_headers() : $http_response_header;
+            if ($body !== '' || !str_contains($lines[0], ' 403 '))
                 throw new Exception("Expected empty 403 for $method $path");
         }
     }

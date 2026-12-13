@@ -2,6 +2,11 @@
 
 This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](https://github.com/superciuk65/phpDVDProfiler/blob/58e8e5c/CHANGES) for earlier releases.
 
+## 1.0.0-rc.1 — 2026-12-13
+
+- Updated the README and both installation guides with the release candidate downloads and ordered upgrade steps from test-0.4.0.
+- Expanded installer tests for local requests, confirmation, passwords, language selection and locking. Updated HTTP test helpers to use the PHP 8.4 response header API when available.
+
 ## 0.9.0-test — 2026-12-13
 
 - Optimized actor searches in owned and all shelves. Retained correlated searches for ordered, wishlist and loaned profiles. Count distinct profiles before joining ranking names and fetch shelf counts in one query.
