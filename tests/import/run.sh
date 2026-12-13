@@ -50,6 +50,27 @@ years() {
 git show HEAD:tests/import/invalid.xml | run_import
 test "$(years)" = '2020,,2023'
 test "$(sql <<< "SELECT COUNT(*) FROM DVDPROFILER_dvd WHERE id='TEST00000002' AND productionyear=''")" = 1
+# A missing main row may still own dependent rows or be referenced as a box.
+sql <<'SQL'
+DELETE FROM DVDPROFILER_dvd WHERE id IN ('TEST00000001','TEST00000003');
+INSERT INTO DVDPROFILER_dvd_tags(id,name) VALUES ('TEST00000001','stale');
+INSERT INTO DVDPROFILER_dvd_actor(id,lineno,caid,role) VALUES ('TEST00000001',1,999,'stale');
+INSERT INTO DVDPROFILER_dvd_credits(id,lineno,caid,creditsubtype) VALUES ('TEST00000001',1,999,'stale');
+UPDATE DVDPROFILER_dvd SET boxparent='TEST00000003' WHERE id='TEST00000002';
+SQL
+if git show HEAD:tests/import/invalid.xml | sed '/<\/Collection>/d' | run_import; then
+    echo 'Incomplete mixed import unexpectedly succeeded' >&2
+    exit 1
+fi
+test "$(sql <<< 'SELECT COUNT(*) FROM DVDPROFILER_dvd_tags')" = 1
+test "$(sql <<< 'SELECT boxparent FROM DVDPROFILER_dvd')" = TEST00000003
+git show HEAD:tests/import/invalid.xml | run_import
+test "$(years)" = '2020,,2023'
+for table in tags actor credits; do
+    test "$(sql <<< "SELECT COUNT(*) FROM DVDPROFILER_dvd_$table WHERE id='TEST00000001'")" = 0
+done
+test "$(sql <<< "SELECT COUNT(*) FROM DVDPROFILER_dvd WHERE id='TEST00000002' AND boxparent=''")" = 1
+echo 'PASS new profile cleanup, stale box references and rollback'
 git show HEAD:tests/import/valid.xml | run_import
 test "$(years)" = '2020,2024,2023'
 git show HEAD:tests/import/invalid.xml | run_import
