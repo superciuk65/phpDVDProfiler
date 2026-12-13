@@ -180,16 +180,20 @@ if (isset($_GET['catalogo'])) {
             $name = $film['id'].'f.jpg';
             if ($getimages != 3 && is_readable($img_physpath.$thumbnails.'/'.$name))
                 $film['cover'] = $img_webpathf.$thumbnails.'/'.$name;
-            elseif ($getimages == 3 || is_readable($img_physpath.$name))
-                $film['cover'] = $img_webpathf.$name;
+            if ($getimages == 3 || is_readable($img_physpath.$name)) {
+                if ($film['cover'] === '') $film['cover'] = $img_webpathf.$name;
+                else $film['fullCover'] = $img_webpathf.$name;
+            }
         }
     }
     unset($film);
     $positions = array_flip(array_column($films, 'id'));
     // Skip a box's aggregate runtime only when a child is also in this catalogue.
-    foreach (libraryRows("SELECT DISTINCT b.id FROM $DVD_BOXSET_TABLE b
+    foreach (libraryRows("SELECT DISTINCT b.id, d.id AS child FROM $DVD_BOXSET_TABLE b
         JOIN $DVD_TABLE d ON d.id=b.child WHERE $whereVisible AND b.child<>b.id") as $box) {
-        if (isset($positions[$box['id']])) $films[$positions[$box['id']]]['hasVisibleChildren'] = true;
+        if (!isset($positions[$box['id']], $positions[$box['child']])) continue;
+        $films[$positions[$box['id']]]['hasVisibleChildren'] = true;
+        $films[$positions[$box['child']]]['parentIds'][] = $box['id'];
     }
     foreach (['genres'=>[$DVD_GENRES_TABLE,'genre'], 'audio'=>[$DVD_AUDIO_TABLE,'audiocontent'],
               'subtitles'=>[$DVD_SUBTITLE_TABLE,'subtitle']] as $key=>[$table,$field]) {
@@ -218,7 +222,7 @@ function catalogueLogoUrl($path) {
 $logoUrl = catalogueLogoUrl($sitelogo);
 $siteHeading = catalogueHtml(html_entity_decode($CurrentSiteTitle, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
 $labels = $lang['CATALOGUE'];
-foreach (['TITLE','TITLES','NUMBER','GENRE','FORMAT','YEAR','COVERS','ACTOR','DIRECTOR','MEDIALANGUAGES',
+foreach (['BOXSET','ADMIN','UPDATE','UPLOADM','TITLE','TITLES','NUMBER','GENRE','FORMAT','YEAR','COVERS','ACTOR','DIRECTOR','MEDIALANGUAGES',
           'SUBTITLES','DVDCOVER','RUNTIME','CLOSE','ALL','LOADING','UNKNOWN','OVERVIEW','CREDITHEAD','CAST',
           'DUALLAYERED','EXTRAS','DISCS','VOICE','UNCREDITED','DIRECTION','TOTRUNTIME','FORMATS','ACTORS',
           'DIRECTORS','SCREENWRITER','WRITER','PRODUCER','COMPOSER','CINEMATOGRAPHER','FILMEDITOR'] as $key) {
@@ -246,7 +250,22 @@ $t = static fn($key) => catalogueHtml($labels[$key]);
 <?php endif; ?>
 <svg width="37" height="37" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="var(--accent)"/><g fill="#fff"><path d="M10 17h20v11q0 3-3 3H13q-3 0-3-3z"/><path d="M9 10l20-4 1 6-20 4z"/></g><path stroke="var(--accent)" stroke-width="2.6" d="M13 8l5 8m2-10 5 8"/><path fill="var(--accent)" d="M18 20l6 4-6 4z"/></svg>phpDVDProfiler</a>
 <nav><button id="library" aria-current="page"><i data-i="shelf"></i><?= $t('library') ?></button><button id="stats"><i data-i="stats"></i><?= $t('stats') ?></button></nav>
-<div class="tools"><a class="classic" href="index.php" aria-label="<?= $t('classic') ?>"><span><?= $t('classic') ?></span><i data-i="out"></i></a><button id="theme" aria-label="<?= $t('dark') ?>"><i data-i="moon"></i></button></div>
+<div class="tools">
+<details id="admin">
+<summary aria-label="<?= $t('ADMIN') ?>" title="<?= $t('ADMIN') ?>"><i data-i="menu"></i><span><?= $t('ADMIN') ?></span></summary>
+<div class="commands">
+<strong><?= $t('ADMIN') ?></strong>
+<a href="userpref.php"><?= catalogueHtml(catalogueText($lang['PREFS']['USERPREFS'])) ?></a>
+<?php if (is_readable('upload.php')): ?>
+<a href="index.php?action=upload"><?= $t('UPLOADM') ?></a>
+<?php endif; ?>
+<?php if ($allowupdate): ?>
+<a href="index.php?action=update"><?= $t('UPDATE') ?></a>
+<?php endif; ?>
+<a href="index.php"><?= $t('classic') ?><i data-i="out"></i></a>
+</div>
+</details>
+<button id="theme" aria-label="<?= $t('dark') ?>"><i data-i="moon"></i></button></div>
 </div></header>
 <main class="wrap">
 <section id="catalog">
