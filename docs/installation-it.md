@@ -4,6 +4,12 @@
 
 Usa un computer e il browser dello stesso computer. Su iPad, 127.0.0.1 indica l’iPad stesso. Evita di esporre questa anteprima su reti pubbliche e usa solo dati inventati.
 
+## Aggiornamento WAMP dalla versione con Caratteristiche tecniche
+
+1. Conserva una copia del sito fuori da `www`. Usa il pacchetto di aggiornamento nella cartella che contiene `locale.php`. Copia prima `languages/`, poi `locale.php` e `MakeHTMLFromSkin.php`. Non avviare l’installer. Non occorre reimportare i dati.
+2. Mantieni `localsiteconfig.php`, `siteconfig.php`, `.install.lock`, immagini e personalizzazioni. I codici lingua e i percorsi di `$language_override` restano invariati. Se avevi modificato direttamente un file di lingua, confrontalo con la nuova traduzione e trasferisci le personalizzazioni prima di archiviarlo.
+3. Controlla italiano e inglese in Cineteca e nell’interfaccia classica. Sposta fuori da `www` solo i vecchi file `lang_xx.php` nella cartella principale con codici de, dk, en, fi, fr, it, nl, no, ru e sv. Lascia al loro posto i file in `languages/`. Per tornare indietro ripristina la copia del sito.
+
 ## Installer web locale per WAMP
 
 Il pacchetto web è destinato alle nuove installazioni di prova, con PHP 8.2 o successivo. Usa il browser sul computer che esegue il server, senza proxy. I kit Docker e manuale contengono già una configurazione e seguono le istruzioni successive.

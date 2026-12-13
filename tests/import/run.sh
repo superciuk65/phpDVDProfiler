@@ -30,7 +30,7 @@ git show HEAD:schema.sql | sql
 compose exec -T web mkdir "/tmp/$name"
 git archive HEAD | web tar -xf -
 admin <<< "CREATE DATABASE ${name}setup; GRANT ALL ON ${name}setup.* TO '$name'@'%';"
-web sh -ec 'mkdir setup-test; cp -R *.php schema.sql installer cineteca gfx setup-test/
+web sh -ec 'mkdir setup-test; cp -R *.php schema.sql installer cineteca gfx languages setup-test/
     cp tests/import/valid.xml setup-test/collection.xml
     cd setup-test
     php -S 127.0.0.1:8125 >server.log 2>&1 & pid=$!
@@ -38,6 +38,14 @@ web sh -ec 'mkdir setup-test; cp -R *.php schema.sql installer cineteca gfx setu
     sleep 1
     php ../tests/import/installer.php'
 web php tests/import/italian.php
+web sh -ec 'test ! -e lang_en.php
+    echo "\$lang[LOADING]" > skin-test.html
+    for code in de dk en fi fr it nl no ru sv; do
+        test -s "languages/$code.php"
+        php MakeHTMLFromSkin.php "$code" skin-test.html > result.html 2> skin-errors.log
+        test -s result.html && test ! -s skin-errors.log || { cat skin-errors.log; exit 1; }
+    done'
+echo 'PASS language layout and skin generation'
 web sh -c 'cat > localsiteconfig.php' <<'PHP'
 <?php
 $dbhost='db';

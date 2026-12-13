@@ -8,7 +8,18 @@
 // This code puts the language strings into a skin by replacing the $lang[] elements
 // for the purpose of creating an HTML file for import into DVDProfiler
 
-include_once('lang_'.$_SERVER['argv'][1].'.php');
+if (PHP_SAPI !== 'cli') exit;
+$locale = $argv[1] ?? '';
+if (!preg_match('/^[a-z]{2}$/D', $locale) || !is_readable(__DIR__."/languages/$locale.php") ||
+    !isset($argv[2]) || !is_readable($argv[2])) {
+    fwrite(STDERR, "Usage: php MakeHTMLFromSkin.php language skin.html\n");
+    exit(1);
+}
+// Language files also interpolate labels used by the web application.
+$TopX = 10;
+$xmlfile = 'collection.xml';
+$xmldir = $dbname = '';
+require __DIR__."/languages/$locale.php";
 
 function Replace2Lang($matches) {
 global $lang;

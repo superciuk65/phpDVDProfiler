@@ -30,7 +30,7 @@ $language_override = '';
 $allowlocale = true;
 $locale = 'en';
 $_COOKIE['locale'] = 'it';
-require 'lang_en.php';
+require __DIR__.'/../../languages/en.php';
 $english = $lang;
 $lang = [];
 require 'locale.php';
