@@ -4,6 +4,8 @@ This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](ht
 
 ## Unreleased
 
+- Build Docker and manual test kits with both installation guides, the changelog and SHA-256 checksums. Verify the extracted kits in GitHub Actions before uploading them as temporary artifacts.
+
 ## test-0.1.0 — 2026-12-13
 
 First test build from [c39d33e](https://github.com/superciuk65/phpDVDProfiler/commit/c39d33e192ffaa55af96e9cbf5c3765ab6ea660a). Use a disposable database. The installation schema drops existing tables.
