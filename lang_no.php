@@ -984,4 +984,7 @@ $lang['CATALOGUE']['catalogueCards'] = "Katalogkort";
 $lang['CATALOGUE']['setsTotal'] = "Samlebokser";
 $lang['CATALOGUE']['profilesTotal'] = "Profiler";
 $lang['CATALOGUE']['chartsNote'] = "Diagrammer og rangeringer teller alle profiler i listen, også de med CountAs satt til null.";
+$lang['CATALOGUE']['statsOverview'] = "Oversikt";
+$lang['CATALOGUE']['cinema'] = "Film";
+$lang['CATALOGUE']['cinemaNote'] = "Prosentene gjelder profiler i listen. Flere land og sjangre er mulig. Spilletid omfatter bare positive verdier og utelater bokser med synlig innhold.";
 $lang['CATALOGUE']['loadError'] = "Kunne ikke laste samlingen. Prøv igjen eller åpne klassisk visning.";

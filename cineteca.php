@@ -210,11 +210,20 @@ if (isset($_GET['credits'])) {
 }
 if (isset($_GET['catalogo'])) {
     $formats = ['','DVD','HD DVD','HD DVD + DVD','Blu-ray','Blu-ray + DVD','4K UHD','4K UHD + Blu-ray','4K UHD + Blu-ray + DVD'];
-    $films = libraryRows("SELECT id,title,originaltitle,productionyear,primegenre,primedirector,
+    $films = libraryRows("SELECT id,title,originaltitle,productionyear,primegenre,primedirector,countryoforigin,countryoforigin2,countryoforigin3,
         builtinmediatype,custommediatype,runningtime,collectionnumber,COALESCE(countas,1) AS countas FROM $DVD_TABLE
         WHERE $whereVisible ORDER BY sorttitle,title,id");
     foreach ($films as &$film) {
         $film['format'] = $film['custommediatype'] ?: ($formats[$film['builtinmediatype']] ?? '');
+        $countries = [];
+        foreach (['countryoforigin','countryoforigin2','countryoforigin3'] as $field) {
+            $name = trim($film[$field] ?? '');
+            unset($film[$field]);
+            if ($name === '') continue;
+            $code = $CountryToLocality[$name] ?? null;
+            $countries[] = $code === null ? $name : catalogueText($lang['LOCALE'.$code] ?? $name);
+        }
+        $film['countries'] = array_values(array_unique($countries));
         $film['cover'] = '';
         if ($getimages > 0 && preg_match('/^[a-zA-Z0-9._-]+$/D', $film['id'])) {
             $name = $film['id'].'f.jpg';
@@ -267,7 +276,7 @@ foreach (['TOTAL','UNIQUEW','TOTRUN','VIEWER'] as $key) $labels[$key] = catalogu
 foreach (['MENU','LANGUAGES','LISTS','OWNED','ORDERED','WISHLIST','LOANED','WATCHED','FRONTGALLERY',
           'BACKGALLERY','MISCLINKS','NEWRELEASES','CHOOSERSHORT','CHOOSERPICK','LOGIN','PASSWORD','REMOVE',
           'COMPLETE','UPDATECOMPLETE','UPDATEINCOMPLETE','IMPORTTITLE','BOXSET','ADMIN','UPDATE','UPLOADM','TITLE','TITLES','NUMBER','GENRE','FORMAT','YEAR','COVERS','ACTOR','DIRECTOR','MEDIALANGUAGES',
-          'SUBTITLES','DVDCOVER','RUNTIME','CLOSE','ALL','LOADING','UNKNOWN','OVERVIEW','CREDITHEAD','CAST',
+          'SUBTITLES','DVDCOVER','RUNTIME','CLOSE','ALL','LOADING','UNKNOWN','OVERVIEW','CREDITHEAD','CAST','GENRES','COUNTRYOFORIGIN','LONGEST','SHORTEST',
           'DUALLAYERED','EXTRAS','DISCS','VOICE','UNCREDITED','DIRECTION','TOTRUNTIME','FORMATS','ACTORS',
           'DIRECTORS','SCREENWRITER','WRITER','PRODUCER','COMPOSER','CINEMATOGRAPHER','FILMEDITOR'] as $key) {
     $labels[$key] = catalogueText($lang[$key]);
@@ -283,9 +292,9 @@ $t = static fn($key) => catalogueHtml($labels[$key]);
 <html lang="<?= catalogueHtml($pageLanguage) ?>"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= $siteHeading ?> · phpDVDProfiler</title>
-<link rel="stylesheet" href="cineteca/stile.css?v=stats1">
+<link rel="stylesheet" href="cineteca/stile.css?v=cinema1">
 <script type="application/json" id="catalogueLabels"><?= json_encode($labels, JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE) ?></script>
-<script defer src="cineteca/app.js?v=stats1"></script>
+<script defer src="cineteca/app.js?v=cinema1"></script>
 <script defer src="cineteca/menu.js?v=report1"></script>
 </head><body>
 <header><div class="wrap bar">

@@ -12,3 +12,11 @@ CountAs 2 and expect only the title total to increase to 4. A missing XML value
 defaults to 1 on import. The catalogue also treats legacy SQL NULL as 1.
 Check that a format row opens the matching profiles. Verify that search filters
 do not change the selected list's statistics and an empty list has no charts.
+
+## Cinema
+
+Check tied oldest and newest years and shortest and longest runtimes. Missing
+or five-digit years belong to Unknown and cannot set a record. Verify a repeated
+country and a repeated primary genre count only once per profile. Open the bars
+and compare the resulting list sizes. Check runtime boundaries at 60, 90, 120,
+150 and 180 minutes and check the empty state with all durations set to zero.

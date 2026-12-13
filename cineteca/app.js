@@ -380,7 +380,7 @@ $('stats').onclick=()=>{
  if(films.length && !rankingsLoaded)loadRankings();
 };
 const share=new Intl.NumberFormat(locale,{style:'percent',maximumFractionDigits:1});
-function statRow(panel,label,count,open,color){
+function statRow(panel,label,count,open,color,base=films.length){
  const button=node('button',null,'statRow');
  const line=node('span',null,'line');
  if(color){
@@ -388,9 +388,9 @@ function statRow(panel,label,count,open,color){
   dot.style.background=color;
   line.append(dot);
  }
- line.append(node('span',label),node('strong',count.toLocaleString(locale)+' · '+share.format(count/films.length)));
+ line.append(node('span',label),node('strong',count.toLocaleString(locale)+' · '+share.format(count/base)));
  const bar=node('progress');
- bar.max=films.length;
+ bar.max=base;
  bar.value=count;
  bar.setAttribute('aria-hidden','true');
  button.append(line);
@@ -441,6 +441,58 @@ async function loadRankings(){
   }
  }
 }
+function cinemaStats(root,timed){
+ const records=node('div',null,'cinemaRecords');
+ const year=f=>/^\d{4}$/.test(f.productionyear)&&+f.productionyear>0?+f.productionyear:0;
+ const dated=films.filter(year);
+ function record(label,items,value,compare,format){
+  const button=node('button');
+  button.append(node('span',label));
+  if(items.length){
+   const best=items.reduce((n,f)=>compare(n,value(f)),value(items[0]));
+   const matches=items.filter(f=>value(f)===best);
+   button.append(node('strong',format(best)),node('small',matches.length===1?matches[0].title:titleCount(matches.length)));
+   button.setAttribute('aria-haspopup','dialog');
+   button.onclick=()=>showGroup(group(label,format(best)),matches);
+  }else{
+   button.disabled=true;
+   button.append(node('strong','—'));
+  }
+  records.append(button);
+ }
+ record(labels.oldest,dated,year,Math.min,String);
+ record(labels.newest,dated,year,Math.max,String);
+ record(labels.SHORTEST,timed,f=>+f.runningtime,Math.min,duration);
+ record(labels.LONGEST,timed,f=>+f.runningtime,Math.max,duration);
+ const panels=node('div',null,'panels cinemaPanels');
+ function chart(label,items,keys,order){
+  const panel=node('article');
+  panel.append(node('h2',label));
+  panels.append(panel);
+  const groups=new Map();
+  for(const f of items){
+   const unique=new Set(keys(f).filter(Boolean));
+   if(!unique.size)unique.add(labels.UNKNOWN);
+   for(const key of unique){
+    if(!groups.has(key))groups.set(key,[]);
+    groups.get(key).push(f);
+   }
+  }
+  const sorted=[...groups].sort(order||((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0],locale)));
+  for(const [key,rows] of sorted){
+   statRow(panel,key,rows.length,()=>showGroup(group(label,key),rows),null,items.length);
+  }
+  if(!items.length)panel.append(node('p',labels.noTitles,'meta'));
+ }
+ const ranges=[60,90,120,150,180];
+ const bands=['< 60','60–89','90–119','120–149','150–179','≥ 180'].map(s=>s+' min');
+ chart(labels.RUNTIME,timed,f=>[bands[ranges.filter(limit=>+f.runningtime>=limit).length]],
+  ([a],[b])=>bands.indexOf(a)-bands.indexOf(b));
+ chart(labels.COUNTRYOFORIGIN,films,f=>f.countries||[]);
+ chart(labels.GENRES,films,f=>f.genres);
+ chart(labels.years,films,f=>[year(f)],([a],[b])=>(+b||0)-(+a||0));
+ root.append(records,node('p',labels.cinemaNote,'meta'),panels);
+}
 function summary(){
  const timed=films.filter(f=>!f.hasVisibleChildren && +f.runningtime>0);
  const total=timed.reduce((n,f)=>n+Number(f.runningtime),0);
@@ -450,6 +502,21 @@ function summary(){
   root.append(node('p',labels.noTitles,'meta'));
   return;
  }
+ const controls=node('div',null,'switch statsSwitch');
+ const overview=node('div'),cinema=node('div');
+ cinema.hidden=true;
+ for(const [label,pane] of [[labels.statsOverview,overview],[labels.cinema,cinema]]){
+  const button=node('button',label);
+  button.setAttribute('aria-pressed',String(!pane.hidden));
+  button.onclick=()=>{
+   if(pane===cinema&&!cinema.childElementCount)cinemaStats(cinema,timed);
+   overview.hidden=pane!==overview;
+   cinema.hidden=pane!==cinema;
+   for(const tab of controls.children)tab.setAttribute('aria-pressed',String(tab===button));
+  };
+  controls.append(button);
+ }
+ root.append(controls,overview,cinema);
  const metrics=node('div',null,'metrics');
  const counted=films.reduce((sum,f)=>sum+Number(f.countas??1),0);
  const sets=films.filter(f=>f.hasVisibleChildren).length;
@@ -463,7 +530,7 @@ function summary(){
   metric.append(node('span',label),node('strong',value));
   metrics.append(metric);
  }
- root.append(metrics,node('p',labels.durationNote+' '+labels.chartsNote,'meta'));
+ overview.append(metrics,node('p',labels.durationNote+' '+labels.chartsNote,'meta'));
  const panels=node('div',null,'panels');
  for(const [label,key] of [[labels.FORMATS,'format'],[labels.decades,'decade'],[labels.genres,'primegenre'],[labels.ACTORS+' · Top 10','cast'],[labels.DIRECTORS+' · Top 10','director'],[labels.years,'productionyear']]){
   const panel=node('article');
@@ -507,7 +574,7 @@ function summary(){
    panel.querySelector('h2').after(ring);
   }
  }
- root.append(panels);
+ overview.append(panels);
  if(!root.hidden)loadRankings();
 }
 const filmsById=new Map(),contained=new Set();

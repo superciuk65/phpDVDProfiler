@@ -984,4 +984,7 @@ $lang['CATALOGUE']['catalogueCards'] = "Schede in catalogo";
 $lang['CATALOGUE']['setsTotal'] = "Cofanetti";
 $lang['CATALOGUE']['profilesTotal'] = "Profili";
 $lang['CATALOGUE']['chartsNote'] = "I grafici e le classifiche contano tutti i profili della lista, inclusi quelli con CountAs a zero.";
+$lang['CATALOGUE']['statsOverview'] = "Panoramica";
+$lang['CATALOGUE']['cinema'] = "Cinema";
+$lang['CATALOGUE']['cinemaNote'] = "Le percentuali si riferiscono ai profili della lista. Un profilo può avere più Paesi e generi. Per le durate si considerano solo i profili con minutaggio valido, esclusi i cofanetti con contenuti visibili.";
 $lang['CATALOGUE']['loadError'] = "Impossibile caricare la collezione. Riprova o apri la versione classica.";

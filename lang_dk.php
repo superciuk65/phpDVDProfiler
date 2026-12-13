@@ -984,4 +984,7 @@ $lang['CATALOGUE']['catalogueCards'] = "Kort i kataloget";
 $lang['CATALOGUE']['setsTotal'] = "Bokssæt";
 $lang['CATALOGUE']['profilesTotal'] = "Profiler";
 $lang['CATALOGUE']['chartsNote'] = "Diagrammer og ranglister tæller alle profiler på listen, også dem med CountAs sat til nul.";
+$lang['CATALOGUE']['statsOverview'] = "Oversigt";
+$lang['CATALOGUE']['cinema'] = "Film";
+$lang['CATALOGUE']['cinemaNote'] = "Procenter gælder profiler på listen. Flere lande og genrer er mulige. Spilletid omfatter kun positive værdier og udelader bokse med synligt indhold.";
 $lang['CATALOGUE']['loadError'] = "Samlingen kunne ikke indlæses. Prøv igen eller åbn klassisk visning.";

@@ -984,4 +984,7 @@ $lang['CATALOGUE']['catalogueCards'] = "Catalogue cards";
 $lang['CATALOGUE']['setsTotal'] = "Box sets";
 $lang['CATALOGUE']['profilesTotal'] = "Profiles";
 $lang['CATALOGUE']['chartsNote'] = "Charts and rankings count every profile in the list, including those with CountAs set to zero.";
+$lang['CATALOGUE']['statsOverview'] = "Overview";
+$lang['CATALOGUE']['cinema'] = "Cinema";
+$lang['CATALOGUE']['cinemaNote'] = "Percentages use list profiles. A profile can have multiple countries and genres. Runtime uses only profiles with a known positive duration, excluding boxes with visible contents.";
 $lang['CATALOGUE']['loadError'] = "Could not load the collection. Try again or open the classic view.";
