@@ -6,7 +6,9 @@ Alas, the project seems to have been dead for some time and has stopped working 
 
 ## Getting Started
 
-**Test kits** · [Installation in English](docs/installation-en.md) · [Installazione in italiano](docs/installation-it.md) · [Changelog](CHANGELOG.md)
+**[Download test-0.4.0](https://github.com/superciuk65/phpDVDProfiler/releases/tag/test-0.4.0)** · [Installation in English](docs/installation-en.md) · [Installazione in italiano](docs/installation-it.md) · [Changelog](CHANGELOG.md)
+
+Use `WAMP.zip` for a fresh local installation with PHP 8.2 or later. The small `import.zip` update requires the previous build with both `languages/` and `includes/`. See the installation guides before upgrading.
 
 For older releases, see [the original installation guide](phpdvdprofiler-install.txt).
 

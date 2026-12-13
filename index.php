@@ -313,7 +313,7 @@ EOT;
     if ($LeaveMissing)
         $remove_missing = false;
 
-    include_once('incupdate.php');
+    require_once __DIR__.'/import/incupdate.php';
     HandleOutOfDateSchema($outputtext);
     if ($action == 'UpdateStats') {
         $UpdateLast['Offset'] = -2;
@@ -1697,7 +1697,7 @@ EOT;
 
 EOT;
 
-    if (is_readable('upload.php') || $allowupdate || (is_readable('imagedata.php') && $forumuser && $collectionurl)) echo<<<EOT
+    if (is_readable('upload.php') || $allowupdate || (is_readable(__DIR__.'/import/imagedata.php') && $forumuser && $collectionurl)) echo<<<EOT
     momItems[num++]=["$lang[ADMIN]"]
 
 EOT;
@@ -1706,7 +1706,7 @@ EOT;
         $ii_ignorelocked = false;
     if (!isset($locale))
         $locale = "en";
-//  if (is_readable('imagedata.php') && $forumuser && $collectionurl) echo <<<EOT
+//  if (is_readable(__DIR__.'/import/imagedata.php') && $forumuser && $collectionurl) echo <<<EOT
 //  momItems[num++]=["$lang[IMAGE]", "http://dvdaholic.me.uk/ii/index.php?user=$forumuser&locked=$ii_ignorelocked&lang=$locale", "_new"]
 //  momItems[num++]=["$lang[IMAGEUSERS]", "$ImageUserURL", "entry"]
 //

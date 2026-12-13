@@ -2,7 +2,9 @@
 
 This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](https://github.com/superciuk65/phpDVDProfiler/blob/58e8e5c/CHANGES) for earlier releases.
 
-## Unreleased
+## 0.4.0-test — 2026-12-13
+
+- Group the XML importer, optional image metadata hook and device upload validation under `import/`. Preserve public update URLs, configured XML paths, authentication and transaction boundaries.
 
 - Move six shared PHP files into `includes/` and resolve their paths relative to the application files. Keep public URLs and local configuration locations unchanged. Update installer fixtures, kit checks and WAMP upgrade notes.
 
@@ -19,6 +21,8 @@ This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](ht
 - Replace the long catalogue XML import output with confirmed profile counts, visible warnings and an expandable log. Distinguish failures before saving from incomplete post-processing.
 
 ## 0.3.0-test — 2026-12-13
+
+Local preview. These changes are included in the test-0.4.0 GitHub prerelease.
 
 - Add a local Italian and English web installer for empty databases, including requirement checks, non-destructive schema creation, hashed update passwords and an optional first XML import.
 - Keep existing update passwords compatible with both catalogue and classic update flows.

@@ -1,4 +1,5 @@
 <?php
+if (!defined('IN_SCRIPT')) exit;
 
 if (!$inbrowser)
     error_reporting(E_ALL);
@@ -1269,15 +1270,15 @@ global $common_actor, $common_actor_stats, $common_credit, $common_credit_stats,
                 $total, $added, $changed, $removed, catalogueYearWarnings(), !empty($missing));
         }
 
-        if (is_readable('ws.php')) {
+        if (is_readable(__DIR__.'/../ws.php')) {
             global $handlewatched, $jpgraphlocation, $profiles, $imagecachedir, $ws_wb, $IsPrivate, $ClassColor;
                 $action = 'update';
-                include ('ws.php');
+                include __DIR__.'/../ws.php';
         }
 
-        if (is_readable('imagedata.php') && $forumuser && $collectionurl && $getimages>0) {
+        if (is_readable(__DIR__.'/imagedata.php') && $forumuser && $collectionurl && $getimages>0) {
         global $img_physpath, $img_webpath, $img_webpathf, $img_webpathb, $VersionNum, $DVD_LOCKS_TABLE, $thumbnails;
-            include ('imagedata.php');
+            include __DIR__.'/imagedata.php';
         }
         unset($IDsChanged);
 

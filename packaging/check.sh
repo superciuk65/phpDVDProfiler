@@ -24,6 +24,10 @@ for kit in Docker Manuale; do
         test -s "$tmp/$kit/app/includes/$file.php"
         test ! -e "$tmp/$kit/app/$file.php"
     done
+    for file in incupdate imagedata device; do
+        test -s "$tmp/$kit/app/import/$file.php"
+        test ! -e "$tmp/$kit/app/$file.php"
+    done
     cmp CHANGELOG.md "$tmp/$kit/CHANGELOG.md"
     test ! -e "$tmp/$kit/.env"
 done
