@@ -1,0 +1,29 @@
+main{width:min(92%,590px);margin:clamp(16px,5vh,64px) auto}
+header,header strong,footer,.check,.consent{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{margin-bottom:20px;border:0;background:none;flex-wrap:wrap}
+header strong{font-size:20px;letter-spacing:-.7px;gap:9px}
+header strong span{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--accent);color:white;font-size:15px}
+header nav{position:static;display:flex;gap:14px;height:auto;width:auto;background:none;border:0}
+header a{font-size:14px;color:var(--secondary);min-height:40px}
+header a[aria-current]{color:var(--accent)}
+form{border-radius:20px;background:white;box-shadow:0 12px 42px #3428170c;border:1px solid var(--border);padding:clamp(20px,4vw,36px)}
+progress{width:100%;height:6px;appearance:none;border:0;background:var(--soft);border-radius:4px;overflow:hidden;display:block;margin-bottom:26px;accent-color:var(--accent)}
+progress::-webkit-progress-bar{background:var(--soft)}
+progress::-webkit-progress-value{background:var(--accent)}
+small{color:var(--accent);letter-spacing:1.6px;font-weight:700}
+h1{font-size:clamp(27px,5vw,36px);margin:6px 0 16px}
+p{color:var(--secondary);line-height:1.55;overflow-wrap:anywhere}
+.check{padding:12px 0;border-bottom:1px solid var(--border);font-size:14px}
+.ok{color:#177454}
+.fail,[role=alert]{color:#a83019}
+#error:empty{display:none}
+footer{margin-top:24px}
+button,a{min-height:46px}
+.primary{background:var(--accent);color:white;padding:10px 20px;border-radius:10px;margin-left:auto}
+.primary:disabled{opacity:.5}
+label{display:block;font-size:14px;font-weight:600;margin-top:16px}
+input:not([type=checkbox]),select{display:block;width:100%;font-size:16px;font-weight:400;border:1px solid var(--border);border-radius:9px;padding:12px;margin-top:6px;background:var(--bg)}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) 100px;gap:14px}
+.consent{justify-content:flex-start;overflow-wrap:anywhere}
+input[type=checkbox]{flex:none;width:18px;height:18px;accent-color:var(--accent)}
+@media(max-width:400px){footer{flex-direction:column-reverse}footer button{width:100%}}

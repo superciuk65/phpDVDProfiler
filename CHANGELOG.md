@@ -4,6 +4,11 @@ This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](ht
 
 ## Unreleased
 
+## 0.3.0-test — 2026-12-13
+
+- Add a local Italian and English web installer for empty databases, including requirement checks, non-destructive schema creation, hashed update passwords and an optional first XML import.
+- Keep existing update passwords compatible with both catalogue and classic update flows.
+
 - Import a local XML export through the catalogue update dialog with file selection, drag and drop, transfer progress, session CSRF protection and XML validation. Keep server-side imports available and leave the configured XML untouched.
 
 - Show catalogue format badges on front gallery covers to distinguish editions with identical artwork.
