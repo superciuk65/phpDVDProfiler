@@ -12,16 +12,6 @@ const locale=document.documentElement.lang;
 const titleCount=n=>labels.TITLES+' · '+n.toLocaleString(locale);
 const hours=new Intl.NumberFormat(locale,{style:'unit',unit:'hour',unitDisplay:'short'});
 const minutes=new Intl.NumberFormat(locale,{style:'unit',unit:'minute',unitDisplay:'short'});
-const admin=$('admin');
-document.addEventListener('click',event=>{
- if(!admin.contains(event.target))admin.open=false;
-});
-admin.addEventListener('keydown',event=>{
- if(event.key==='Escape'){
-  admin.open=false;
-  admin.querySelector('summary').focus();
- }
-});
 const paths = {
  menu:'M3 6h18M3 12h18M3 18h18',
  shelf:'M4 4v16M9 4v16m5-15 6 14M3 8h2m3 8h2',
@@ -141,6 +131,7 @@ function searchCredits(){
  },300);
 }
 for(const id of personFields)$(id).oninput=searchCredits;
+let galleryFilms=[];
 function render(reset=true) {
  if(reset) limit=48;
  const keys=Object.keys(types).filter(k=>$(k).value);
@@ -162,6 +153,7 @@ function render(reset=true) {
   const k=['productionyear','productionyear','runningtime','collectionnumber'][sort-2];
   items.sort((a,b)=>(sort===3||sort===5?1:-1)*(Number(a[k])-Number(b[k])));
  }
+ galleryFilms=items;
  $('films').className=layout+' size'+$('size').selectedIndex;
  $('films').replaceChildren(...items.slice(0,limit).map(tile));
  $('count').textContent=pendingSearch?'…':titleCount(items.length);
@@ -172,10 +164,12 @@ function render(reset=true) {
 for(const id of ['grid','list']) $(id).onclick=()=>{layout=id;setting('view',id);render()};
 $('more').onclick=()=>{limit+=48;render(false)};
 $('query').oninput=()=>render();
-document.querySelectorAll('select').forEach(el=>el.onchange=()=>{
+document.querySelectorAll('#catalog select').forEach(el=>el.onchange=()=>{
+ if(el.id==='sort')setting('sort',el.selectedIndex);
  if(el.id==='size'){layout='grid';setting('view',layout);setting('size',el.selectedIndex)}
  render();
 });
+$('sort').selectedIndex=Number(setting('sort')??0);
 $('size').selectedIndex=Number(setting('size')??1);
 $('filters').onclick=()=>{
  $('panel').hidden=!$('panel').hidden;
@@ -184,7 +178,9 @@ $('filters').onclick=()=>{
 $('reset').onclick=()=>{Object.keys(types).forEach(k=>$(k).selectedIndex=0);personFields.forEach(id=>$(id).value='');searchCredits()};
 $('clear').onclick=()=>{$('query').value='';$('reset').click()};
 async function get(url,signal) {
- const response=await fetch(url,{signal});
+ const endpoint=new URL(url,location.href);
+ endpoint.searchParams.set('shelf',$('menu').dataset.shelf);
+ const response=await fetch(endpoint,{signal});
  if(!response.ok) throw Error();
  return response.json();
 }
@@ -345,11 +341,8 @@ async function openFilm(f) {
  const content=node('div',null,'description');
  const title=node('h2',f.title); title.id='name';
  content.append(title,node('p',group(f.productionyear,f.primegenre,duration(f.runningtime),f.format),'meta'));
- const classic=node('a',labels.classicProfile,'link');
- classic.insertAdjacentHTML('beforeend',icon('out'));
- classic.href='index.php?action=show&mediaid='+encodeURIComponent(f.id);
  const extra=node('div',labels.LOADING);
- content.append(extra,classic);
+ content.append(extra);
  $('info').replaceChildren(poster(f,f.fullCover||f.cover),content);
  if(!$('detail').open) $('detail').showModal();
  $('close').focus();
@@ -444,13 +437,10 @@ async function loadRankings(){
 function summary(){
  const timed=films.filter(f=>!f.hasVisibleChildren && +f.runningtime>0);
  const total=timed.reduce((n,f)=>n+Number(f.runningtime),0);
- const link=node('a',labels.classicStats,'link');
- link.insertAdjacentHTML('beforeend',icon('out'));
- link.href='index.php?action=show&mediaid=Statistics';
  const root=$('summary');
  root.replaceChildren(node('h1',labels.stats));
  if(!films.length){
-  root.append(node('p',labels.noTitles,'meta'),link);
+  root.append(node('p',labels.noTitles,'meta'));
   return;
  }
  const metrics=node('div',null,'metrics');
@@ -486,7 +476,7 @@ function summary(){
    statRow(panel,name,items.length,()=>showGroup(name,items));
   }
  }
- root.append(panels,link);
+ root.append(panels);
  if(!root.hidden)loadRankings();
 }
 const filmsById=new Map(),contained=new Set();
@@ -524,4 +514,5 @@ get('?catalogo').then(rows=>{
   values.forEach(v=>$(id).add(new Option(display(v),v)));
  }
  render();summary();
+
 }).catch(()=>{$('error').textContent=labels.loadError});
