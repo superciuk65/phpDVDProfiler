@@ -4,6 +4,8 @@ This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](ht
 
 ## Unreleased
 
+- Add People rankings for six credit categories with Top 10, 25, 50 and 100 options and role-specific filmographies.
+
 - Add interactive Cinema statistics for production years, countries of origin, all genres and runtime bands, with clickable year and runtime records.
 
 - Show the DVD Profiler CountAs total separately from catalogue cards, box sets and profiles. Add a format chart and profile percentages to catalogue statistics.
