@@ -39,6 +39,8 @@ $table_prefix='DVDPROFILER_';
 $xmlfile='collection.xml';
 $update_login=$dbuser;
 $update_pass=$dbpasswd;
+$sitetitle='Test <DVD>';
+$sitetitle_translation['it']='Film &amp; DVD';
 PHP
 run_import() {
     web sh -c 'cat > collection.xml'
@@ -99,6 +101,10 @@ git show HEAD:tests/import/valid.xml | awk '
     profile==2 && /^  <\/?DVD>$/ {sub("DVD","Item")}
     {sub("2020","1999"); print}
 ' | reject_import unknown-element
+
+for language in en it de fr dk fi nl no ru sv; do
+    web php tests/import/catalogue-language.php "$language"
+done
 
 catalogue() {
     web php -r '$_GET["catalogo"]=1; include "cineteca.php";'

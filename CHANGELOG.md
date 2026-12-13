@@ -4,6 +4,10 @@ This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](ht
 
 ## Unreleased
 
+- Support a local SVG, PNG, JPEG or WebP logo in the modern catalogue, with automatic fallback to the built-in icon.
+
+- Show the phpDVDProfiler name and configured collection title in the modern catalogue. Follow the active language across the catalogue, filters, film details and statistics in all ten supported languages.
+
 - Add Italian to the classic language menu and user preferences, including localized dates, currency separators and import messages. The site default is unchanged.
 
 - Build Docker and manual test kits with both installation guides, the changelog and SHA-256 checksums. Verify the extracted kits in GitHub Actions before uploading them as temporary artifacts.

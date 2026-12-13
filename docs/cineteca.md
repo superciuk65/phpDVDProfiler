@@ -1,6 +1,6 @@
-# Cineteca
+# phpDVDProfiler modern catalogue
 
-Open cineteca.php in a modern browser with JavaScript enabled. This optional Italian view uses the existing database and site configuration. Apply the UTF-8 changes first. Keep the same server access restrictions as index.php, including the JSON endpoints. Verify visibility and review settings before enabling public access.
+Open cineteca.php in a modern browser with JavaScript enabled. This optional view uses the existing database and site configuration. Apply the UTF-8 changes first. Keep the same server access restrictions as index.php, including the JSON endpoints. Verify visibility and review settings before enabling public access.
 
 The catalogue loads owned title metadata once. Filtering and sorting run locally. Details load on demand. Check covers, actors, reviews, audio, subtitles and links between box sets and their visible contents. Missing portraits use initials. Browser preferences persist locally. The classic interface remains available for administration.
 
@@ -25,3 +25,9 @@ Le lingue e i generi vengono caricati con il catalogo. Dopo 300 ms di pausa i ca
 Le statistiche riguardano tutti i profili visibili, indipendentemente dai filtri della ricerca. Le barre rappresentano la quota sul totale dei profili. Selezionare una barra per aprire i titoli corrispondenti. Ogni edizione conta separatamente. La durata media è arrotondata al minuto. Totale e media escludono le durate mancanti o nulle e i cofanetti con almeno un contenuto visibile.
 
 Le classifiche vengono richieste alla prima apertura. Ogni persona conta una volta per profilo, anche con più ruoli. I registi sono individuati dal credito Director. A parità di conteggio si ordina per nome e identificativo. Gli omonimi con identificativi distinti restano separati. La classifica mostra al massimo dieci persone per categoria.
+
+## Language and site title
+
+The modern catalogue uses the classic interface language cookie when allowed. Reload after changing languages. The heading and browser tab use the translated site title for the active language, falling back to the configured site title. The header identifies phpDVDProfiler. Set `$sitelogo = 'images/logo.svg';` in localsiteconfig.php to replace its icon. Use a trusted local PNG, JPEG, WebP or SVG under the application directory. The browser loads SVG as an image. The built-in icon remains visible if loading fails. The existing URL and saved display preferences are unchanged.
+
+Each lang_XX.php file supplies CATALOGUE messages alongside the shared classic labels. The Danish setting dk maps to the browser language tag da. Collection metadata and user-entered values are preserved in storage.
