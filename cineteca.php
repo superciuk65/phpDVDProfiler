@@ -66,9 +66,8 @@ if (isset($_GET['backs'])) {
     $backs = [];
     foreach (libraryRows("SELECT id FROM $DVD_TABLE WHERE $whereVisible") as $row) {
         $id = $row['id'];
-        if (!preg_match('/^[a-zA-Z0-9._-]+$/D', $id)) continue;
-        $name = $getimages == 3 ? $id.'b.jpg' : find_a_file($id, false, false);
-        if ($name) $backs[$id] = $img_webpathf.$name;
+        $back = catalogueCoverUrl($id, false);
+        if ($back !== '') $backs[$id] = $back;
     }
     libraryJson($backs);
 }
@@ -222,12 +221,10 @@ if (isset($_GET['film'])) {
         FROM $DVD_AUDIO_TABLE WHERE id=$quoted ORDER BY dborder");
     $details[0]['subtitles'] = array_column(libraryRows("SELECT subtitle FROM $DVD_SUBTITLE_TABLE
         WHERE id=$quoted ORDER BY subtitle"), 'subtitle');
-    if ($getimages > 0 && preg_match('/^[a-zA-Z0-9._-]+$/D', $filmId)) {
-        $full = $getimages == 3 ? $filmId.'f.jpg' : find_a_file($filmId, true, false);
-        $back = $getimages == 3 ? $filmId.'b.jpg' : find_a_file($filmId, false, false);
-        if ($back) $film['back'] = $img_webpathb.$back;
-        if ($full) $details[0]['cover'] = $img_webpathf.$full;
-    }
+    $full = catalogueCoverUrl($filmId, true);
+    $back = catalogueCoverUrl($filmId, false);
+    if ($back !== '') $film['back'] = $back;
+    if ($full !== '') $film['cover'] = $full;
     libraryJson($details[0]);
 }
 // Search credits on demand so the catalogue never downloads the entire cast.
@@ -270,16 +267,10 @@ if (isset($_GET['catalogo'])) {
             $countries[] = $code === null ? $name : catalogueText($lang['LOCALE'.$code] ?? $name);
         }
         $film['countries'] = array_values(array_unique($countries));
-        $film['cover'] = '';
-        if ($getimages > 0 && preg_match('/^[a-zA-Z0-9._-]+$/D', $film['id'])) {
-            $name = $film['id'].'f.jpg';
-            if ($getimages != 3 && is_readable($img_physpath.$thumbnails.'/'.$name))
-                $film['cover'] = $img_webpathf.$thumbnails.'/'.$name;
-            if ($getimages == 3 || is_readable($img_physpath.$name)) {
-                if ($film['cover'] === '') $film['cover'] = $img_webpathf.$name;
-                else $film['fullCover'] = $img_webpathf.$name;
-            }
-        }
+        $thumb = catalogueCoverUrl($film['id'], true, true);
+        $full = catalogueCoverUrl($film['id'], true);
+        $film['cover'] = $thumb !== '' ? $thumb : $full;
+        if ($thumb !== '' && $full !== '') $film['fullCover'] = $full;
     }
     unset($film);
     $positions = array_flip(array_column($films, 'id'));

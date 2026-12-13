@@ -2,6 +2,11 @@
 
 This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](https://github.com/superciuk65/phpDVDProfiler/blob/58e8e5c/CHANGES) for earlier releases.
 
+## 0.8.0-test — 2026-12-13
+
+- Shared cover lookup in `includes/covers.php`. Cache case-insensitive directory lookups in memory for one request to avoid repeated scans when covers are missing.
+- Cineteca now uses the configured rear URL in the back gallery, handles mixed-case filenames and honors optional legacy IDs in the catalogue. Lists retain thumbnails and cards prefer full images.
+
 ## 0.7.0-test — 2026-12-13
 
 - Moved seven standalone database tools into `maintenance/` and retained their root CLI entry points. HTTP requests now return 403 before database initialization.

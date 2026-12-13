@@ -593,28 +593,7 @@ function microtime_float() {
     return((float)$usec + (float)$sec);
 }
 
-function findfilecase($dir, $name) {
-    $realname = '';
-    if ($dir[strlen($dir)-1] == '/')
-        $dir = substr($dir, 0, -1);
-    if (is_dir($dir)) {
-        if (file_exists($dir.'/'.$name))
-            return($name);
-        if (file_exists($dir.'/'.strtolower($name)))
-            return(strtolower($name));
-        if (file_exists($dir.'/'.strtoupper($name)))
-            return(strtoupper($name));
-        $handle = opendir($dir);
-        while (($file=readdir($handle)) !== false) {
-            if (strcasecmp($file, $name) == 0) {
-                $realname = $file;
-                break;
-            }
-        }
-        closedir($handle);
-    }
-    return($realname);
-}
+require_once __DIR__.'/covers.php';
 
 /* Function checkTrueColor taken from DotClear (http://www.dotclear.net/)
    and written by Olivier Meunier. */
@@ -686,48 +665,6 @@ global $getimages, $img_physpath, $createthumbs, $thumbnails;
     }
 }
 
-
-// This finds an existing file in the images/thumbnails directory, in a case-insensitive way
-// If it can't, it tries to create one, using the original name. It returns the actual name
-// that is either created, or found. If no file is created or found, then it returns an empty string.
-
-function real_find_a_file($id, $isfront, $checkthumb=true) {
-global $img_physpath, $thumbnails;
-
-    $name = $id . (($isfront)? 'f': 'b') . '.jpg';
-    $dir = $img_physpath;
-    if ($checkthumb)
-        $dir .= $thumbnails.'/';
-    if (!file_exists($dir.$name)) {
-        if (($tmp=findfilecase($dir, $name)) != '')
-            $name = $tmp;
-    }
-    if (!file_exists($dir.$name) && $checkthumb) {
-        AcquireAThumbnail($name);
-    }
-    if (is_readable($dir.$name))
-        return($name);
-//DebugLog('$dir='.$dir.', $name='.$name);
-    return('');
-}
-
-function find_a_file($id, $isfront, $checkthumb=true) {
-global $try_prev3_images;
-
-    $ret = real_find_a_file($id, $isfront, $checkthumb);
-    if ($ret == '' && $try_prev3_images && $id[0] != 'I' && $id[0] != 'M') {
-        $locale = '';
-        $EANUPC = $id;
-        if (strpos($id, '.') !== false)
-            list($EANUPC, $locale) = explode('.', $id);
-        if ($locale != '') $locale = ".$locale";
-        if (strlen($EANUPC) == 13)
-            $ret = real_find_a_file(substr($EANUPC, 1, 12).$locale, $isfront, $checkthumb);
-        else if (strlen($EANUPC) == 12)
-            $ret = real_find_a_file(substr($EANUPC, 1, 10).$locale, $isfront, $checkthumb);
-    }
-    return($ret);
-}
 
 function find_files_in_set(&$dvd, &$img, &$thmb, $isfront) {
 global $img_webpath, $img_webpathf, $thumbnails;

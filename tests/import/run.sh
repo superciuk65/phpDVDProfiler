@@ -279,6 +279,38 @@ exit(($f["TEST00000002"]["parentIds"]??[])===["TEST00000003"] &&
     array_map("intval",[$f["TEST00000003"]["countas"],$f["TEST00000002"]["countas"],$f["TEST00000001"]["countas"]])===[0,2,1] &&
     str_ends_with($f["TEST00000001"]["cover"],"thumbnails/TEST00000001f.jpg") &&
     str_ends_with($f["TEST00000001"]["fullCover"],"images/TEST00000001f.jpg") ? 0 : 1);'
+web sh -ec 'touch images/TeSt00000001B.JPG images/TeSt00000002F.JPG images/thumbnails/tEst00000003f.JPG
+    cp localsiteconfig.php config-before-covers
+    echo "\$BackGallery=true; \$img_webpathb=\"rear/\";" >> localsiteconfig.php'
+web php -r '$_GET["backs"]=1; include "cineteca.php";' | web php -r '
+$b=json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR);
+exit(($b["TEST00000001"]??"")==="rear/TeSt00000001B.JPG" ? 0 : 1);'
+detail | web php -r '
+$d=json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR);
+exit(($d["back"]??"")==="rear/TeSt00000001B.JPG" ? 0 : 1);'
+catalogue | web php -r '
+$f=array_column(json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR),null,"id");
+exit($f["TEST00000002"]["cover"]==="images/TeSt00000002F.JPG" &&
+     $f["TEST00000003"]["cover"]==="images/thumbnails/tEst00000003f.JPG" ? 0 : 1);'
+web sh -ec 'mv config-before-covers localsiteconfig.php; test ! -f images/thumbnails/TEST00000002f.jpg'
+web php -r '
+define("IN_SCRIPT",1);
+require "includes/covers.php";
+$img_physpath=$img_webpathf="images/";
+$img_webpathb="rear/";
+$try_prev3_images=true;
+$getimages=1;
+touch("images/123456789012f.jpg");
+if (catalogueCoverUrl("0123456789012",true)!=="images/123456789012f.jpg" ||
+    catalogueCoverUrl("MISSING",true)!=="") exit(1);
+touch("images/MISSINGf.jpg");
+if (catalogueCoverUrl("MISSING",true)!=="images/MISSINGf.jpg") exit(1);
+$getimages=3;
+if (catalogueCoverUrl("REMOTE",false)!=="rear/REMOTEb.jpg" ||
+    catalogueCoverUrl("REMOTE",true,true)!=="" || catalogueCoverUrl("../bad",true)!=="") exit(1);
+$getimages=0;
+if (catalogueCoverUrl("MISSING",true)!=="") exit(1);'
+echo 'PASS mixed case, missing, legacy, remote and separate rear cover paths'
 credits() {
     web php -r '$_GET=["credits"=>1,"actor"=>$argv[1],"director"=>$argv[2]]; include "cineteca.php";' -- "$1" "$2"
 }
