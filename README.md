@@ -6,7 +6,9 @@ Alas, the project seems to have been dead for some time and has stopped working 
 
 ## Getting Started
 
-See the file phpdvdprofiler-install.txt for instructions on installing the application.
+**Test kits** · [Installation in English](docs/installation-en.md) · [Installazione in italiano](docs/installation-it.md) · [Changelog](CHANGELOG.md)
+
+For older releases, see [the original installation guide](phpdvdprofiler-install.txt).
 
 ## Authors
 
