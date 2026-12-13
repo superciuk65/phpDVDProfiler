@@ -4,6 +4,22 @@
 
 Use a computer with a local browser. On an iPad, 127.0.0.1 points to the iPad itself. Keep this preview offline from public networks and use only synthetic data.
 
+## Choosing a ZIP for test-0.4.0
+
+- **[import.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/test-0.4.0/import.zip)** updates only the previous preview with `includes/` and `languages/` already installed. Follow the first upgrade procedure below.
+- **[WAMP.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/test-0.4.0/WAMP.zip)** contains the complete site for a fresh installation. Follow the local web installer section. Users of test-0.2.0 and earlier can try this version in a separate directory with an empty database.
+- Docker and manual kits are alternative test setups. GitHub source archives lack the installation kit layout.
+
+The later upgrade sections document earlier intermediate builds. Skip them after applying `import.zip`.
+
+## WAMP upgrade from the includes/ build
+
+1. Check that `includes/` and `languages/` are present. Back up the site outside `www` and compare any local customizations. Wait for running imports to finish.
+2. Stop Apache and extract the incremental ZIP beside `index.php`, preserving `import/`. If you disabled the optional image hook by removing `imagedata.php`, omit `import/imagedata.php` as well. Restart Apache.
+3. Check the catalogue, update form and classic interface. Move only the old top-level copies of `incupdate.php` and `imagedata.php` outside `www`. Update direct references in local extensions. Restore the site backup to roll back.
+
+The `import/` directory contains PHP code. Keep `collection.xml` at its configured location. No installation, database change or reimport is required.
+
 ## WAMP upgrade from the languages/ build
 
 1. Check that `languages/it.php` and `languages/en.php` already exist. Back up the site outside `www`. Compare local customizations before replacing any files.

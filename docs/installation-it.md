@@ -4,6 +4,22 @@
 
 Usa un computer e il browser dello stesso computer. Su iPad, 127.0.0.1 indica l’iPad stesso. Evita di esporre questa anteprima su reti pubbliche e usa solo dati inventati.
 
+## Quale ZIP scaricare per test-0.4.0
+
+- **[import.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/test-0.4.0/import.zip)** aggiorna solo la versione di prova con `includes/` e `languages/` già installate. Segui la prima procedura qui sotto.
+- **[WAMP.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/test-0.4.0/WAMP.zip)** contiene il sito completo per una nuova installazione. Segui la sezione Installer web locale per WAMP. Chi usa test-0.2.0 o una versione precedente può provare questa versione in una cartella separata con un database vuoto.
+- I pacchetti Docker e Manuale sono alternative per le prove. Gli archivi automatici dei sorgenti di GitHub non sono pacchetti di installazione.
+
+Le sezioni successive dedicate alle versioni intermedie documentano i precedenti aggiornamenti. Non eseguirle dopo aver applicato `import.zip`.
+
+## Aggiornamento WAMP dalla versione con includes/
+
+1. Verifica che ci siano già `includes/` e `languages/`. Conserva una copia del sito fuori da `www` e confronta le eventuali modifiche locali. Attendi che ogni importazione sia terminata.
+2. Ferma Apache ed estrai lo ZIP incrementale accanto a `index.php`, mantenendo la sottocartella `import/`. Se avevi disabilitato il modulo immagini rimuovendo `imagedata.php`, lascia fuori anche `import/imagedata.php`. Riavvia Apache.
+3. Controlla Cineteca, il modulo di aggiornamento e l’interfaccia classica. Sposta fuori da `www` solo le vecchie copie di `incupdate.php` e `imagedata.php` nella cartella principale. Aggiorna i percorsi nelle eventuali estensioni locali. Per tornare indietro ripristina la copia del sito.
+
+La cartella `import/` contiene codice PHP. Lascia `collection.xml` nella posizione configurata. Non occorre eseguire l’installer, modificare il database o reimportare i dati.
+
 ## Aggiornamento WAMP dalla versione con languages/
 
 1. Verifica che esistano già `languages/it.php` e `languages/en.php`. Conserva una copia del sito fuori da `www`. Confronta eventuali modifiche locali ai file del pacchetto prima di sostituirli.
