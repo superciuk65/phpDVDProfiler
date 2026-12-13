@@ -4,6 +4,8 @@ This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](ht
 
 ## Unreleased
 
+- Show the DVD Profiler CountAs total separately from catalogue cards, box sets and profiles. Add a format chart and profile percentages to catalogue statistics.
+
 - Replace the long catalogue XML import output with confirmed profile counts, visible warnings and an expandable log. Distinguish failures before saving from incomplete post-processing.
 
 ## 0.3.0-test — 2026-12-13
