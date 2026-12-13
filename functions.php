@@ -15,6 +15,16 @@ function strftimeReplacement(string $format, ?int $timestamp = null)
     return strftime($format, $timestamp, $lang['__strftime_locale']);
 }
 
+// Installer configurations opt into password hashing. Existing local files keep
+// their original password format until the administrator migrates them.
+function updatePasswordMatches($input) {
+    global $update_pass;
+    if (!is_string($input)) return false;
+    return defined('DVD_HASHED_UPDATE_PASSWORD')
+        ? password_verify($input, $update_pass)
+        : hash_equals((string)$update_pass, $input);
+}
+
 function UpdateUpdateLast($str='0||0|0|0|0|0') {
     @list(
         $x['Offset'],

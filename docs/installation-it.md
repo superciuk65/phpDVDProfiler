@@ -4,6 +4,19 @@
 
 Usa un computer e il browser dello stesso computer. Su iPad, 127.0.0.1 indica l’iPad stesso. Evita di esporre questa anteprima su reti pubbliche e usa solo dati inventati.
 
+## Installer web locale per WAMP
+
+Il pacchetto web è destinato alle nuove installazioni di prova, con PHP 8.2 o successivo. Usa il browser sul computer che esegue il server, senza proxy. I kit Docker e manuale contengono già una configurazione e seguono le istruzioni successive.
+
+1. Estrai la cartella `phpdvdprofiler-test` in `D:\wamp64\www`. Usa una cartella nuova. Non copiare sopra un sito esistente.
+2. In phpMyAdmin crea un database vuoto e un utente dedicato con privilegi sul solo database di prova, inclusi creazione di tabelle e tabelle temporanee. Serve InnoDB con `utf8mb4_unicode_520_ci`. Non eseguire manualmente `schema.sql`.
+3. Apri `http://localhost/phpdvdprofiler-test/install.php`. Verifica i requisiti e i permessi di scrittura. Inserisci host, porta effettiva di MySQL o MariaDB, nome del database e credenziali. La verifica non crea tabelle.
+4. Scegli un nome amministratore con lettere latine, cifre, punto, trattino o trattino basso e una password di 12–72 byte distinta da quella del database. Servono per aggiornare la collezione. Il sito salva un hash della password amministrativa. Il file PHP deve contenere la password del database, quindi proteggilo e non condividerlo.
+5. Scegli titolo e lingua. Per il logo, copia un file affidabile nel sito e indica il percorso relativo, ad esempio `images/logo.svg`. Verifica il database indicato prima di confermare. Si creano 20 tabelle con prefisso `DVDPROFILER_`, `localsiteconfig.php` e `.install.lock`.
+6. Apri il catalogo o scegli **Importa XML**. Puoi importare in seguito da **Menu → Aggiorna**. Dopo l'installazione limita i permessi di scrittura nella cartella principale e proteggi le credenziali locali.
+
+Un database con tabelle o viste visibili, una configurazione esistente o un blocco impediscono l'installazione. La creazione delle tabelle non è transazionale. Se si interrompe, conserva il blocco e verifica lo stato del database. Per una nuova prova usa una cartella nuova e un altro database vuoto. L'installer non esegue migrazioni e non elimina tabelle.
+
 ## Scegli un pacchetto
 
 Estrai l’archivio di GitHub Actions e scegli un pacchetto, oppure scaricalo dalla [pagina delle release](https://github.com/superciuk65/phpDVDProfiler/releases). Gli archivi automatici del codice sorgente sono privi della configurazione demo.

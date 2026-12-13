@@ -10,6 +10,10 @@ Alas, the project seems to have been dead for some time and has stopped working 
 
 For older releases, see [the original installation guide](phpdvdprofiler-install.txt).
 
+## AI-assisted development
+
+The current modernization of phpDVDProfiler uses a collaborative approach often called *vibe coding*. The maintainer describes the desired behavior, tests changes locally and decides what to merge. AI tools help analyze the existing code, implement features, write and run tests, and update the documentation.
+
 ## Authors
 
 * **FredLooks and contributors** - *Initial work* - [FredLooks](http://www.invelos.com/UserProfile.aspx?Alias=FredLooks)

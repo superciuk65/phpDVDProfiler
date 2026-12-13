@@ -273,4 +273,9 @@
   try{await pages[key](root)}catch{root.replaceChildren(node('p',labels.loadError))}
   loading.remove();
  };
+ if(location.hash==='#import' && home.querySelector('[data-page="update"]')){
+  history.replaceState(null,'',location.pathname+location.search);
+  $('admin').click();
+  home.querySelector('[data-page="update"]').click();
+ }
 })();

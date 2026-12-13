@@ -4,6 +4,19 @@
 
 Use a computer with a local browser. On an iPad, 127.0.0.1 points to the iPad itself. Keep this preview offline from public networks and use only synthetic data.
 
+## Local web installer for WAMP
+
+The web kit supports new test installations on PHP 8.2 or later. Use a browser on the server computer without a proxy. The Docker and manual kits already have configuration files and use the separate instructions below.
+
+1. Extract the new `phpdvdprofiler-test` folder into `D:\wamp64\www`. Never unpack over an existing site.
+2. Create an empty database in phpMyAdmin and grant a dedicated user privileges on that database only, including table and temporary table creation. Use InnoDB with `utf8mb4_unicode_520_ci`. Do not run `schema.sql` manually.
+3. Open `http://localhost/phpdvdprofiler-test/install.php?lang=en`. Check PHP requirements and write access. Enter the MySQL or MariaDB host, port, database name and credentials. The connection check creates no tables.
+4. Choose an administrator name using ASCII letters, digits, dots, underscores or hyphens and a separate 12–72 byte password for collection updates. The installer stores a password hash for the administrator. The PHP configuration contains the database password, so restrict access and keep it private.
+5. Choose the title and language. Optionally copy a trusted logo to the site and enter a relative path such as `images/logo.svg`. Verify the database before confirming creation of 20 tables with prefix `DVDPROFILER_`, `localsiteconfig.php` and `.install.lock`.
+6. Open the catalogue or select **Import XML**. You can also import later from **Menu → Update**. Restrict write access to the site root after installation.
+
+Existing configuration files, a lock or visible tables or views block installation. Table creation is not transactional. If interrupted, retain the lock and inspect the database. Use a new folder and another empty database for a fresh attempt. The installer never drops tables or runs migrations.
+
 ## Choose one kit
 
 Extract the GitHub Actions artifact and select one kit, or download a kit from the [releases page](https://github.com/superciuk65/phpDVDProfiler/releases). The automatic source archives lack the demo configuration.
