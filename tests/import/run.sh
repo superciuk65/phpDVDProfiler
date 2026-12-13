@@ -30,7 +30,7 @@ git show HEAD:schema.sql | sql
 compose exec -T web mkdir "/tmp/$name"
 git archive HEAD | web tar -xf -
 admin <<< "CREATE DATABASE ${name}setup; GRANT ALL ON ${name}setup.* TO '$name'@'%';"
-web sh -ec 'mkdir setup-test; cp -R *.php schema.sql installer cineteca gfx languages includes setup-test/
+web sh -ec 'mkdir setup-test; cp -R *.php schema.sql installer cineteca gfx languages includes import setup-test/
     cp tests/import/valid.xml setup-test/collection.xml
     cd setup-test
     php -S 127.0.0.1:8125 >server.log 2>&1 & pid=$!
