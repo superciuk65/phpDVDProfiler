@@ -91,3 +91,11 @@ $sitelogo = 'images/logo.svg';
 ```
 
 Puoi usare SVG, PNG, JPEG o WebP. Usa un percorso relativo con lettere, numeri, spazi, trattini o trattini bassi. Il logo mantiene le proporzioni entro 37 × 37 pixel (32 × 32 su schermi piccoli). Scegli colori leggibili su fondo chiaro e scuro. Per ripristinare l’icona originale imposta `$sitelogo = '';`. La stessa icona appare se il file è assente o il browser non riesce a visualizzarlo.
+
+## Importazione dal dispositivo in Cineteca
+
+Apri **Menu → Amministrazione → Aggiorna** con `$allowupdate` attivo. Seleziona **Dal dispositivo → Sfoglia…** oppure trascina un singolo file XML esportato da DVD Profiler. Controlla nome e dimensioni, autenticati e conferma. Per una prova usa un database isolato e lascia disattivati aggiornamento completo e rimozione dei profili assenti. La barra misura il trasferimento. Attendi il resoconto prima di chiudere e ricarica il catalogo.
+
+Il file deve contenere una raccolta non vuota con radice `Collection` e profili `DVD`. Non sono accettati ZIP o DTD. PHP elimina il file temporaneo alla fine della richiesta. **File sul server** usa la configurazione esistente, inclusa l'eventuale precedenza di `$xmldir`. Il caricamento dal dispositivo non sostituisce il vecchio `collection.xml` e non lo protegge da accessi via web.
+
+Su WAMP controlla nel PHP usato da Apache che siano attivi sessioni, XMLReader e `file_uploads`. La cartella temporanea deve essere scrivibile e fuori dalla radice web. Il limite applicativo è 256 MiB. Per esempio, per un XML di 40 MiB puoi impostare `upload_max_filesize = 64M` e `post_max_size = 70M`, quindi riavviare Apache. Possono valere limiti inferiori del server. Usa credenziali di aggiornamento personali e HTTPS fuori da localhost. Non serve il modulo opzionale upload.php.

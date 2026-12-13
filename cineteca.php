@@ -266,7 +266,7 @@ $labels['preferences'] = catalogueText($lang['PREFS']['USERPREFS']);
 foreach (['TOTAL','UNIQUEW','TOTRUN','VIEWER'] as $key) $labels[$key] = catalogueText($lang['WS'][$key]);
 foreach (['MENU','LANGUAGES','LISTS','OWNED','ORDERED','WISHLIST','LOANED','WATCHED','FRONTGALLERY',
           'BACKGALLERY','MISCLINKS','NEWRELEASES','CHOOSERSHORT','CHOOSERPICK','LOGIN','PASSWORD','REMOVE',
-          'COMPLETE','IMPORTTITLE','BOXSET','ADMIN','UPDATE','UPLOADM','TITLE','TITLES','NUMBER','GENRE','FORMAT','YEAR','COVERS','ACTOR','DIRECTOR','MEDIALANGUAGES',
+          'COMPLETE','UPDATEINCOMPLETE','IMPORTTITLE','BOXSET','ADMIN','UPDATE','UPLOADM','TITLE','TITLES','NUMBER','GENRE','FORMAT','YEAR','COVERS','ACTOR','DIRECTOR','MEDIALANGUAGES',
           'SUBTITLES','DVDCOVER','RUNTIME','CLOSE','ALL','LOADING','UNKNOWN','OVERVIEW','CREDITHEAD','CAST',
           'DUALLAYERED','EXTRAS','DISCS','VOICE','UNCREDITED','DIRECTION','TOTRUNTIME','FORMATS','ACTORS',
           'DIRECTORS','SCREENWRITER','WRITER','PRODUCER','COMPOSER','CINEMATOGRAPHER','FILMEDITOR'] as $key) {
@@ -283,10 +283,10 @@ $t = static fn($key) => catalogueHtml($labels[$key]);
 <html lang="<?= catalogueHtml($pageLanguage) ?>"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= $siteHeading ?> · phpDVDProfiler</title>
-<link rel="stylesheet" href="cineteca/stile.css">
+<link rel="stylesheet" href="cineteca/stile.css?v=xml1">
 <script type="application/json" id="catalogueLabels"><?= json_encode($labels, JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE) ?></script>
 <script defer src="cineteca/app.js"></script>
-<script defer src="cineteca/menu.js"></script>
+<script defer src="cineteca/menu.js?v=xml1"></script>
 </head><body>
 <header><div class="wrap bar">
 <a class="brand" href="cineteca.php">

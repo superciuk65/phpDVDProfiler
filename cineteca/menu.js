@@ -130,6 +130,60 @@
   pick.className='primary';
   root.append(pick,result);
  }
+ function prepareXml(form){
+  const picker=form.elements.collectionXml,drop=picker.closest('label'),info=drop.querySelector('span');
+  const sync=()=>{
+   drop.hidden=picker.disabled=form.elements.source.value!=='device';
+   const file=picker.files[0];
+   const error=!file?'':!file.size||!/[.]xml$/i.test(file.name)?labels.invalidXml:
+    file.size>256*1024*1024?labels.tooLarge:'';
+   picker.setCustomValidity(error);
+   info.textContent=error||(file?group(file.name,file.size.toLocaleString(locale)+' B'):'');
+  };
+  form.onchange=sync;
+  drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};
+  drop.ondragleave=()=>drop.classList.remove('over');
+  drop.ondrop=e=>{
+   e.preventDefault();
+   drop.classList.remove('over');
+   if(busy)return;
+   picker.value='';
+   if(e.dataTransfer.files.length===1)picker.files=e.dataTransfer.files;
+   sync();
+   picker.reportValidity();
+  };
+  sync();
+  return sync;
+ }
+ async function sendUpdate(body,progress,output){
+  const endpoint='catalogue-update.php';
+  const token=await fetch(endpoint,{headers:{'X-Catalogue':'update'},redirect:'error',cache:'no-store'});
+  if(!token.ok)throw Error();
+  const csrf=await token.text();
+  if(!/^[a-f0-9]{64}$/.test(csrf))throw Error();
+  return new Promise((resolve,reject)=>{
+   const xhr=new XMLHttpRequest();
+   xhr.open('POST',endpoint);
+   xhr.setRequestHeader('X-Catalogue','update');
+   xhr.setRequestHeader('X-CSRF-Token',csrf);
+   progress.hidden=false;
+   progress.max=100;
+   progress.value=0;
+   xhr.upload.onprogress=e=>{
+    if(e.lengthComputable){
+     progress.value=Math.floor(100*e.loaded/e.total);
+     output.textContent=labels.UPLOADM+' · '+progress.value+'%';
+    }
+   };
+   xhr.upload.onload=()=>{
+    progress.removeAttribute('value');
+    output.textContent=labels.importing;
+   };
+   xhr.onerror=xhr.onabort=()=>reject(Error());
+   xhr.onload=()=>resolve({ok:xhr.status===200,status:xhr.status,text:()=>xhr.responseText});
+   xhr.send(body);
+  });
+ }
  // Reuse the installed handler. Never insert server HTML into the live document.
  async function administration(root,upload){
   let form;
@@ -157,29 +211,46 @@
   }else form=$('updateForm').content.firstElementChild.cloneNode(true);
   const output=node('pre');
   output.setAttribute('role','status');
-  root.append(form,output);
+  const progress=node('progress');
+  progress.hidden=true;
+  progress.setAttribute('aria-label',labels.UPLOADM);
+  const sync=upload?null:prepareXml(form);
+  root.append(form,progress,output);
   form.onsubmit=async e=>{
    e.preventDefault();
    if(busy)return;
    const body=new FormData(form);
    if(upload&&!body.has('action'))body.set('action','uploadxml');
    const prompts=[labels.IMPORTTITLE+'?'];
+   if(!upload)prompts.push(body.get('collectionXml')?.name||labels.serverFile);
    if(body.has('complete'))prompts.push(labels.COMPLETE);
    if(body.has('remove_missing_fromui'))prompts.push(labels.REMOVE);
    if(!upload&&!confirm(prompts.join('\n')))return;
+   if(!upload)for(const input of form.querySelectorAll('input'))input.disabled=true;
    busy=back.disabled=$('menuClose').disabled=form.querySelector('button').disabled=true;
    output.textContent=labels.LOADING;
    try{
-    const response=await fetch('index.php',{method:'POST',body,redirect:'error'});
+    const response=upload?await fetch('index.php',{method:'POST',body,redirect:'error'}):
+     await sendUpdate(body,progress,output);
+    const message={401:labels.denied,403:labels.denied,409:labels.UPDATEINCOMPLETE,413:labels.tooLarge,422:labels.invalidXml};
+    if(!upload&&message[response.status]){
+     output.textContent=message[response.status];
+     return;
+    }
     const template=node('template');
     template.innerHTML=await response.text();
-    template.content.querySelectorAll('script,style,title,#phpdvd_notice').forEach(el=>el.remove());
+    const failed=!response.ok||template.content.querySelector('#phpdvd_ErrorExit');
+    template.content.querySelectorAll('script,style,title,#phpdvd_notice,a').forEach(el=>el.remove());
     template.content.querySelectorAll('br').forEach(el=>el.replaceWith('\n'));
-    output.textContent=(response.ok?'':'HTTP '+response.status+'\n')+template.content.textContent.trim();
+    output.textContent=(failed?labels.importFailed+(response.ok?'':' (HTTP '+response.status+')')+'\n':'')+template.content.textContent.trim();
+    if(!failed&&output.textContent)form.reset();
     if(!output.textContent)output.textContent=labels.loadError;
-   }catch{output.textContent=labels.loadError}
+   }catch{output.textContent=upload?labels.loadError:labels.importFailed}
    finally{
-    form.reset();
+    progress.hidden=true;
+    for(const input of form.querySelectorAll('input[type=password]'))input.value='';
+    if(!upload)for(const input of form.querySelectorAll('input'))input.disabled=false;
+    sync?.();
     busy=back.disabled=$('menuClose').disabled=form.querySelector('button').disabled=false;
    }
   };
