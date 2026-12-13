@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "${1:?Specify the kit directory}"
+sha256sum -c SHA256SUMS.txt
+tmp=$(mktemp -d)
+export DVD_SECRET=$(openssl rand -hex 24)
+project="dvdcheck$(openssl rand -hex 6)"
+compose() { docker compose -p "$project" -f "$tmp/Docker/compose.yaml" "$@"; }
+cleanup() {
+    compose down
+    rm -rf "$tmp"
+}
+trap cleanup EXIT
+for kit in Docker Manuale; do
+    unzip -q DVD-"$kit"-*.zip -d "$tmp/$kit"
+    for file in docs/installation-{en,it}.md CHANGELOG.md app/localsiteconfig.php; do
+        test -s "$tmp/$kit/$file"
+    done
+    cmp CHANGELOG.md "$tmp/$kit/CHANGELOG.md"
+    test ! -e "$tmp/$kit/.env"
+done
+compose up --build -d
+curl -fsS --retry 15 --retry-delay 2 --retry-all-errors http://127.0.0.1:8123/ -o "$tmp/home"
+grep -q 'TEST0000000' "$tmp/home"
+curl -fsS http://127.0.0.1:8123/cineteca.php -o "$tmp/catalogue"
+test -s "$tmp/catalogue"
+years() {
+    compose exec -T db sh -c 'MYSQL_PWD="$MARIADB_PASSWORD" mariadb -N -udvdtest dvdtest' <<< 'SELECT GROUP_CONCAT(productionyear ORDER BY id) FROM DVDPROFILER_dvd'
+}
+test "$(years)" = '2020,,2023'
+image=$(compose images -q web)
+compose down
+# Start another empty database with the manual kit's schema.
+cp "$tmp/Manuale/schema.sql" "$tmp/Docker/schema.sql"
+compose up -d --wait db
+sed -i "s/\$dbhost='db'/\$dbhost='127.0.0.1'/" "$tmp/Manuale/app/localsiteconfig.php"
+for fixture in invalid valid; do
+    cp "$tmp/Manuale/$fixture.xml" "$tmp/Manuale/app/collection.xml"
+    docker run --rm --network "container:$(compose ps -q db)" -e DVD_SECRET \
+        -v "$tmp/Manuale/app:/app" -w /app "$image" php index.php action=update
+    expected='2020,,2023'
+    if [[ $fixture == valid ]]; then expected='2020,2024,2023'; fi
+    test "$(years)" = "$expected"
+done
