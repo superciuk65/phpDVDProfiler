@@ -4,6 +4,13 @@
 
 Use a computer with a local browser. On an iPad, 127.0.0.1 points to the iPad itself. Keep this preview offline from public networks and use only synthetic data.
 
+## WAMP upgrade from test-0.5.0
+
+1. Stop Apache and back up the site outside www. Compare any custom edits to index.php, catalogue-update.php and cineteca/menu.php before replacing them.
+2. Extract phpDVDProfiler-admin-aggiornamento.zip beside index.php. Preserve the admin/ and cineteca/ directories. No file removal, installer, database changes or reimport are required.
+3. Restart Apache. With updates enabled, open the Cineteca XML form and check both device and server options. Verify that index.php?action=update prompts for authentication in a private session. Use only a test database and synthetic XML for import tests.
+4. To revert, stop Apache, restore your backup and restart Apache.
+
 ## WAMP upgrade from test-0.4.0
 
 1. Stop Apache and back up the site folder outside www. Compare any custom index.php changes before overwriting it.

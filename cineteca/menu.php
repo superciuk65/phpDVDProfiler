@@ -21,13 +21,7 @@ $basicLogin = !$force_formlogin && preg_match('/Apache/i', $_SERVER['SERVER_SOFT
 <a href="?shelf=<?= $key ?>" <?= $shelf === $key ? 'aria-current="page"' : '' ?>><?= $t(strtoupper($key)) ?><small><?= (int)$counts[$key] ?></small></a>
 <?php endforeach; ?>
 </section>
-<section>
-<h3><i data-i="filter"></i><?= $t('ADMIN') ?></h3>
-<button data-page="preferences"><?= $t('preferences') ?></button>
-<?php if ($allowlocale): ?><button data-page="languages"><?= $t('LANGUAGES') ?></button><?php endif; ?>
-<?php if (is_readable('upload.php')): ?><button data-page="upload"><?= $t('UPLOADM') ?></button><?php endif; ?>
-<?php if ($allowupdate): ?><button data-page="update"><?= $t('UPDATE') ?></button><?php endif; ?>
-</section>
+<?php require dirname(__DIR__).'/admin/catalogue-menu.php'; ?>
 </div>
 <div>
 <section>
@@ -49,24 +43,4 @@ $basicLogin = !$force_formlogin && preg_match('/Apache/i', $_SERVER['SERVER_SOFT
 </div>
 <div id="menuPage" hidden></div>
 </dialog>
-<template id="updateForm">
-<form method="post" action="catalogue-update.php" enctype="multipart/form-data" class="menuForm">
-<div class="xmlSources">
-<label><input type="radio" name="source" value="device" checked> <?= $t('fromDevice') ?></label>
-<label><input type="radio" name="source" value="server"> <?= $t('serverFile') ?></label>
-</div>
-<label class="xmlDrop"><?= $t('dropXml') ?>
-<input type="file" name="collectionXml" accept=".xml,application/xml,text/xml" required>
-<b><?= $t('browseXml') ?></b>
-<span aria-live="polite"></span>
-</label>
-<?php if (!$basicLogin): ?>
-<label><?= $t('LOGIN') ?><input required name="auth_login" autocomplete="username"></label>
-<label><?= $t('PASSWORD') ?><input required name="auth_pass" type="password" autocomplete="current-password"></label>
-<?php endif; ?>
-
-<label><input type="checkbox" name="complete"> <?= $t('COMPLETE') ?></label>
-<?php if (!$LeaveMissing): ?><label><input type="checkbox" name="remove_missing_fromui"> <?= $t('REMOVE') ?></label><?php endif; ?>
-<button class="primary"><?= $t('UPDATE') ?></button>
-</form>
-</template>
+<?php require dirname(__DIR__).'/admin/update-form.php'; ?>

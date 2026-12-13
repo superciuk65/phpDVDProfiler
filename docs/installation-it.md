@@ -4,6 +4,13 @@
 
 Usa un computer e il browser dello stesso computer. Su iPad, 127.0.0.1 indica l’iPad stesso. Evita di esporre questa anteprima su reti pubbliche e usa solo dati inventati.
 
+## Aggiornamento WAMP da test-0.5.0
+
+1. Ferma Apache e salva una copia del sito fuori da www. Confronta eventuali personalizzazioni di index.php, catalogue-update.php e cineteca/menu.php prima di sostituirli.
+2. Estrai phpDVDProfiler-admin-aggiornamento.zip nella cartella che contiene index.php. Mantieni la struttura delle cartelle admin/ e cineteca/. Nessun file da eliminare. Non servono installer, modifiche al database o reimportazione.
+3. Riavvia Apache. Se l'aggiornamento è abilitato, apri il modulo XML in Cineteca e verifica le opzioni da PC e da server. Controlla che index.php?action=update richieda l'autenticazione in una sessione privata. Per provare l'import usa solo un database di test e un XML inventato.
+4. Per tornare indietro ferma Apache, ripristina la copia del sito e riavvia Apache.
+
 ## Aggiornamento WAMP da test-0.4.0
 
 1. Ferma Apache e salva una copia della cartella del sito fuori da www. Se hai personalizzato index.php, confrontalo prima di sostituirlo.

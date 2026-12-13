@@ -2,6 +2,11 @@
 
 This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](https://github.com/superciuk65/phpDVDProfiler/blob/58e8e5c/CHANGES) for earlier releases.
 
+## 0.6.0-test — 2026-12-13
+
+- Grouped the classic and Cineteca administration menus, XML form and catalogue update handler in `admin/`. Preserved the existing update URLs and authentication flow.
+- Added HTTP checks for both menus, the classic login form and direct requests to internal modules.
+
 ## 0.5.0-test — 2026-12-13
 
 - Moved classic statistics and nine chart scripts into `statistics/`. Update direct chart URLs to use this prefix. The classic menu and `ws.php` remain unchanged.
