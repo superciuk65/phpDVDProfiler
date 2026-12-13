@@ -29,3 +29,12 @@ Screenwriter or Writer, Producer, Composer, and Cinematographer or Director of
 Photography. Executive Producer and custom roles alone do not qualify.
 Check each limit, duplicate names, hidden profiles and empty categories.
 Open each filmography and compare its distinct profile count with the ranking.
+
+## Technical details
+
+Verify that the technical request runs only on first opening the tab and follows
+the selected list. Check duplicate audio tracks, multilingual subtitles, missing
+disc entries, two recorded discs and a multi-region profile. Region codes 0 and
+@ mean all DVD and all Blu-ray regions respectively, following the importer's
+defaults for unspecified regions. Check that selecting a bar opens exactly the
+profiles counted. The technical fields are read from the database as imported.

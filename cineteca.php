@@ -118,6 +118,39 @@ if (isset($_GET['person'])) {
         WHERE a.caid=$id AND $whereVisible $role
         ORDER BY d.productionyear+0 DESC,d.sorttitle,d.id,a.lineno"));
 }
+if (isset($_GET['technical'])) {
+    $specs = [];
+    $colors = ['formatcolorcolor'=>'COLOR','formatcolorbw'=>'BLACK&WHITE',
+        'formatcolorcolorized'=>'COLORIZED','formatcolormixed'=>'MIXED'];
+    foreach (libraryRows("SELECT id,region,formatvideostandard,formataspectratio,
+        formatcolorcolor,formatcolorbw,formatcolorcolorized,formatcolormixed
+        FROM $DVD_TABLE WHERE $whereVisible") as $row) {
+        $spec = ['video'=>$row['formatvideostandard'], 'aspect'=>$row['formataspectratio']];
+        foreach ($colors as $field=>$label) {
+            if ($row[$field]) $spec['colors'][] = catalogueText($lang[$label]);
+        }
+        foreach (str_split(trim($row['region'] ?? '')) as $code) {
+            $spec['regions'][] = match ($code) {
+                '0'=>catalogueText($lang['ALLREGIONSDVD']),
+                '@'=>catalogueText($lang['ALLREGIONSBLURAY']),
+                default=>$code
+            };
+        }
+        $specs[$row['id']] = $spec;
+    }
+    foreach (libraryRows("SELECT DISTINCT a.id,a.audioformat,a.audiochannels FROM $DVD_AUDIO_TABLE a
+        JOIN $DVD_TABLE d ON d.id=a.id WHERE $whereVisible") as $row) {
+        $id = $row['id'];
+        if (!isset($specs[$id])) continue;
+        if ($row['audioformat']) $specs[$id]['codecs'][] = $row['audioformat'];
+        if ($row['audiochannels']) $specs[$id]['channels'][] = $row['audiochannels'];
+    }
+    foreach (libraryRows("SELECT a.id,COUNT(*) AS discs FROM $DVD_DISCS_TABLE a
+        JOIN $DVD_TABLE d ON d.id=a.id WHERE $whereVisible GROUP BY a.id") as $row) {
+        if (isset($specs[$row['id']])) $specs[$row['id']]['discs'] = (int)$row['discs'];
+    }
+    libraryJson((object)$specs);
+}
 if (isset($_GET['film'])) {
     $filmId = is_string($_GET['film']) ? $_GET['film'] : '';
     $quoted = "'" . $db->sql_escape($filmId) . "'";
@@ -288,7 +321,7 @@ $labels['preferences'] = catalogueText($lang['PREFS']['USERPREFS']);
 foreach (['TOTAL','UNIQUEW','TOTRUN','VIEWER'] as $key) $labels[$key] = catalogueText($lang['WS'][$key]);
 foreach (['MENU','LANGUAGES','LISTS','OWNED','ORDERED','WISHLIST','LOANED','WATCHED','FRONTGALLERY',
           'BACKGALLERY','MISCLINKS','NEWRELEASES','CHOOSERSHORT','CHOOSERPICK','LOGIN','PASSWORD','REMOVE',
-          'COMPLETE','UPDATECOMPLETE','UPDATEINCOMPLETE','IMPORTTITLE','BOXSET','ADMIN','UPDATE','UPLOADM','TITLE','TITLES','NUMBER','GENRE','FORMAT','YEAR','COVERS','ACTOR','DIRECTOR','MEDIALANGUAGES',
+          'COMPLETE','UPDATECOMPLETE','UPDATEINCOMPLETE','IMPORTTITLE','BOXSET','ADMIN','UPDATE','UPLOADM','TITLE','TITLES','NUMBER','GENRE','FORMAT','YEAR','COVERS','ACTOR','DIRECTOR','MEDIALANGUAGES','AUDIOFORMAT','REGIONSONDVD','ASPECTRATIO',
           'SUBTITLES','DVDCOVER','RUNTIME','CLOSE','ALL','LOADING','UNKNOWN','OVERVIEW','CREDITHEAD','CAST','GENRES','COUNTRYOFORIGIN','LONGEST','SHORTEST',
           'DUALLAYERED','EXTRAS','DISCS','VOICE','UNCREDITED','DIRECTION','TOTRUNTIME','FORMATS','ACTORS',
           'DIRECTORS','SCREENWRITER','WRITER','PRODUCER','COMPOSER','CINEMATOGRAPHER','DIRECTOROFPHOTOGRAPHY','FILMEDITOR'] as $key) {
@@ -297,6 +330,13 @@ foreach (['MENU','LANGUAGES','LISTS','OWNED','ORDERED','WISHLIST','LOANED','WATC
 $labels['reset'] = catalogueText($lang['WS']['CLEAR']);
 $labels['noImage'] = catalogueText($lang['WS']['NOIMAGE']);
 $labels['reviews'] = array_map('catalogueText', $lang['REVIEWNAMES']);
+// Reuse local language icons without exposing the classic HTML to the browser.
+$labels['languageFlags'] = [];
+foreach ($alang_translation as $name=>$html) {
+    if ($name === 'Georgian' || !preg_match('~src="gfx/([a-z]{2})[.]png"~', $html, $match)) continue;
+    $code = $name === 'Bulgarian' ? 'bg' : $match[1];
+    if (is_file("gfx/$code.png")) $labels['languageFlags'][$name] = $code;
+}
 $labels['languages'] = array_map('catalogueText', $alang_translation);
 $labels['genreNames'] = array_map('catalogueText', $genre_translation);
 $t = static fn($key) => catalogueHtml($labels[$key]);
@@ -305,9 +345,9 @@ $t = static fn($key) => catalogueHtml($labels[$key]);
 <html lang="<?= catalogueHtml($pageLanguage) ?>"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= $siteHeading ?> · phpDVDProfiler</title>
-<link rel="stylesheet" href="cineteca/stile.css?v=people1">
+<link rel="stylesheet" href="cineteca/stile.css?v=technical1">
 <script type="application/json" id="catalogueLabels"><?= json_encode($labels, JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE) ?></script>
-<script defer src="cineteca/app.js?v=people1"></script>
+<script defer src="cineteca/app.js?v=technical1"></script>
 <script defer src="cineteca/menu.js?v=report1"></script>
 </head><body>
 <header><div class="wrap bar">

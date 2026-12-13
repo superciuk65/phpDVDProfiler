@@ -380,9 +380,17 @@ $('stats').onclick=()=>{
  if(films.length && !rankingsLoaded)loadRankings();
 };
 const share=new Intl.NumberFormat(locale,{style:'percent',maximumFractionDigits:1});
-function statRow(panel,label,count,open,color,base=films.length){
+function statRow(panel,label,count,open,color,base=films.length,flag){
  const button=node('button',null,'statRow');
  const line=node('span',null,'line');
+ if(flag){
+  const img=node('img');
+  img.alt='';
+  img.width=img.height=14;
+  img.onerror=()=>img.remove();
+  img.src='gfx/'+flag+'.png';
+  line.append(img);
+ }
  if(color){
   const dot=node('span',null,'formatDot');
   dot.style.background=color;
@@ -484,6 +492,62 @@ async function loadRankings(){
   }
  }
 }
+function profileChart(panels,label,items,keys,order,flags){
+ const panel=node('article');
+ panel.append(node('h2',label));
+ panels.append(panel);
+ const groups=new Map();
+ for(const f of items){
+  const unique=new Set(keys(f).filter(Boolean));
+  if(!unique.size)unique.add(labels.UNKNOWN);
+  for(const key of unique){
+   if(!groups.has(key))groups.set(key,[]);
+   groups.get(key).push(f);
+  }
+ }
+ const sorted=[...groups].sort(order||((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0],locale)));
+ for(const [key,rows] of sorted){
+  statRow(panel,key,rows.length,()=>showGroup(group(label,key),rows),null,items.length,flags?.get(key));
+ }
+ if(!items.length)panel.append(node('p',labels.noTitles,'meta'));
+}
+async function technicalStats(root){
+ root.replaceChildren(node('p',labels.LOADING));
+ try{
+  const specs=new Map(Object.entries(await get('?technical')));
+  const spec=f=>specs.get(String(f.id))||{};
+  const panels=node('div',null,'panels cinemaPanels technicalPanels');
+  const flags=new Map();
+  function languages(values){
+   return values.map(value=>{
+    const name=language(value);
+    const code=labels.languageFlags[value];
+    if(/^[a-z]{2}$/.test(code))flags.set(name,code);
+    return name;
+   });
+  }
+  profileChart(panels,labels.FORMATS,films,f=>[f.format]);
+  profileChart(panels,labels.MEDIALANGUAGES,films,f=>languages(f.audio),null,flags);
+  profileChart(panels,labels.SUBTITLES,films,f=>languages(f.subtitles),null,flags);
+  profileChart(panels,labels.AUDIOFORMAT,films,f=>spec(f).codecs||[]);
+  profileChart(panels,labels.channels,films,f=>spec(f).channels||[]);
+  profileChart(panels,labels.REGIONSONDVD,films,f=>spec(f).regions||[]);
+  profileChart(panels,labels.videoStandard,films,f=>[spec(f).video]);
+  profileChart(panels,labels.ASPECTRATIO,films,f=>{
+   const ratio=spec(f).aspect?.trim();
+   if(!ratio||Number(ratio)===0)return [];
+   return [ratio.includes(':')?ratio:ratio+':1'];
+  });
+  profileChart(panels,labels.colorMode,films,f=>spec(f).colors||[]);
+  profileChart(panels,labels.DISCS,films,f=>[spec(f).discs],
+   ([a],[b])=>(+a||Infinity)-(+b||Infinity));
+  root.replaceChildren(node('p',labels.technicalNote,'meta'),panels);
+ }catch{
+  const retry=node('button',group(labels.technical,labels.retryTechnical),'statRow');
+  retry.onclick=()=>technicalStats(root);
+  root.replaceChildren(retry);
+ }
+}
 function cinemaStats(root,timed){
  const records=node('div',null,'cinemaRecords');
  const year=f=>/^\d{4}$/.test(f.productionyear)&&+f.productionyear>0?+f.productionyear:0;
@@ -508,32 +572,13 @@ function cinemaStats(root,timed){
  record(labels.SHORTEST,timed,f=>+f.runningtime,Math.min,duration);
  record(labels.LONGEST,timed,f=>+f.runningtime,Math.max,duration);
  const panels=node('div',null,'panels cinemaPanels');
- function chart(label,items,keys,order){
-  const panel=node('article');
-  panel.append(node('h2',label));
-  panels.append(panel);
-  const groups=new Map();
-  for(const f of items){
-   const unique=new Set(keys(f).filter(Boolean));
-   if(!unique.size)unique.add(labels.UNKNOWN);
-   for(const key of unique){
-    if(!groups.has(key))groups.set(key,[]);
-    groups.get(key).push(f);
-   }
-  }
-  const sorted=[...groups].sort(order||((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0],locale)));
-  for(const [key,rows] of sorted){
-   statRow(panel,key,rows.length,()=>showGroup(group(label,key),rows),null,items.length);
-  }
-  if(!items.length)panel.append(node('p',labels.noTitles,'meta'));
- }
  const ranges=[60,90,120,150,180];
  const bands=['< 60','60–89','90–119','120–149','150–179','≥ 180'].map(s=>s+' min');
- chart(labels.RUNTIME,timed,f=>[bands[ranges.filter(limit=>+f.runningtime>=limit).length]],
+ profileChart(panels,labels.RUNTIME,timed,f=>[bands[ranges.filter(limit=>+f.runningtime>=limit).length]],
   ([a],[b])=>bands.indexOf(a)-bands.indexOf(b));
- chart(labels.COUNTRYOFORIGIN,films,f=>f.countries||[]);
- chart(labels.GENRES,films,f=>f.genres);
- chart(labels.years,films,f=>[year(f)],([a],[b])=>(+b||0)-(+a||0));
+ profileChart(panels,labels.COUNTRYOFORIGIN,films,f=>f.countries||[]);
+ profileChart(panels,labels.GENRES,films,f=>f.genres);
+ profileChart(panels,labels.years,films,f=>[year(f)],([a],[b])=>(+b||0)-(+a||0));
  root.append(records,node('p',labels.cinemaNote,'meta'),panels);
 }
 function summary(){
@@ -546,15 +591,18 @@ function summary(){
   return;
  }
  const controls=node('div',null,'switch statsSwitch');
- const overview=node('div'),cinema=node('div'),rankings=node('div');
+ const overview=node('div'),cinema=node('div'),rankings=node('div'),technical=node('div');
+ technical.hidden=true;
  rankings.hidden=true;
  cinema.hidden=true;
- for(const [label,pane] of [[labels.statsOverview,overview],[labels.cinema,cinema],[labels.peopleStats,rankings]]){
+ for(const [label,pane] of [[labels.statsOverview,overview],[labels.cinema,cinema],[labels.peopleStats,rankings],[labels.technical,technical]]){
   const button=node('button',label);
   button.setAttribute('aria-pressed',String(!pane.hidden));
   button.onclick=()=>{
    if(pane===cinema&&!cinema.childElementCount)cinemaStats(cinema,timed);
    if(pane===rankings&&!rankings.childElementCount)peopleStats(rankings);
+   if(pane===technical&&!technical.childElementCount)technicalStats(technical);
+   technical.hidden=pane!==technical;
    rankings.hidden=pane!==rankings;
    overview.hidden=pane!==overview;
    cinema.hidden=pane!==cinema;
@@ -562,7 +610,7 @@ function summary(){
   };
   controls.append(button);
  }
- root.append(controls,overview,cinema,rankings);
+ root.append(controls,overview,cinema,rankings,technical);
  const metrics=node('div',null,'metrics');
  const counted=films.reduce((sum,f)=>sum+Number(f.countas??1),0);
  const sets=films.filter(f=>f.hasVisibleChildren).length;
