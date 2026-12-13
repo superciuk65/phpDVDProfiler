@@ -152,7 +152,7 @@ test "$(detail)" = 'null'
 echo 'PASS hidden catalogue and details'
 
 # Recreate legacy table settings under a separate prefix, without needing git history.
-git show HEAD:schema.sql | sed 's/DVDPROFILER_/LEGACY_/g;s/ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci/ENGINE=MyISAM DEFAULT CHARSET=latin1/g' | sql
+git show HEAD:schema.sql | sed '/^  KEY idx_boxparent /d;s/DVDPROFILER_/LEGACY_/g;s/ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci/ENGINE=MyISAM DEFAULT CHARSET=latin1/g' | sql
 sql <<< "INSERT INTO LEGACY_dvd(id,title) VALUES ('TEST00000004', _latin1 0x43616666E82080)"
 test "$(sql <<< 'SELECT HEX(title) FROM LEGACY_dvd')" = '43616666E82080'
 for migration in innodb utf8; do
@@ -161,3 +161,30 @@ done
 test "$(sql <<< "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND LEFT(table_name,7)='LEGACY_' AND engine='InnoDB' AND table_collation='utf8mb4_unicode_520_ci'")" = 20
 test "$(sql <<< 'SELECT HEX(title) FROM LEGACY_dvd')" = '43616666C3A820E282AC'
 echo 'PASS legacy migration with accented text and euro sign'
+
+# Compare fresh and migrated indexes, then reverse only the legacy migration.
+parent_index() {
+    sql <<< "SELECT column_name,non_unique,seq_in_index,IFNULL(sub_part,0)
+             FROM information_schema.statistics
+             WHERE table_schema=DATABASE() AND table_name='$1' AND index_name='idx_boxparent'"
+}
+test "$(parent_index DVDPROFILER_dvd)" = $'boxparent\t1\t1\t0'
+test -z "$(parent_index LEGACY_dvd)"
+sql <<< "INSERT INTO LEGACY_dvd(id,boxparent) VALUES
+    ('TEST00000005','TEST00000004'),('TEST00000006','TEST00000004'),('TEST00000007','')"
+links() {
+    sql <<< "SELECT id,boxparent FROM LEGACY_dvd ORDER BY id"
+}
+before=$(links)
+git show HEAD:migrations/add-boxparent-index.sql | sed 's/DVDPROFILER_/LEGACY_/g' | sql
+test "$(parent_index LEGACY_dvd)" = "$(parent_index DVDPROFILER_dvd)"
+test "$(links)" = "$before"
+test "$(sql <<< "START TRANSACTION;
+    UPDATE LEGACY_dvd SET boxparent='' WHERE boxparent='TEST00000004';
+    SELECT ROW_COUNT();
+    ROLLBACK;")" = 2
+test "$(links)" = "$before"
+git show HEAD:migrations/drop-boxparent-index.sql | sed 's/DVDPROFILER_/LEGACY_/g' | sql
+test -z "$(parent_index LEGACY_dvd)"
+test "$(links)" = "$before"
+echo 'PASS boxparent index installation, link rollback and index removal'
