@@ -4,6 +4,8 @@ This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](ht
 
 ## Unreleased
 
+- Move six shared PHP files into `includes/` and resolve their paths relative to the application files. Keep public URLs and local configuration locations unchanged. Update installer fixtures, kit checks and WAMP upgrade notes.
+
 - Move the ten bundled translations from top-level `lang_xx.php` files to `languages/xx.php`. Update catalogue and classic locale loading, the command-line skin generator and installation checks. Preserve locale codes and language overrides.
 
 - Add on-demand technical charts with local language flags, profile-based counts and clickable lists for media, video, audio, subtitles, regions and disc counts.

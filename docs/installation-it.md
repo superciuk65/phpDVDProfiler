@@ -4,6 +4,12 @@
 
 Usa un computer e il browser dello stesso computer. Su iPad, 127.0.0.1 indica l’iPad stesso. Evita di esporre questa anteprima su reti pubbliche e usa solo dati inventati.
 
+## Aggiornamento WAMP dalla versione con languages/
+
+1. Verifica che esistano già `languages/it.php` e `languages/en.php`. Conserva una copia del sito fuori da `www`. Confronta eventuali modifiche locali ai file del pacchetto prima di sostituirli.
+2. Ferma Apache durante la copia. Estrai lo ZIP incrementale nella cartella che contiene `index.php`, mantenendo la sottocartella `includes/`. Lascia invariati `siteconfig.php`, `localsiteconfig.php`, `.install.lock`, immagini e database. Riavvia Apache. Non occorre eseguire l’installer o reimportare la collezione.
+3. Controlla Cineteca, le statistiche, il cambio lingua e la pagina classica. Se hai estensioni locali, aggiorna gli eventuali riferimenti diretti ai sei file. Sposta fuori da `www` solo le vecchie copie nella cartella principale di `functions.php`, `globalinits.php`, `locale.php`, `monetary.php`, `php-8.1-strftime.php` e `version.php`. Mantieni le copie in `includes/` e ripeti i controlli. Per tornare indietro ripristina la copia del sito.
+
 ## Aggiornamento WAMP dalla versione con Caratteristiche tecniche
 
 1. Conserva una copia del sito fuori da `www`. Usa il pacchetto di aggiornamento nella cartella che contiene `locale.php`. Copia prima `languages/`, poi `locale.php` e `MakeHTMLFromSkin.php`. Non avviare l’installer. Non occorre reimportare i dati.

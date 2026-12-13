@@ -30,7 +30,7 @@ if ($allowlocale && is_string($_COOKIE['locale'] ?? null)) {
 }
 
 if (!is_string($locale) || !preg_match('/^[a-z]{2}$/D', $locale) ||
-    !is_readable(__DIR__."/languages/$locale.php")) {
+    !is_readable(dirname(__DIR__)."/languages/$locale.php")) {
     $locale = 'en';
 }
 $localeset = 'C';
@@ -125,7 +125,7 @@ case 'sv':
 // This requires that the system have the appropriate locale installed
 // PHP pre-4.3.0 will throw a warning with the muliple strings in the array, hence the @
 @setlocale(LC_ALL, $localeset);
-require_once __DIR__."/languages/$locale.php";
+require_once dirname(__DIR__)."/languages/$locale.php";
 if ($language_override != '') {
     if (($x = strrpos($language_override, '.')) !== false) {
         if (substr($language_override, $x) == '.php') {
@@ -145,4 +145,4 @@ if ($language_override != '') {
         include_once($language_override . ".php");
     }
 }
-require_once("monetary.php");
+require_once __DIR__.'/monetary.php';

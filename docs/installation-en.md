@@ -4,6 +4,12 @@
 
 Use a computer with a local browser. On an iPad, 127.0.0.1 points to the iPad itself. Keep this preview offline from public networks and use only synthetic data.
 
+## WAMP upgrade from the languages/ build
+
+1. Check that `languages/it.php` and `languages/en.php` already exist. Back up the site outside `www`. Compare local customizations before replacing any files.
+2. Stop Apache during the copy. Extract the incremental ZIP beside `index.php`, preserving `includes/`. Keep `siteconfig.php`, `localsiteconfig.php`, `.install.lock`, images and the database intact. Restart Apache. Skip installation and XML import.
+3. Check the catalogue, statistics, language switching and the classic interface. Update direct references in local extensions. Move only the old top-level copies of `functions.php`, `globalinits.php`, `locale.php`, `monetary.php`, `php-8.1-strftime.php` and `version.php` outside `www`. Keep the copies under `includes/` and repeat the checks. Restore the backup to roll back.
+
 ## WAMP upgrade from the Technical details build
 
 1. Back up the site outside `www`. Use the update kit in the directory containing `locale.php`. Copy `languages/` first, then `locale.php` and `MakeHTMLFromSkin.php`. Skip installation and XML import.

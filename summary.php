@@ -4,7 +4,7 @@ defined('IN_SCRIPT') || define('IN_SCRIPT', 1);
 // DON'T CALL THIS SCRIPT FROM INSIDE PHPDVDPROFILER. It can remove config variables
 // from the symbol table.
 //
-include_once('functions.php');
+include_once __DIR__.'/includes/functions.php';
 
 function print_it($Array, $Key, $prefix='') {
     if (!isset($Array[$Key]))
@@ -52,7 +52,7 @@ function adk() {
 }
 
 $OriginalVars = get_defined_vars();
-include_once('globalinits.php');
+include_once __DIR__.'/includes/globalinits.php';
 $GlobalInits = get_defined_vars();
 unset($GlobalInits['OriginalVars']);
 foreach ($OriginalVars as $key => $val)
@@ -94,13 +94,13 @@ unset($GlobalInits['dbpasswd']); unset($SiteConfig['dbpasswd']); unset($TheLocal
 unset($GlobalInits['update_login']); unset($SiteConfig['update_login']); unset($TheLocalSiteConfig['update_login']);
 unset($GlobalInits['update_pass']); unset($SiteConfig['update_pass']); unset($TheLocalSiteConfig['update_pass']);
 
-include_once('version.php');
+include_once __DIR__.'/includes/version.php';
 
 echo <<<EOT
 <html><head><title>Summary of Configuration Overrides v$VersionNum</title></head>
 <body>
 <table align=center border=1>
-<tr><th>Variable</th><th>globalinits.php</th><th>siteconfig.php</th><th>$localsiteconfig</th>
+<tr><th>Variable</th><th>includes/globalinits.php</th><th>siteconfig.php</th><th>$localsiteconfig</th>
 
 EOT;
 foreach ($GlobalInits as $key => $val) {

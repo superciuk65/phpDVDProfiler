@@ -7,7 +7,7 @@ header('Referrer-Policy: no-referrer');
 header("Content-Security-Policy: default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'");
 header('X-Content-Type-Options: nosniff');
 require 'installer/setup.php';
-require 'version.php';
+require __DIR__.'/includes/version.php';
 $it = ($_GET['lang'] ?? 'it') !== 'en';
 function tr($itText, $enText) {
     global $it;

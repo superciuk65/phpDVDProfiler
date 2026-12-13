@@ -1,6 +1,6 @@
 <?php
 defined('IN_SCRIPT') || define('IN_SCRIPT', 1);
-include_once('version.php');
+include_once __DIR__.'/includes/version.php';
 include_once('global.php');
 
 function UpdateDataRow(&$dvd) {
