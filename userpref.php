@@ -340,7 +340,7 @@ EOT;
     }
 
     if ($allowlocale) {
-        $n1 = $n2 = $n3 = $n4 = $n5 = $n6 = $n7 = $n8 = $n9 = $n10 = '';
+        $n1 = $n2 = $n3 = $n4 = $n5 = $n6 = $n7 = $n8 = $n9 = $n10 = $n11 = '';
         if (isset($_COOKIE['locale'])) {
             $a = $lang['PREFS']['LOCALE'][$locale];
             if ($_COOKIE['locale'] == 'en')
@@ -361,6 +361,8 @@ EOT;
                 $n8 = 'selected';
             else if ($_COOKIE['locale'] == 'ru')
                 $n9 = 'selected';
+            else if ($_COOKIE['locale'] == 'it')
+                $n11 = 'selected';
         }
         else {
             $a = $lang['PREFS']['SITEDEFAULT']."<br>[".$lang['PREFS']['LOCALE'][$sitelocale]."]";
@@ -372,6 +374,7 @@ EOT;
 <option value="en" $n1>{$lang['PREFS']['LOCALE']['en']}</option>
 <option value="de" $n2>{$lang['PREFS']['LOCALE']['de']}</option>
 <option value="no" $n3>{$lang['PREFS']['LOCALE']['no']}</option>
+<option value="it" $n11>{$lang['PREFS']['LOCALE']['it']}</option>
 <option value="fr" $n4>{$lang['PREFS']['LOCALE']['fr']}</option>
 <option value="nl" $n5>{$lang['PREFS']['LOCALE']['nl']}</option>
 <option value="sv" $n6>{$lang['PREFS']['LOCALE']['sv']}</option>

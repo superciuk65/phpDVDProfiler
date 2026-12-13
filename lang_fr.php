@@ -496,6 +496,7 @@ $lang['PREFS']['LOCALE']['fr'] = "Fran&ccedil;ais";
 $lang['PREFS']['LOCALE']['nl'] = "Hollandais";
 $lang['PREFS']['LOCALE']['sv'] = "Su&eacute;dois";
 $lang['PREFS']['LOCALE']['fi'] = "Finnish";
+$lang['PREFS']['LOCALE']['it'] = "Italien";
 $lang['PREFS']['LOCALE']['ru'] = "Russian";
 $lang['PREFS']['STICKYBOXSETS']['NAME'] = "Segmentation des coffrets";
 $lang['PREFS']['STICKYBOXSETS'][0] = "El&eacute;ments des coffrets affich&eacute;s s&eacute;par&eacute;ment";
