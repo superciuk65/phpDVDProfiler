@@ -4,6 +4,14 @@
 
 Use a computer with a local browser. On an iPad, 127.0.0.1 points to the iPad itself. Keep this preview offline from public networks and use only synthetic data.
 
+## WAMP upgrade from test-0.7.0
+
+Stop Apache and back up the site outside www. Review any local edits to cineteca.php and includes/functions.php. Extract phpDVDProfiler-covers-aggiornamento.zip beside index.php, preserving folders. Check that includes/covers.php is present. Restart Apache. To revert, restore your backup with Apache stopped.
+
+No reimport or imagecache/ cleanup is needed. The filename index lasts for one request. The classic resized image cache is unchanged.
+
+Test a title with both front images. Lists prefer thumbnails. Cards and galleries prefer full covers. Try a .JPG extension and a missing image. When enabled, the rear gallery should match the detail view even if $img_webpathb differs from $img_webpathf.
+
 ## WAMP upgrade from test-0.6.0
 
 Stop Apache and back up the site outside www. Review any local changes to the seven scripts listed below. Extract phpDVDProfiler-maintenance-aggiornamento.zip beside index.php and replace all seven root files. Copying maintenance/ alone leaves the old web scripts active. Restart Apache. No database changes or reimport required. To revert, restore the backup with Apache stopped. This restores previous web access too.

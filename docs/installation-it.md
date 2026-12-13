@@ -4,6 +4,14 @@
 
 Usa un computer e il browser dello stesso computer. Su iPad, 127.0.0.1 indica l’iPad stesso. Evita di esporre questa anteprima su reti pubbliche e usa solo dati inventati.
 
+## Aggiornamento WAMP da test-0.7.0
+
+Ferma Apache e salva una copia del sito fuori da www. Confronta eventuali modifiche locali a cineteca.php e includes/functions.php. Estrai phpDVDProfiler-covers-aggiornamento.zip accanto a index.php, mantenendo la struttura delle cartelle. Verifica che ci sia anche includes/covers.php. Riavvia Apache. Per annullare, ripristina la copia a server fermo.
+
+Non occorre reimportare il catalogo o svuotare imagecache/. La ricerca dei nomi conserva un indice in memoria solo durante la richiesta corrente. La cache delle immagini ridimensionate dell'interfaccia classica resta invariata.
+
+In TEST controlla un titolo con entrambe le immagini frontali. La lista preferisce la miniatura, le schede e la galleria preferiscono la copertina grande. Prova anche un nome con estensione .JPG e un titolo senza immagine. Se la galleria posteriore è attiva, verifica che il retro coincida con quello della scheda anche quando $img_webpathb è diverso da $img_webpathf.
+
 ## Aggiornamento WAMP da test-0.6.0
 
 Ferma Apache e salva una copia del sito fuori da www. Confronta eventuali personalizzazioni dei sette script elencati sotto. Estrai phpDVDProfiler-maintenance-aggiornamento.zip accanto a index.php e accetta la sostituzione di tutti e sette i file nella radice. Copiare solo maintenance/ lascerebbe attivi i vecchi script. Riavvia Apache. Nessuna modifica al database o reimportazione richiesta. Per annullare, ripristina la copia a server fermo. La versione precedente ripristina anche il vecchio accesso web.
