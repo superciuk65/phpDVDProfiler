@@ -229,3 +229,21 @@ h1{font-size:clamp(27px,8.4vw,36px)}.heading{gap:10px;justify-content:space-betw
 .xmlDrop b{display:block;width:fit-content;margin:10px auto 0;background:var(--paper);color:var(--ink);padding:10px 18px;border:1px solid var(--border);border-radius:8px}
 .xmlDrop span:not(:empty){display:block;margin-top:8px;overflow-wrap:anywhere;color:var(--accent)}
 #menuPage progress{width:100%;margin-top:14px;accent-color:var(--accent)}
+
+/* Keep the import log inside the report, including on narrow screens. */
+#menuPage pre{max-height:min(28dvh,230px);overflow:auto;overscroll-behavior:contain}
+#menuPage pre:empty{display:none}
+.importReport h3{margin:0 0 16px;font-size:18px;letter-spacing:normal;text-transform:none}
+.importReport .done{color:#19704c}
+.dark .importReport .done{color:#8edfb9}
+.importReport .problem{color:var(--accent)}
+.importReport dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.importReport dl div{background:var(--bg);border-radius:10px;padding:12px 8px;text-align:center;overflow-wrap:anywhere}
+.importReport dt{color:var(--secondary);font-size:13px}
+.importReport dd{margin:4px 0 0;font-size:21px;font-weight:650;font-variant-numeric:tabular-nums}
+.importReport .notice{background:#fff3d4;color:#754605;border-radius:8px;padding:9px 12px;font-size:14px;margin-bottom:6px}
+.dark .importReport .notice{background:#423218;color:#ffdd92}
+.importReport details{margin:12px 0}
+.importReport summary{padding:12px 0;cursor:pointer;font-weight:600}
+.importReport pre{background:var(--bg);border-radius:9px;padding:12px;margin:0}
+@media(max-width:570px){.importReport dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
