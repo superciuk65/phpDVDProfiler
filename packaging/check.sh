@@ -29,6 +29,11 @@ for kit in Docker Manuale; do
         test ! -e "$tmp/$kit/app/$file.php"
     done
     test -s "$tmp/$kit/app/catalogue-update.php"
+    test -s "$tmp/$kit/app/maintenance/bootstrap.php"
+    for file in check_credits checkruntimes checktables no_coo wrong_srp CleanCommon ForceDatabaseUpgrade; do
+        test -s "$tmp/$kit/app/$file.php"
+        test -s "$tmp/$kit/app/maintenance/$file.php"
+    done
     for file in catalogue-menu catalogue-update classic-menu update-form; do
         test -s "$tmp/$kit/app/admin/$file.php"
     done
