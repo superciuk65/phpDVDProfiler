@@ -1,6 +1,6 @@
 <?php
 
-#define('IN_SCRIPT', 1);
+if (!defined('IN_SCRIPT')) exit;
 
 # History
 # 0.1,  1st line had user/url/lastupdate/version
@@ -33,7 +33,6 @@
 #   Added back the check for a changed profile $IDsChanged so that when dvd's are moved from
 #   ordered to owned that the stats get changed as well as that's in the image table.
 
-#include_once('global.php');
 
 $version = '1.6';
 
