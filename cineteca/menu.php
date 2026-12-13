@@ -1,9 +1,10 @@
 <?php
 if (!defined('IN_SCRIPT')) exit;
-$counts = [];
+$countFields = [];
 foreach ($lists as $key=>$condition) {
-    $counts[$key] = libraryRows("SELECT COUNT(*) AS n FROM $DVD_TABLE WHERE $condition AND $commonScope")[0]['n'];
+    $countFields[] = "COUNT(CASE WHEN $condition THEN 1 END) AS `$key`";
 }
+$counts = libraryRows("SELECT ".implode(', ', $countFields)." FROM $DVD_TABLE WHERE $commonScope")[0];
 $basicLogin = !$force_formlogin && preg_match('/Apache/i', $_SERVER['SERVER_SOFTWARE'] ?? '');
 ?>
 <dialog id="menu" aria-labelledby="menuTitle" data-shelf="<?= catalogueHtml(isset($lists[$shelf]) ? $shelf : 'owned') ?>">

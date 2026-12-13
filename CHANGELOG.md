@@ -2,6 +2,11 @@
 
 This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](https://github.com/superciuk65/phpDVDProfiler/blob/58e8e5c/CHANGES) for earlier releases.
 
+## 0.9.0-test — 2026-12-13
+
+- Optimized actor searches in owned and all shelves. Retained correlated searches for ordered, wishlist and loaned profiles. Count distinct profiles before joining ranking names and fetch shelf counts in one query.
+- Added a reverse box-set index on (child,id) for new installations and optional add/drop scripts for existing databases. No reimport required.
+
 ## 0.8.0-test — 2026-12-13
 
 - Shared cover lookup in `includes/covers.php`. Cache case-insensitive directory lookups in memory for one request to avoid repeated scans when covers are missing.
