@@ -107,7 +107,7 @@ Puoi usare SVG, PNG, JPEG o WebP. Usa un percorso relativo con lettere, numeri, 
 
 ## Importazione dal dispositivo in Cineteca
 
-Apri **Menu → Amministrazione → Aggiorna** con `$allowupdate` attivo. Seleziona **Dal dispositivo → Sfoglia…** oppure trascina un singolo file XML esportato da DVD Profiler. Controlla nome e dimensioni, autenticati e conferma. Per una prova usa un database isolato e lascia disattivati aggiornamento completo e rimozione dei profili assenti. La barra misura il trasferimento. Attendi il resoconto prima di chiudere e ricarica il catalogo.
+Apri **Menu → Amministrazione → Aggiorna** con `$allowupdate` attivo. Seleziona **Dal dispositivo → Sfoglia…** oppure trascina un singolo file XML esportato da DVD Profiler. Controlla nome e dimensioni, autenticati e conferma. Per una prova usa un database isolato e lascia disattivati aggiornamento completo e rimozione dei profili assenti. La barra misura il trasferimento. Attendi il riepilogo dei profili elaborati, aggiunti, modificati e rimossi. Apri **Dettagli importazione** per leggere il registro completo, poi seleziona **Ricarica il catalogo**. Se i dati risultano già salvati e le operazioni finali sono incomplete, controlla il registro prima di riprovare.
 
 Il file deve contenere una raccolta non vuota con radice `Collection` e profili `DVD`. Non sono accettati ZIP o DTD. PHP elimina il file temporaneo alla fine della richiesta. **File sul server** usa la configurazione esistente, inclusa l'eventuale precedenza di `$xmldir`. Il caricamento dal dispositivo non sostituisce il vecchio `collection.xml` e non lo protegge da accessi via web.
 

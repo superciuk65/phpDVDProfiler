@@ -107,7 +107,7 @@ Supported formats include SVG, PNG, JPEG and WebP. Use a relative path with lett
 
 ## Import from a device in the modern catalogue
 
-With `$allowupdate` enabled, open **Menu → Administration → Update**. Choose **From this device → Browse…** or drop a single DVD Profiler XML export. Check the name and size, authenticate and confirm. Use an isolated test database and leave complete import and missing profile removal unchecked for testing. The progress bar measures transfer. Wait for the import report, then reload the catalogue.
+With `$allowupdate` enabled, open **Menu → Administration → Update**. Choose **From this device → Browse…** or drop a single DVD Profiler XML export. Check the name and size, authenticate and confirm. Use an isolated test database and leave complete import and missing profile removal unchecked for testing. The progress bar measures transfer. Wait for the summary of processed, added, changed and removed profiles. Open **Import details** for the full log and select **Reload catalogue**. If the data was saved but final processing is incomplete, check the log before retrying.
 
 Provide an uncompressed XML file with a nonempty `Collection` root and `DVD` children. DTDs are rejected. PHP removes the temporary upload at request end. **Server file** uses existing settings including directory precedence. Device imports neither replace an existing collection.xml nor protect it from web access.
 
