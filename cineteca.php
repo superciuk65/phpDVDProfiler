@@ -73,22 +73,35 @@ if (isset($_GET['backs'])) {
     libraryJson($backs);
 }
 // Cast and crew have independent ID sequences, even for identical names.
+// Keep role filters identical in rankings and their filmographies.
+$rankingRoles = [
+    'cast'=>'',
+    'director'=>"AND a.creditsubtype='Director'",
+    'writer'=>"AND a.creditsubtype IN ('Screenwriter','Writer')",
+    'producer'=>"AND a.creditsubtype='Producer'",
+    'composer'=>"AND a.creditsubtype='Composer'",
+    'camera'=>"AND a.creditsubtype IN ('Cinematographer','Director of Photography')"
+];
 if (isset($_GET['rankings'])) {
     $rankings = [];
-    foreach (['cast'=>[$DVD_ACTOR_TABLE,$DVD_COMMON_ACTOR_TABLE],
-              'director'=>[$DVD_CREDITS_TABLE,$DVD_COMMON_CREDITS_TABLE]] as $kind=>[$table,$names]) {
-        $role = $kind === 'director' ? "AND a.creditsubtype='Director'" : '';
+    $extended = $_GET['rankings'] === 'people';
+    $limit = $extended ? 100 : 10;
+    foreach ($rankingRoles as $kind=>$role) {
+        if (!$extended && !in_array($kind, ['cast','director'], true)) continue;
+        [$table,$names] = $kind === 'cast'
+            ? [$DVD_ACTOR_TABLE,$DVD_COMMON_ACTOR_TABLE]
+            : [$DVD_CREDITS_TABLE,$DVD_COMMON_CREDITS_TABLE];
         $rankings[$kind] = libraryRows("SELECT a.caid,c.fullname AS actorname,COUNT(DISTINCT a.id) AS titles
             FROM $table a JOIN $names c ON c.caid=a.caid JOIN $DVD_TABLE d ON d.id=a.id
             WHERE $whereVisible AND a.caid>0 $role
-            GROUP BY a.caid,c.fullname ORDER BY titles DESC,c.fullname,a.caid LIMIT 10");
+            GROUP BY a.caid,c.fullname ORDER BY titles DESC,c.fullname,a.caid LIMIT $limit");
     }
     libraryJson($rankings);
 }
 if (isset($_GET['person'])) {
     $id = filter_var($_GET['person'], FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
     $kind = $_GET['kind'] ?? '';
-    if (!$id || !in_array($kind, ['cast','crew','director'], true)) {
+    if (!$id || !is_string($kind) || ($kind !== 'crew' && !isset($rankingRoles[$kind]))) {
         http_response_code(400);
         libraryJson(null);
     }
@@ -99,7 +112,7 @@ if (isset($_GET['person'])) {
         $table = $DVD_CREDITS_TABLE;
         $fields = 'a.credittype,a.creditsubtype,a.customrole';
     }
-    $role = $kind === 'director' ? "AND a.creditsubtype='Director'" : '';
+    $role = $rankingRoles[$kind] ?? '';
     libraryJson(libraryRows("SELECT a.id,$fields FROM $table a
         JOIN $DVD_TABLE d ON d.id=a.id
         WHERE a.caid=$id AND $whereVisible $role
@@ -278,7 +291,7 @@ foreach (['MENU','LANGUAGES','LISTS','OWNED','ORDERED','WISHLIST','LOANED','WATC
           'COMPLETE','UPDATECOMPLETE','UPDATEINCOMPLETE','IMPORTTITLE','BOXSET','ADMIN','UPDATE','UPLOADM','TITLE','TITLES','NUMBER','GENRE','FORMAT','YEAR','COVERS','ACTOR','DIRECTOR','MEDIALANGUAGES',
           'SUBTITLES','DVDCOVER','RUNTIME','CLOSE','ALL','LOADING','UNKNOWN','OVERVIEW','CREDITHEAD','CAST','GENRES','COUNTRYOFORIGIN','LONGEST','SHORTEST',
           'DUALLAYERED','EXTRAS','DISCS','VOICE','UNCREDITED','DIRECTION','TOTRUNTIME','FORMATS','ACTORS',
-          'DIRECTORS','SCREENWRITER','WRITER','PRODUCER','COMPOSER','CINEMATOGRAPHER','FILMEDITOR'] as $key) {
+          'DIRECTORS','SCREENWRITER','WRITER','PRODUCER','COMPOSER','CINEMATOGRAPHER','DIRECTOROFPHOTOGRAPHY','FILMEDITOR'] as $key) {
     $labels[$key] = catalogueText($lang[$key]);
 }
 $labels['reset'] = catalogueText($lang['WS']['CLEAR']);
@@ -292,9 +305,9 @@ $t = static fn($key) => catalogueHtml($labels[$key]);
 <html lang="<?= catalogueHtml($pageLanguage) ?>"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= $siteHeading ?> · phpDVDProfiler</title>
-<link rel="stylesheet" href="cineteca/stile.css?v=cinema1">
+<link rel="stylesheet" href="cineteca/stile.css?v=people1">
 <script type="application/json" id="catalogueLabels"><?= json_encode($labels, JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE) ?></script>
-<script defer src="cineteca/app.js?v=cinema1"></script>
+<script defer src="cineteca/app.js?v=people1"></script>
 <script defer src="cineteca/menu.js?v=report1"></script>
 </head><body>
 <header><div class="wrap bar">
