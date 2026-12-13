@@ -247,3 +247,10 @@ h1{font-size:clamp(27px,8.4vw,36px)}.heading{gap:10px;justify-content:space-betw
 .importReport summary{padding:12px 0;cursor:pointer;font-weight:600}
 .importReport pre{background:var(--bg);border-radius:9px;padding:12px;margin:0}
 @media(max-width:570px){.importReport dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.metrics>div:first-child{background:var(--ink);color:var(--paper)}
+.statRow strong{white-space:nowrap;margin-left:auto;font-variant-numeric:tabular-nums}
+.formatDot{flex:none;width:11px;height:11px;border-radius:50%}
+.formatRing,.formatRing span{display:grid;place-items:center;border-radius:50%}
+.formatRing{width:148px;height:148px;margin:18px auto}
+.formatRing span{background:var(--paper);width:108px;height:108px;font:28px Georgia,serif}
+@media(min-width:950px){.panels{grid-template-columns:repeat(3,minmax(0,1fr))}}
