@@ -4,6 +4,22 @@
 
 Use a computer with a local browser. On an iPad, 127.0.0.1 points to the iPad itself. Keep this preview offline from public networks and use only synthetic data.
 
+## WAMP upgrade from test-0.6.0
+
+Stop Apache and back up the site outside www. Review any local changes to the seven scripts listed below. Extract phpDVDProfiler-maintenance-aggiornamento.zip beside index.php and replace all seven root files. Copying maintenance/ alone leaves the old web scripts active. Restart Apache. No database changes or reimport required. To revert, restore the backup with Apache stopped. This restores previous web access too.
+
+### CLI-only tools
+
+Both checktables.php and maintenance/checktables.php should return HTTP 403 in a browser. Cineteca and XML import remain available. From the site directory, use WAMP's PHP CLI with the test database configuration. Use the full path to php.exe if needed.
+
+- `php maintenance/check_credits.php` checks truncated roles.
+- `php maintenance/checkruntimes.php runtimeslack=2` checks box set runtimes with a tolerance in minutes.
+- `php maintenance/no_coo.php collection=owned` lists missing countries of origin. Omit the filter for all collections.
+- `php maintenance/wrong_srp.php` checks retail price currencies.
+- `php maintenance/checktables.php` generates an HTML statistics report. Optional table=NAME selects a configured catalogue table. Store reports outside www.
+
+Root CLI paths still work. Review scheduled writes. CleanCommon.php removes unused cast and crew records. ForceDatabaseUpgrade.php sets the schema version to 0.0 and requires a subsequent update. Both require explicit `--apply`. Skip these commands during installation. Back up the database and stop imports before using either tool.
+
 ## WAMP upgrade from test-0.5.0
 
 1. Stop Apache and back up the site outside www. Compare any custom edits to index.php, catalogue-update.php and cineteca/menu.php before replacing them.
