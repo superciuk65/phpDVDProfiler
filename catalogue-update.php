@@ -94,4 +94,5 @@ if ($catalogueSource === 'device') {
 } elseif ($_FILES) {
     catalogueReject(400);
 }
+define('DVD_CATALOGUE_REPORT', true);
 require 'index.php';

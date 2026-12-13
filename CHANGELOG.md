@@ -4,6 +4,8 @@ This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](ht
 
 ## Unreleased
 
+- Replace the long catalogue XML import output with confirmed profile counts, visible warnings and an expandable log. Distinguish failures before saving from incomplete post-processing.
+
 ## 0.3.0-test — 2026-12-13
 
 - Add a local Italian and English web installer for empty databases, including requirement checks, non-destructive schema creation, hashed update passwords and an optional first XML import.
