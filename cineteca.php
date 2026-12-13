@@ -211,7 +211,7 @@ if (isset($_GET['credits'])) {
 if (isset($_GET['catalogo'])) {
     $formats = ['','DVD','HD DVD','HD DVD + DVD','Blu-ray','Blu-ray + DVD','4K UHD','4K UHD + Blu-ray','4K UHD + Blu-ray + DVD'];
     $films = libraryRows("SELECT id,title,originaltitle,productionyear,primegenre,primedirector,
-        builtinmediatype,custommediatype,runningtime,collectionnumber FROM $DVD_TABLE
+        builtinmediatype,custommediatype,runningtime,collectionnumber,COALESCE(countas,1) AS countas FROM $DVD_TABLE
         WHERE $whereVisible ORDER BY sorttitle,title,id");
     foreach ($films as &$film) {
         $film['format'] = $film['custommediatype'] ?: ($formats[$film['builtinmediatype']] ?? '');
@@ -283,9 +283,9 @@ $t = static fn($key) => catalogueHtml($labels[$key]);
 <html lang="<?= catalogueHtml($pageLanguage) ?>"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= $siteHeading ?> · phpDVDProfiler</title>
-<link rel="stylesheet" href="cineteca/stile.css?v=report1">
+<link rel="stylesheet" href="cineteca/stile.css?v=stats1">
 <script type="application/json" id="catalogueLabels"><?= json_encode($labels, JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE) ?></script>
-<script defer src="cineteca/app.js"></script>
+<script defer src="cineteca/app.js?v=stats1"></script>
 <script defer src="cineteca/menu.js?v=report1"></script>
 </head><body>
 <header><div class="wrap bar">
