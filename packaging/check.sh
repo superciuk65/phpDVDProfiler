@@ -20,7 +20,7 @@ for kit in Docker Manuale; do
         test -s "$tmp/$kit/app/languages/$code.php"
         test ! -e "$tmp/$kit/app/lang_$code.php"
     done
-    for file in functions globalinits locale monetary php-8.1-strftime version; do
+    for file in covers functions globalinits locale monetary php-8.1-strftime version; do
         test -s "$tmp/$kit/app/includes/$file.php"
         test ! -e "$tmp/$kit/app/$file.php"
     done
