@@ -29,3 +29,5 @@ Regression cases include duplicate IDs, an unexpected collection child, rollback
 Start feature/* and fix/* branches from the current test branch. Open pull requests against test. Check PHP syntax and the isolated XML regression suite before integration and verify the resulting test commit. Validate larger synthetic collections on test before proposing a release.
 
 Promote a validated test revision through a separate pull request to main only after explicit approval. Merging code does not authorize deployment or database migration.
+
+For a new profile, the incremental importer checks all cleanup tables and incoming box-parent references in one query. A match triggers normal cleanup. Existing profile updates and complete rebuilds keep their original paths. The test removes two synthetic profiles, adds orphan credits and a tag for one ID, and leaves a child pointing to the other. It verifies rollback on a truncated file and cleanup on retry.
