@@ -1,0 +1,49 @@
+<?php
+if (PHP_SAPI !== 'cli') {
+    exit;
+}
+
+// Each locale runs in its own PHP process, as in separate page requests.
+$_COOKIE['locale'] = $argv[1];
+ob_start();
+require 'cineteca.php';
+$html = ob_get_clean();
+$expectedLanguage = $argv[1] === 'dk' ? 'da' : $argv[1];
+$expectedTitle = $argv[1] === 'it' ? 'Film &amp; DVD' : 'Test &lt;DVD&gt;';
+if (!str_contains($html, '<html lang="'.$expectedLanguage.'">') ||
+    !str_contains($html, '<h1>'.$expectedTitle.'</h1>') ||
+    !str_contains($html, '<title>'.$expectedTitle.' · phpDVDProfiler</title>') ||
+    !preg_match('~id="catalogueLabels">(.*?)</script>~s', $html, $matches)) {
+    throw new RuntimeException('Unexpected catalogue header for '.$argv[1]);
+}
+$messages = json_decode($matches[1], true, 512, JSON_THROW_ON_ERROR);
+$reference = (static function () {
+    $TopX = 10;
+    $xmlfile = $xmldir = $dbname = 'test';
+    require 'lang_en.php';
+    return $lang['CATALOGUE'];
+})();
+foreach ($reference as $key => $unused) {
+    if (empty($messages[$key])) {
+        throw new RuntimeException('Missing catalogue label '.$key.' for '.$argv[1]);
+    }
+}
+if ($argv[1] === 'it' && ($messages['library'] !== 'Collezione' || $messages['languages']['Italian'] !== 'Italiano')) {
+    throw new RuntimeException('Unexpected Italian catalogue labels');
+}
+
+if ($argv[1] === 'en') {
+    $prefix = 'test logo-' . bin2hex(random_bytes(8));
+    foreach (['svg', 'png', 'jpg', 'jpeg', 'webp'] as $extension) {
+        $path = "$prefix.$extension";
+        if (!touch($path) || catalogueLogoUrl($path) !== str_replace(' ', '%20', $path)) {
+            throw new RuntimeException("Unexpected logo path for $extension");
+        }
+        unlink($path);
+    }
+    foreach (['', '../image.svg', 'https://example.invalid/icon.png', 'gfx/00.gif', 'missing.svg'] as $path) {
+        if (catalogueLogoUrl($path) !== '') {
+            throw new RuntimeException("Unexpected logo accepted for $path");
+        }
+    }
+}

@@ -219,6 +219,8 @@ $thumbqual      = 80;
 // Title for webpages
 //$sitetitle        = "Fred's DVD Collection";
 $sitetitle      = "My DVD Collection";
+// Optional modern catalogue icon, relative to cineteca.php. Use trusted local files only.
+$sitelogo       = '';
 // If you want different text for your site's title depending on the translation you are using, you
 // can create additional variables, eg.
 // $sitetitle_translation['ru'] = "My Russian title string";
