@@ -20,6 +20,7 @@ if ($allowlocale && isset($_COOKIE['locale'])) {
         ($tmp == 'de') ||
         ($tmp == 'no') ||
         ($tmp == 'fr') ||
+        ($tmp == 'it') ||
         ($tmp == 'nl') ||
         ($tmp == 'sv') ||
         ($tmp == 'fi') ||
@@ -57,6 +58,15 @@ case 'fi':
         'fi_FI',
         'finnish',
         'fin_FI',
+        );
+    break;
+case 'it':
+    $localeset = array(
+        'it_IT.UTF-8',
+        'it_IT.utf8',
+        'it_IT',
+        'italian',
+        'ita_IT',
         );
     break;
 case 'fr':
