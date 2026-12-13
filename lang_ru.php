@@ -1006,4 +1006,7 @@ $lang['CATALOGUE']['catalogueCards'] = "Карточки каталога";
 $lang['CATALOGUE']['setsTotal'] = "Бокс-сеты";
 $lang['CATALOGUE']['profilesTotal'] = "Профили";
 $lang['CATALOGUE']['chartsNote'] = "Графики и рейтинги учитывают все профили списка, включая профили с нулевым CountAs.";
+$lang['CATALOGUE']['statsOverview'] = "Обзор";
+$lang['CATALOGUE']['cinema'] = "Кино";
+$lang['CATALOGUE']['cinemaNote'] = "Доли рассчитаны по профилям списка. У профиля может быть несколько стран и жанров. Учитывается только положительная длительность без боксов с видимым содержимым.";
 $lang['CATALOGUE']['loadError'] = "Не удалось загрузить коллекцию. Повторите попытку или откройте классическую версию.";
