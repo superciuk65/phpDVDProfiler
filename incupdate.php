@@ -1104,8 +1104,9 @@ global $common_actor, $common_actor_stats, $common_credit, $common_credit_stats,
                 $seenProfiles[$profileKey] = true;
                 $hashs = HashData($data);
 
-                if (!isset($oldhashs[$id]) || $hashs['hashprofile'] != $oldhashs[$id]['hashprofile']) {
-                    if (!isset($oldhashs[$id])) {
+                $isNew = !isset($oldhashs[$id]);
+                if ($isNew || $hashs['hashprofile'] != $oldhashs[$id]['hashprofile']) {
+                    if ($isNew) {
                         $added++;
                         $oldhashs[$id] = array('hashprofile' => '', 'hashnocolid' => '', 'hashcast' => '', 'hashcrew' => '');
                     }
@@ -1140,7 +1141,7 @@ global $common_actor, $common_actor_stats, $common_credit, $common_credit_stats,
                         }
                         $IDsChanged[$tree['DVD'][0]['ID'][0]['VALUE']] = 1;
 
-                        $retval = AddADVD($tree['DVD'][0], $hashs, $oldhashs[$id]);
+                        $retval = AddADVD($tree['DVD'][0], $hashs, $oldhashs[$id], $isNew);
                         unset($tree);
                         if ($retval != 0) {
                             echo "$currentxmlfile: " . $lang['ADDERRORS'][$retval] . $total . $eoln;
@@ -1299,31 +1300,41 @@ global $db, $DVD_TABLE, $DVD_SUPPLIER_TABLE;
     return($ppdelete);
 }
 
-function DeleteFromTables($id, $castisbad = true, $crewisbad = true) {
+function DeleteFromTables($id, $castisbad = true, $crewisbad = true, $isNew = false) {
 global $db, $DVD_TABLE, $DVD_ACTOR_TABLE, $DVD_EVENTS_TABLE, $DVD_DISCS_TABLE, $DVD_AUDIO_TABLE, $DVD_CREDITS_TABLE, $DVD_LOCKS_TABLE;
 global $DVD_BOXSET_TABLE, $DVD_STUDIO_TABLE, $DVD_SUBTITLE_TABLE, $DVD_TAGS_TABLE, $DVD_SUPPLIER_TABLE, $DVD_USERS_TABLE, $MadeAChange;
 global $DVD_GENRES_TABLE, $DVD_COMMON_ACTOR_TABLE, $DVD_COMMON_CREDITS_TABLE, $DVD_PROPERTIES_TABLE, $DVD_EXCLUSIONS_TABLE, $DVD_LINKS_TABLE;
 
     $MadeAChange = true;
+    $tables = array($DVD_TABLE, $DVD_ACTOR_TABLE, $DVD_EVENTS_TABLE, $DVD_LOCKS_TABLE,
+        $DVD_DISCS_TABLE, $DVD_AUDIO_TABLE, $DVD_GENRES_TABLE, $DVD_EXCLUSIONS_TABLE,
+        $DVD_CREDITS_TABLE, $DVD_BOXSET_TABLE, $DVD_STUDIO_TABLE, $DVD_LINKS_TABLE,
+        $DVD_SUBTITLE_TABLE, $DVD_TAGS_TABLE);
     $where = '';
-    if ($id != 'clean out all of the tables')
-        $where = "WHERE id='$id'";
-    $db->sql_query("DELETE FROM $DVD_TABLE $where") or die($db->sql_error());
-    if ($castisbad) $db->sql_query("DELETE FROM $DVD_ACTOR_TABLE $where") or die($db->sql_error());
-    $db->sql_query("DELETE FROM $DVD_EVENTS_TABLE $where") or die($db->sql_error());
-    $db->sql_query("DELETE FROM $DVD_LOCKS_TABLE $where") or die($db->sql_error());
-    $db->sql_query("DELETE FROM $DVD_DISCS_TABLE $where") or die($db->sql_error());
-    $db->sql_query("DELETE FROM $DVD_AUDIO_TABLE $where") or die($db->sql_error());
-    $db->sql_query("DELETE FROM $DVD_GENRES_TABLE $where") or die($db->sql_error());
-    $db->sql_query("DELETE FROM $DVD_EXCLUSIONS_TABLE $where") or die($db->sql_error());
-    if ($crewisbad) $db->sql_query("DELETE FROM $DVD_CREDITS_TABLE $where") or die($db->sql_error());
-    $db->sql_query("DELETE FROM $DVD_BOXSET_TABLE $where") or die($db->sql_error());
-    $db->sql_query("DELETE FROM $DVD_STUDIO_TABLE $where") or die($db->sql_error());
-    $db->sql_query("DELETE FROM $DVD_LINKS_TABLE $where") or die($db->sql_error());
-    $db->sql_query("DELETE FROM $DVD_SUBTITLE_TABLE $where") or die($db->sql_error());
-    $db->sql_query("DELETE FROM $DVD_TAGS_TABLE $where") or die($db->sql_error());
+    if ($id != 'clean out all of the tables') {
+        $quoted = "'" . $db->sql_escape($id) . "'";
+        $where = "WHERE id=$quoted";
+        if ($isNew) {
+            // A missing profile can still have orphan rows or children pointing to it.
+            // Reuse the cleanup list so new tables cannot silently bypass this check.
+            $checks = array("EXISTS (SELECT 1 FROM $DVD_TABLE WHERE boxparent=$quoted)");
+            foreach ($tables as $table)
+                $checks[] = "EXISTS (SELECT 1 FROM $table $where)";
+            $result = $db->sql_query("SELECT (" . implode(' OR ', $checks) . ") AS needs_cleanup");
+            $row = $db->sql_fetchrow($result);
+            $db->sql_freeresult($result);
+            if (isset($row['needs_cleanup']) && (int)$row['needs_cleanup'] === 0)
+                return;
+        }
+    }
+    foreach ($tables as $table) {
+        if (!$isNew && (($table === $DVD_ACTOR_TABLE && !$castisbad) ||
+                        ($table === $DVD_CREDITS_TABLE && !$crewisbad)))
+            continue;
+        $db->sql_query("DELETE FROM $table $where") or die($db->sql_error());
+    }
     if ($where != '') {
-        $db->sql_query("UPDATE $DVD_TABLE SET boxparent='' WHERE boxparent='$id'") or die($db->sql_error());
+        $db->sql_query("UPDATE $DVD_TABLE SET boxparent='' WHERE boxparent=$quoted") or die($db->sql_error());
     }
     else {
         $db->sql_query("DELETE FROM $DVD_SUPPLIER_TABLE") or die($db->sql_error());
@@ -1443,7 +1454,7 @@ function region_cmp($a, $b) {
     return(strcmp($a['VALUE'], $b['VALUE']));
 }
 
-function AddADVD(&$dvd_info, $hashs, $oldhashs) {
+function AddADVD(&$dvd_info, $hashs, $oldhashs, $isNew = false) {
 global $DVD_TABLE, $DVD_COMMON_ACTOR_TABLE, $DVD_ACTOR_TABLE, $DVD_EVENTS_TABLE, $DVD_DISCS_TABLE, $DVD_AUDIO_TABLE, $DVD_LOCKS_TABLE;
 global $DVD_COMMON_CREDITS_TABLE, $DVD_CREDITS_TABLE, $DVD_BOXSET_TABLE, $DVD_STUDIO_TABLE, $DVD_SUBTITLE_TABLE, $DVD_TAGS_TABLE;
 global $DVD_SUPPLIER_TABLE, $DVD_GENRES_TABLE, $DVD_EXCLUSIONS_TABLE, $DVD_LINKS_TABLE, $AddWatchedEventWhenReturned;
@@ -1469,7 +1480,8 @@ global $db_schema_version, $AddBannerOnThumbnails;
     }
 
     if ($delete != 1)   // Don't bother if we've already nuked the entire db ...
-        DeleteFromTables($TheProfileID, $hashs['hashcast']!=$oldhashs['hashcast'], $hashs['hashcrew']!=$oldhashs['hashcrew']);
+        DeleteFromTables($TheProfileID, $hashs['hashcast']!=$oldhashs['hashcast'],
+            $hashs['hashcrew']!=$oldhashs['hashcrew'], $isNew);
 
     $primedir = '';
     $purchase_day = $purchase_month = $purchase_year = 0;
