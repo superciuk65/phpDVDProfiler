@@ -161,6 +161,12 @@ exit(array_map("intval",array_column($r["cast"],"titles"))===[2,1] &&
     array_map("intval",array_column($r["director"],"titles"))===[2] ? 0 : 1);'
 person 41 director | web php -r 'exit(count(json_decode(stream_get_contents(STDIN),true))===2 ? 0 : 1);'
 catalogue | web php -r 'exit(array_column(json_decode(stream_get_contents(STDIN),true),"hasVisibleChildren")===[true] ? 0 : 1);'
+web sh -c 'mkdir -p images/thumbnails; touch images/TEST00000001f.jpg images/thumbnails/TEST00000001f.jpg'
+catalogue | web php -r '
+$f=array_column(json_decode(stream_get_contents(STDIN),true),null,"id");
+exit(($f["TEST00000002"]["parentIds"]??[])===["TEST00000003"] &&
+    str_ends_with($f["TEST00000001"]["cover"],"thumbnails/TEST00000001f.jpg") &&
+    str_ends_with($f["TEST00000001"]["fullCover"],"images/TEST00000001f.jpg") ? 0 : 1);'
 credits() {
     web php -r '$_GET=["credits"=>1,"actor"=>$argv[1],"director"=>$argv[2]]; include "cineteca.php";' -- "$1" "$2"
 }
