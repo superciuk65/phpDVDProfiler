@@ -1921,7 +1921,7 @@ if ($action == 'show') {
         exit;
     }
     if ($mediaid == 'Statistics') {
-        include_once('statistics.php');
+        require_once __DIR__.'/statistics/statistics.php';
         DebugSQL($db, "$action: $mediaid");
         exit;
     }

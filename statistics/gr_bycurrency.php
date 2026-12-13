@@ -3,7 +3,7 @@ defined('IN_SCRIPT') || define('IN_SCRIPT', 1);
 
 #Version 1.1, 11th July 2006. Added "collectiontype='owned' and " to select.
 
-include_once('global.php');
+require_once __DIR__.'/bootstrap.php';
 if ($TryToChangeMemoryAndTimeLimits) @ini_set('memory_limit', -1);
 include_once($jpgraphlocation.'jpgraph.php');
 include_once($jpgraphlocation.'jpgraph_bar.php');
