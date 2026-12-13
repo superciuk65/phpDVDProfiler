@@ -379,15 +379,22 @@ $('stats').onclick=()=>{
  section(true);
  if(films.length && !rankingsLoaded)loadRankings();
 };
-function statRow(panel,label,count,open){
+const share=new Intl.NumberFormat(locale,{style:'percent',maximumFractionDigits:1});
+function statRow(panel,label,count,open,color){
  const button=node('button',null,'statRow');
  const line=node('span',null,'line');
- line.append(node('span',label),node('strong',count));
+ if(color){
+  const dot=node('span',null,'formatDot');
+  dot.style.background=color;
+  line.append(dot);
+ }
+ line.append(node('span',label),node('strong',count.toLocaleString(locale)+' · '+share.format(count/films.length)));
  const bar=node('progress');
  bar.max=films.length;
  bar.value=count;
  bar.setAttribute('aria-hidden','true');
- button.append(line,bar);
+ button.append(line);
+ if(!color)button.append(bar);
  button.setAttribute('aria-haspopup','dialog');
  button.onclick=open;
  panel.append(button);
@@ -444,14 +451,21 @@ function summary(){
   return;
  }
  const metrics=node('div',null,'metrics');
- for(const [label,value] of [[labels.visible,films.length],[labels.TOTRUNTIME,duration(total)||'—'],[labels.average,timed.length?duration(Math.round(total/timed.length)):'—']]){
+ const counted=films.reduce((sum,f)=>sum+Number(f.countas??1),0);
+ const sets=films.filter(f=>f.hasVisibleChildren).length;
+ for(const [label,value] of [
+  [labels.countedTitles,counted.toLocaleString(locale)],
+  [labels.catalogueCards,(films.length-contained.size).toLocaleString(locale)],
+  [labels.setsTotal,sets.toLocaleString(locale)],
+  [labels.profilesTotal,films.length.toLocaleString(locale)],
+  [labels.TOTRUNTIME,duration(total)||'—'],[labels.average,timed.length?duration(Math.round(total/timed.length)):'—']]){
   const metric=node('div');
   metric.append(node('span',label),node('strong',value));
   metrics.append(metric);
  }
- root.append(metrics,node('p',labels.durationNote,'meta'));
+ root.append(metrics,node('p',labels.durationNote+' '+labels.chartsNote,'meta'));
  const panels=node('div',null,'panels');
- for(const [label,key] of [[labels.decades,'decade'],[labels.FORMATS,'format'],[labels.ACTORS+' · Top 10','cast'],[labels.DIRECTORS+' · Top 10','director'],[labels.genres,'primegenre'],[labels.years,'productionyear']]){
+ for(const [label,key] of [[labels.FORMATS,'format'],[labels.decades,'decade'],[labels.genres,'primegenre'],[labels.ACTORS+' · Top 10','cast'],[labels.DIRECTORS+' · Top 10','director'],[labels.years,'productionyear']]){
   const panel=node('article');
   panel.append(node('h2',label));
   panels.append(panel);
@@ -471,9 +485,26 @@ function summary(){
   }
   const chronological=key==='decade'||key==='productionyear';
   const entries=[...groups].sort(([a,x],[b,y])=>chronological?(+b||0)-(+a||0):y.length-x.length);
+  const palette=['var(--accent)','#358886','#d6a443','#7371af','#67984e','#bb6389','#5385be','#96735b'];
+  const stops=[];
+  let offset=0;
   for(const [k,items] of entries){
+   let color;
+   if(key==='format'){
+    color=palette[stops.length%palette.length];
+    const start=offset;
+    offset+=items.length;
+    stops.push(color+' '+start*100/films.length+'% '+offset*100/films.length+'%');
+   }
    const name=key==='decade' && +k?k+'–'+(+k+9):k;
-   statRow(panel,name,items.length,()=>showGroup(name,items));
+   statRow(panel,name,items.length,()=>showGroup(name,items),color);
+  }
+  if(stops.length){
+   const ring=node('div',null,'formatRing');
+   ring.style.background='conic-gradient('+stops.join(',')+')';
+   ring.setAttribute('aria-hidden','true');
+   ring.append(node('span',films.length.toLocaleString(locale)));
+   panel.querySelector('h2').after(ring);
   }
  }
  root.append(panels);

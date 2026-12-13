@@ -16,6 +16,8 @@ The grid and detail view prefer the original front cover and fall back to the th
 
 Open a box set to browse its contents. A search or filter matching a disc shows its outer box in the results. A disc without a visible parent remains accessible. Statistics and filmographies still use individual profiles.
 
+Titles sum DVD Profiler CountAs across the selected list. Cards count unfiltered top-level entries. Box sets count all profiles with visible children, including nested sets. Charts and rankings count each visible profile once per category, even at CountAs zero.
+
 Descriptions support bold and italic text (b, strong, i and em) and line breaks (br). Tags with attributes and other markup appear as text.
 
 Test large collections and Safari on a physical iPad before deployment.
@@ -35,6 +37,8 @@ Aprire Filtri e combinare genere, formato, anno, interprete, regista, lingua aud
 Le lingue e i generi vengono caricati con il catalogo. Dopo 300 ms di pausa i campi per le persone richiedono a cineteca.php gli ID visibili con i parametri credits, actor e director. La ricerca usa le regole di confronto del database. Con utf8mb4_unicode_520_ci ignora maiuscole e accenti.
 
 ## Statistiche interattive
+
+Titoli somma i valori CountAs della lista selezionata. Le schede corrispondono alle voci del catalogo senza filtri dopo il raggruppamento dei cofanetti. I cofanetti comprendono tutti i profili con contenuti visibili, anche quelli annidati. I grafici e le classifiche includono anche i profili con CountAs a zero.
 
 Le statistiche riguardano tutti i profili visibili, indipendentemente dai filtri della ricerca. Le barre rappresentano la quota sul totale dei profili. Selezionare una barra per aprire i titoli corrispondenti. Ogni edizione conta separatamente. La durata media è arrotondata al minuto. Totale e media escludono le durate mancanti o nulle e i cofanetti con almeno un contenuto visibile.
 
