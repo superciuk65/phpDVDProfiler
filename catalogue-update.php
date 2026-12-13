@@ -39,7 +39,7 @@ if (!$allowupdate || !$inbrowser || (string)$update_login === '' || (string)$upd
 $basic = !$force_formlogin && preg_match('/Apache/i', $_SERVER['SERVER_SOFTWARE'] ?? '');
 $login = $basic ? ($_SERVER['PHP_AUTH_USER'] ?? '') : ($_POST['auth_login'] ?? '');
 $password = $basic ? ($_SERVER['PHP_AUTH_PW'] ?? '') : ($_POST['auth_pass'] ?? '');
-if (!hash_equals((string)$update_login, $login) || !hash_equals((string)$update_pass, $password)) {
+if (!hash_equals((string)$update_login, $login) || !updatePasswordMatches($password)) {
     if ($basic) header('WWW-Authenticate: Basic realm="phpDVDprofiler Update"');
     catalogueReject(401);
 }

@@ -13,7 +13,7 @@ web() {
 }
 admin <<< "CREATE DATABASE $name;"
 cleanup() {
-    admin <<< "DROP DATABASE $name;"
+    admin <<< "DROP DATABASE IF EXISTS ${name}setup; DROP DATABASE $name;"
     admin <<< "DROP USER IF EXISTS '$name'@'%';"
     compose exec -T web php -r '
         $dir = "/tmp/".$argv[1];
@@ -29,6 +29,14 @@ admin <<< "CREATE USER '$name'@'%' IDENTIFIED BY '$DVD_TEST_SECRET'; GRANT ALL O
 git show HEAD:schema.sql | sql
 compose exec -T web mkdir "/tmp/$name"
 git archive HEAD | web tar -xf -
+admin <<< "CREATE DATABASE ${name}setup; GRANT ALL ON ${name}setup.* TO '$name'@'%';"
+web sh -ec 'mkdir setup-test; cp -R *.php schema.sql installer cineteca gfx setup-test/
+    cp tests/import/valid.xml setup-test/collection.xml
+    cd setup-test
+    php -S 127.0.0.1:8125 >server.log 2>&1 & pid=$!
+    trap "kill $pid" EXIT
+    sleep 1
+    php ../tests/import/installer.php'
 web php tests/import/italian.php
 web sh -c 'cat > localsiteconfig.php' <<'PHP'
 <?php

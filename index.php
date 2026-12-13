@@ -63,7 +63,7 @@ if ($action == 'phpinfo') {
 if ($action == 'HealthCheck') {
     $badlogin = !isset($_GET['auth_login']) ||
               ($_GET['auth_login'] != $update_login) ||
-              ($_GET['auth_pass'] != $update_pass);
+              !updatePasswordMatches($_GET['auth_pass'] ?? null);
     if ($inbrowser && $badlogin) {
         header("HTTP/1.0 401 Bad Username/Password", true, 401);
         $str = '<div id="phpdvd_notice" style="display:none">401</div>Bad Username/Password.';
@@ -219,7 +219,7 @@ if ($action == 'update' || $action == 'CompleteUpdate' || $action == 'UpdateStat
 // Do Basic HTTP authentification on Apache servers
             if (!isset($PHP_AUTH_USER) ||
                 (($PHP_AUTH_USER != $update_login) ||
-                 ($PHP_AUTH_PW != $update_pass))) {
+                 !updatePasswordMatches($PHP_AUTH_PW ?? null))) {
 // If empty or incorrect, send header causing dialog box to appear
                 header('WWW-Authenticate: Basic realm="phpDVDprofiler Update"');
                 header('HTTP/1.0 401 Unauthorized');
@@ -234,7 +234,7 @@ if ($action == 'update' || $action == 'CompleteUpdate' || $action == 'UpdateStat
 // Do form based authentification on all other servers
             $badlogin = !isset($_POST['auth_login']) ||
                      (($_POST['auth_login'] != $update_login) ||
-                      ($_POST['auth_pass'] != $update_pass));
+                      !updatePasswordMatches($_POST['auth_pass'] ?? null));
             $showdb = ($db_fast_update)? 'checked': '';
             $showcheck = ($RemoveChecked)? 'checked': '';
             $allowremove = '';

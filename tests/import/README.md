@@ -33,3 +33,5 @@ Promote a validated test revision through a separate pull request to main only a
 For a new profile, the incremental importer checks all cleanup tables and incoming box-parent references in one query. A match triggers normal cleanup. Existing profile updates and complete rebuilds keep their original paths. The test removes two synthetic profiles, adds orphan credits and a tag for one ID, and leaves a child pointing to the other. It verifies rollback on a truncated file and cleanup on retry.
 
 The suite also starts a loopback PHP server on port 8124 in the disposable web container. It checks multipart XML uploads, invalid credentials, missing CSRF tokens, malformed and oversized files, rollback on duplicate IDs, preservation of collection.xml and switching back to the server source.
+
+The installer check uses a second disposable database, a new site folder and a loopback PHP server on port 8125. It verifies preflight, CSRF, rejection of forwarded requests and populated databases, creation of all 20 tables, the installation lock, hashed admin authentication and first XML import.
