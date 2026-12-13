@@ -177,7 +177,7 @@ h1{font-size:clamp(27px,8.4vw,36px)}.heading{gap:10px;justify-content:space-betw
 #menu :is(button,a):hover{background:var(--soft);color:var(--ink)}
 #menuPage{padding:22px 28px 28px}
 #menuPage label{display:block;font-weight:600;font-size:14px;margin-bottom:16px}
-#menuPage :is(select,input:not([type=checkbox])){display:block;width:100%;border:1px solid var(--border);border-radius:9px;min-height:44px;margin-top:6px;padding:8px 12px;background:var(--bg);font-size:16px;font-weight:400}
+#menuPage :is(select,input:not([type=checkbox],[type=radio],[type=file])){display:block;width:100%;border:1px solid var(--border);border-radius:9px;min-height:44px;margin-top:6px;padding:8px 12px;background:var(--bg);font-size:16px;font-weight:400}
 #menuPage input[type=checkbox]{accent-color:var(--accent)}
 #menuPage p{display:flex;justify-content:space-between;gap:10px}
 #menuPage pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
@@ -220,3 +220,12 @@ h1{font-size:clamp(27px,8.4vw,36px)}.heading{gap:10px;justify-content:space-betw
  .menuHead h2{font-size:18px}
  .coverGrid{gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+.xmlSources{display:flex;gap:8px 20px;flex-wrap:wrap}
+#menuPage .xmlSources label{display:flex;align-items:center;gap:8px;cursor:pointer;min-height:40px}
+.xmlSources input{accent-color:var(--accent);width:18px;height:18px;margin:0}
+#menuPage .xmlDrop{padding:18px;border:2px dashed var(--border);border-radius:12px;background:var(--bg);text-align:center;cursor:pointer}
+#menuPage .xmlDrop:is(.over,:focus-within,:hover){background:var(--tint);border-color:var(--accent)}
+#menuPage .xmlDrop input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+.xmlDrop b{display:block;width:fit-content;margin:10px auto 0;background:var(--paper);color:var(--ink);padding:10px 18px;border:1px solid var(--border);border-radius:8px}
+.xmlDrop span:not(:empty){display:block;margin-top:8px;overflow-wrap:anywhere;color:var(--accent)}
+#menuPage progress{width:100%;margin-top:14px;accent-color:var(--accent)}
