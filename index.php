@@ -684,6 +684,19 @@ global $Highlight, $loanlength;
     return($str);
 }
 
+// Plain-text label (flag image stripped) for an audio/subtitle language.
+// Languages missing from $alang_translation (e.g. added in newer DVD Profiler
+// releases) fall back to the raw, escaped value instead of raising warnings.
+function MediaLanguageLabel($loc) {
+    global $alang_translation;
+
+    if (!isset($alang_translation[$loc]))
+        return htmlspecialchars($loc, ENT_QUOTES, 'UTF-8');
+    $html = $alang_translation[$loc];
+    $pos = strpos($html, '/>');
+    return ($pos === false) ? $html : ltrim(substr($html, $pos+2));
+}
+
 if (!isset($searchtext)) $searchtext = '';
 $searchtext = rawurldecode($searchtext);
 $searchurl = rawurlencode($searchtext);
@@ -975,31 +988,35 @@ EOT;
     echo "</select>\n";
 
     echo "<select name=\"Combobox\" id=medialanguages onChange=\"SetVal(this.value)\" style=\"position:absolute; left:auto; top:auto; width:$inputwidth; visibility:hidden\">\n";
-    $result = $db->sql_query("SELECT DISTINCT audiocontent from $DVD_AUDIO_TABLE ORDER BY audiocontent") or die($db->sql_error());
+    // Rows with an empty audiocontent ("[Unspecified]") are excluded in SQL: an empty
+    // searchtext resets the search (see "if ($searchtext == '') $searchby = ''"),
+    // so such an option could never be used as a filter.
+    $result = $db->sql_query("SELECT DISTINCT audiocontent FROM $DVD_AUDIO_TABLE WHERE audiocontent<>'' ORDER BY audiocontent") or die($db->sql_error());
     while ($ml = $db->sql_fetchrow($result)) {
-        if ($ml['audiocontent'] == '')
-            continue;   // ***FIXME
         $loc = $ml['audiocontent'];
-        $loclang = substr($alang_translation[$loc], strpos($alang_translation[$loc], '/>')+3);
+        $locattr = htmlspecialchars($loc, ENT_QUOTES, 'UTF-8');
+        $loclang = MediaLanguageLabel($loc);
         if ($searchtext == $loc)
-            echo "<option value=\"$loc\" selected>$loclang</option>\n";
+            echo "<option value=\"$locattr\" selected>$loclang</option>\n";
         else
-            echo "<option value=\"$loc\">$loclang</option>\n";
+            echo "<option value=\"$locattr\">$loclang</option>\n";
     }
     $db->sql_freeresult($result);
     echo "</select>\n";
 
     echo "<select name=\"Combobox\" id=mediasubtitles onChange=\"SetVal(this.value)\" style=\"position:absolute; left:auto; top:auto; width:$inputwidth; visibility:hidden\">\n";
-    $result = $db->sql_query("SELECT DISTINCT subtitle from $DVD_SUBTITLE_TABLE ORDER BY subtitle") or die($db->sql_error());
+    // Rows with an empty subtitle ("[Unspecified]") are excluded in SQL: an empty
+    // searchtext resets the search (see "if ($searchtext == '') $searchby = ''"),
+    // so such an option could never be used as a filter.
+    $result = $db->sql_query("SELECT DISTINCT subtitle FROM $DVD_SUBTITLE_TABLE WHERE subtitle<>'' ORDER BY subtitle") or die($db->sql_error());
     while ($ms = $db->sql_fetchrow($result)) {
-        if ($ms['subtitle'] == '')
-            continue;   // ***FIXME
         $loc = $ms['subtitle'];
-        $loclang = substr($alang_translation[$loc], strpos($alang_translation[$loc], '/>')+3);
+        $locattr = htmlspecialchars($loc, ENT_QUOTES, 'UTF-8');
+        $loclang = MediaLanguageLabel($loc);
         if ($searchtext == $loc)
-            echo "<option value=\"$loc\" selected>$loclang</option>\n";
+            echo "<option value=\"$locattr\" selected>$loclang</option>\n";
         else
-            echo "<option value=\"$loc\">$loclang</option>\n";
+            echo "<option value=\"$locattr\">$loclang</option>\n";
     }
     $db->sql_freeresult($result);
     echo "</select>\n";
