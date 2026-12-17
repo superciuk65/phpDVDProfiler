@@ -36,6 +36,15 @@ if ($argv[1] === 'it' && ($messages['library'] !== 'Collezione' || $messages['la
     throw new RuntimeException('Unexpected Italian catalogue labels');
 }
 
+if (str_contains($html, 'id="size"') ||
+    !str_contains($html, 'id="titleOnly" placeholder="'.catalogueHtml($messages['TITLE']).'"') ||
+    ($argv[1] === 'it' && ($messages['CREDITS'] !== 'Credits' || $messages['COVERS'] !== 'Copertine' || $messages['TITLE'] !== 'Titolo')) ||
+    !str_contains($html, 'href="?shelf=owned" aria-current="page"') ||
+    !str_contains($html, 'href="?shelf=all"') ||
+    ($argv[1] === 'it' && ($messages['OWNED'] !== 'Posseduti' || $messages['TAGS'] !== 'Tag'))) {
+    throw new RuntimeException('Unexpected catalogue filters for '.$argv[1]);
+}
+
 if ($argv[1] === 'en') {
     $prefix = 'test logo-' . bin2hex(random_bytes(8));
     foreach (['svg', 'png', 'jpg', 'jpeg', 'webp'] as $extension) {

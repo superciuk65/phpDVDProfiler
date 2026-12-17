@@ -1,5 +1,6 @@
 <?php
 if (PHP_SAPI !== 'cli') exit;
+require __DIR__.'/http.php';
 function requestSetup($status, $data = null, $page = 'install.php', $headers = '') {
     static $cookie = '';
     $ctx = stream_context_create(['http'=>[
@@ -7,8 +8,7 @@ function requestSetup($status, $data = null, $page = 'install.php', $headers = '
         'header'=>$cookie.$headers.($data === null ? '' : "Content-Type: application/x-www-form-urlencoded\r\n"),
         'content'=>$data === null ? '' : http_build_query($data), 'ignore_errors'=>true
     ]]);
-    $result = file_get_contents('http://127.0.0.1:8125/'.$page,false,$ctx);
-    $lines = function_exists('http_get_last_response_headers') ? http_get_last_response_headers() : $http_response_header;
+    [$result, $lines] = testHttpResponse('http://127.0.0.1:8125/'.$page, $ctx);
     if (!str_contains($lines[0], " $status ")) throw new Exception("Expected $status from $page, got ".$lines[0]);
     if (preg_match('/Set-Cookie: (dvd(?:Setup|CatalogueUpdate)=[^;]+)/i',implode("\n",$lines),$match)) $cookie = "Cookie: ".$match[1]."\r\n";
     return $result;

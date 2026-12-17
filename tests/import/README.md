@@ -35,3 +35,18 @@ For a new profile, the incremental importer checks all cleanup tables and incomi
 The suite also starts a loopback PHP server on port 8124 in the disposable web container. It checks multipart XML uploads, invalid credentials, missing CSRF tokens, malformed and oversized files, rollback on duplicate IDs, preservation of collection.xml and switching back to the server source.
 
 The installer check uses a second disposable database, a new site folder and a loopback PHP server on port 8125. It verifies preflight, CSRF, rejection of forwarded requests and populated databases, creation of all 20 tables, the installation lock, hashed admin authentication and first XML import.
+
+## MySQL 8.4
+
+Run from the repository root with Docker Compose v2. The suite uses the committed tree at `HEAD`. The database is temporary and uses the default MySQL SQL modes, including `ONLY_FULL_GROUP_BY`.
+
+```bash
+(
+  set -e
+  export DVD_TEST_ROOT="$(openssl rand -hex 24)"
+  export DVD_TEST_COMPOSE=tests/import/compose.mysql.yaml
+  trap 'docker compose -f "$DVD_TEST_COMPOSE" down' EXIT
+  docker compose -f "$DVD_TEST_COMPOSE" up --build --wait
+  bash tests/import/run.sh
+)
+```
