@@ -246,6 +246,13 @@ person() {
 }
 person 41 cast | web php -r 'exit(array_column(json_decode(stream_get_contents(STDIN),true),"role")===["Lia","Eva","Mia"] ? 0 : 1);'
 person 41 crew | web php -r 'exit(array_column(json_decode(stream_get_contents(STDIN),true),"id")===["TEST00000003","TEST00000001"] ? 0 : 1);'
+web sh -ec 'mkdir -p headshots/cast/TEST00000001 headshots/crew
+    touch "headshots/cast/TEST00000001/Ada Luna.jpg" "headshots/crew/Nilo Mori.jpg"'
+person 41 cast | web php -r 'exit((json_decode(stream_get_contents(STDIN),true)[0]["photo"]??null)==="headshots/cast/TEST00000001/Ada%20Luna.jpg" ? 0 : 1);'
+person 41 director | web php -r 'exit((json_decode(stream_get_contents(STDIN),true)[0]["photo"]??null)==="headshots/crew/Nilo%20Mori.jpg" ? 0 : 1);'
+person 42 cast | web php -r 'exit(array_column(json_decode(stream_get_contents(STDIN),true),"photo")===[] ? 0 : 1);'
+detail | web php -r 'exit(json_decode(stream_get_contents(STDIN),true)["cast"][0]["photo"]==="headshots/cast/TEST00000001/Ada%20Luna.jpg" ? 0 : 1);'
+echo 'PASS filmography portraits from visible profiles and separate cast and crew directories'
 test "$(person 41 invalid)" = 'null'
 test "$(person -1 cast)" = 'null'
 rankings() {
@@ -346,10 +353,18 @@ UPDATE DVDPROFILER_dvd_actor SET creditedas='Lúna Blu' WHERE id='TEST00000001';
 INSERT INTO DVDPROFILER_dvd_genres (id,genre) VALUES ('TEST00000001','Avventura'),('TEST00000001','Commedia');
 INSERT INTO DVDPROFILER_dvd_audio (id,audiocontent) VALUES ('TEST00000001','Italian'),('TEST00000001','Italian'),('TEST00000002','French');
 UPDATE DVDPROFILER_dvd_audio SET audioformat='DTS',audiochannels='5.1 Surround' WHERE id='TEST00000001';
-UPDATE DVDPROFILER_dvd SET region='AB',formatvideostandard='PAL',formataspectratio='1.85',formatcolorbw=1 WHERE id='TEST00000001';
+INSERT INTO DVDPROFILER_dvd_studio (id,ismediacompany,dborder,studio) VALUES
+ ('TEST00000001',0,2,'Studio Beta'),('TEST00000001',1,1,'Distributor'),('TEST00000001',0,1,'Studio Alpha');
+UPDATE DVDPROFILER_dvd SET upc='000000000001',released=1704110400,region='AB',formatvideostandard='PAL',formataspectratio='1.85',formatcolorbw=1 WHERE id='TEST00000001';
 INSERT INTO DVDPROFILER_dvd_discs (id,discno) VALUES ('TEST00000001',1),('TEST00000001',2);
 INSERT INTO DVDPROFILER_dvd_subtitle (id,subtitle) VALUES ('TEST00000001','English');
 SQL
+detail | web php -r '
+$f=json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR);
+exit($f["regions"]===["A","B"] && $f["upc"]==="000000000001" && str_contains($f["released"],"2024")
+    && $f["studios"]===["Studio Alpha","Studio Beta"] && $f["distributors"]===["Distributor"]
+    && !array_intersect(["notes","purchaseprice"],array_keys($f)) ? 0 : 1);'
+echo 'PASS film edition details and ordered studios'
 technical() {
     web php -r '$_GET["technical"]=1; include "cineteca.php";'
 }
@@ -368,10 +383,20 @@ test "$(credits 'Eva' '')" = '["TEST00000001"]'
 test "$(web php -r '$_GET=["credits"=>1,"crewName"=>"Nilo Mori","actor"=>"Lia"]; include "cineteca.php";')" = '["TEST00000002"]'
 sql <<'SQL'
 INSERT INTO DVDPROFILER_dvd_supplier (sid,suppliername) VALUES (45678,'Test shop');
-UPDATE DVDPROFILER_dvd SET purchaseplace=45678,ratingsystem='Test',rating='PG',countryoforigin2='Italy' WHERE id='TEST00000001';
+UPDATE DVDPROFILER_dvd SET purchaseplace=45678,paid=12.50,purchaseprice='12.50',purchasepricecurrencyid='EUR',gift=0,ratingsystem='Test',rating='PG',countryoforigin2='Italy' WHERE id='TEST00000001';
 INSERT INTO DVDPROFILER_dvd_tags (id,fullyqualifiedname) VALUES ('TEST00000001','QA / Test');
 INSERT INTO DVDPROFILER_dvd_locks (id,title) VALUES ('TEST00000001',1) ON DUPLICATE KEY UPDATE title=1;
 SQL
+for mode in local remote forwarded; do
+    web php -r '
+        $_SERVER["SERVER_ADDR"]="127.0.0.1";
+        $_SERVER["REMOTE_ADDR"]=$argv[1]==="local"?"127.0.0.1":"203.0.113.1";
+        if($argv[1]==="forwarded") $_SERVER["HTTP_X_FORWARDED_FOR"]="127.0.0.1";
+        $_GET["film"]="TEST00000001"; include "cineteca.php";' "$mode" | web php -r '
+        $f=json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR);
+        exit(is_array($f) && ($argv[1]==="local" ? $f["purchaseprice"]==="12.50 EUR" : !array_key_exists("purchaseprice",$f)) ? 0 : 1);' "$mode"
+done
+echo 'PASS private purchase price'
 web cp localsiteconfig.php before-filters
 echo '$displayplace=1;' | web sh -c 'cat >> localsiteconfig.php'
 web php -r '$_SERVER["REMOTE_ADDR"]="203.0.113.1"; $_SERVER["SERVER_ADDR"]="192.0.2.1";

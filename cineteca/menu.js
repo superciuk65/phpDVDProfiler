@@ -122,7 +122,8 @@
    filters.push([types[id],select]);
   }
   const pick=action(labels.CHOOSERPICK,()=>{
-   const pool=films.filter(f=>(!creditIds||creditIds.has(f.id))&&f.search.includes(fold($('query').value.trim()))&&filters.every(([key,s])=>
+   const matchText=textFilter();
+   const pool=films.filter(f=>matchText(f)&&filters.every(([key,s])=>
     !s.value||[f[key]].flat().includes(s.value)));
    const f=pool[Math.floor(Math.random()*pool.length)];
    result.replaceChildren(f?titleRow(f,group(f.productionyear,duration(f.runningtime))):node('p',labels.empty));

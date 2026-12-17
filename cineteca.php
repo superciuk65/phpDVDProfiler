@@ -23,7 +23,10 @@ $whereVisible = ($lists[$shelf] ?? '1=0').' AND '.$commonScope;
 $canWatch = is_readable('ws.php') && DisplayIfIsPrivateOrAlways($handlewatched);
 $canFilterTags = DisplayIfIsPrivateOrAlways($searchtags);
 $canFilterLocks = DisplayIfIsPrivateOrAlways($searchlocks);
-$canFilterPurchase = DisplayIfIsPrivateOrAlways($displayplace);
+// Forwarded addresses alone cannot establish private access.
+$privatePurchase = $IsPrivate && !empty($_SERVER['REMOTE_ADDR'])
+    && !isset($_SERVER['HTTP_CLIENT_IP']) && !isset($_SERVER['HTTP_X_FORWARDED_FOR']);
+$canFilterPurchase = $displayplace == 0 || ($displayplace == 1 && $privatePurchase);
 $canGallery = is_readable('gallery.php');
 
 // Classic labels contain HTML entities. Return plain text for JSON and DOM text nodes.
@@ -41,6 +44,32 @@ function libraryRows($query) {
     while ($row = $db->sql_fetchrow($result)) $rows[] = $row;
     $db->sql_freeresult($result);
     return $rows;
+}
+// Use the classic naming rules, including profile-specific portraits.
+function cataloguePortrait($person, $dir, $dirs, $filmId) {
+    if (!preg_match('/^[a-zA-Z0-9._-]+$/D', $filmId) || str_contains($filmId, '..')) return null;
+    foreach (['fullname','firstname','middlename','lastname','birthyear'] as $key) {
+        if (strpbrk($person[$key] ?? '', "/\\\0") !== false) return null;
+    }
+    $dir = rtrim(str_replace('\\', '/', $dir), '/').'/';
+    $photo = HeadImage($person, $dir, $dirs, $filename, $filmId);
+    if (!$photo || !is_file($photo)) return null;
+    $path = str_replace('\\', '/', $photo);
+    if (str_starts_with($path, './')) $path = substr($path, 2);
+    if (str_starts_with($path, '/') || str_contains($path, ':') || in_array('..', explode('/', $path), true)) return null;
+    return implode('/', array_map('rawurlencode', explode('/', $path)));
+}
+function catalogueRegions($region) {
+    global $lang;
+    $regions = [];
+    foreach (str_split(trim($region ?? '')) as $code) {
+        $regions[] = match ($code) {
+            '0'=>catalogueText($lang['ALLREGIONSDVD']),
+            '@'=>catalogueText($lang['ALLREGIONSBLURAY']),
+            default=>$code
+        };
+    }
+    return $regions;
 }
 function libraryJson($value) {
     header('Content-Type: application/json; charset=UTF-8');
@@ -118,10 +147,27 @@ if (isset($_GET['person'])) {
         $fields = 'a.credittype,a.creditsubtype,a.customrole';
     }
     $role = $rankingRoles[$kind] ?? '';
-    libraryJson(libraryRows("SELECT a.id,$fields FROM $table a
+    $works = libraryRows("SELECT a.id,$fields FROM $table a
         JOIN $DVD_TABLE d ON d.id=a.id
         WHERE a.caid=$id AND $whereVisible $role
-        ORDER BY d.productionyear+0 DESC,d.sorttitle,d.id,a.lineno"));
+        ORDER BY d.productionyear+0 DESC,d.sorttitle,d.id,a.lineno");
+    // Rankings carry no portrait. Only look up people with visible works.
+    if ($works) {
+        [$names,$dir,$dirs] = $kind === 'cast'
+            ? [$DVD_COMMON_ACTOR_TABLE,$headcast,$castsubs]
+            : [$DVD_COMMON_CREDITS_TABLE,$headcrew,$crewsubs];
+        $person = libraryRows("SELECT fullname,firstname,middlename,lastname,birthyear FROM $names WHERE caid=$id")[0] ?? null;
+        if ($person) {
+            foreach (array_unique(array_column($works, 'id')) as $filmId) {
+                $photo = cataloguePortrait($person, $dir, $dirs, $filmId);
+                if ($photo !== null) {
+                    $works[0]['photo'] = $photo;
+                    break;
+                }
+            }
+        }
+    }
+    libraryJson($works);
 }
 if (isset($_GET['technical'])) {
     $specs = [];
@@ -134,13 +180,8 @@ if (isset($_GET['technical'])) {
         foreach ($colors as $field=>$label) {
             if ($row[$field]) $spec['colors'][] = catalogueText($lang[$label]);
         }
-        foreach (str_split(trim($row['region'] ?? '')) as $code) {
-            $spec['regions'][] = match ($code) {
-                '0'=>catalogueText($lang['ALLREGIONSDVD']),
-                '@'=>catalogueText($lang['ALLREGIONSBLURAY']),
-                default=>$code
-            };
-        }
+        $regions = catalogueRegions($row['region']);
+        if ($regions) $spec['regions'] = $regions;
         $specs[$row['id']] = $spec;
     }
     foreach (libraryRows("SELECT DISTINCT a.id,a.audioformat,a.audiochannels FROM $DVD_AUDIO_TABLE a
@@ -174,7 +215,12 @@ if (isset($_GET['film'])) {
         $features['feature'.$key] = strtoupper($key);
     }
     $columns = implode(',',array_keys($flags+$features));
-    $details = libraryRows("SELECT overview,countryoforigin,rating,formataspectratio,formatvideostandard,
+    if ($privatePurchase) {
+        $columns .= ", CASE WHEN COALESCE(gift,0)=0 AND paid>0
+            THEN TRIM(CONCAT_WS(' ',COALESCE(NULLIF(NULLIF(TRIM(purchaseprice),''),'0'),paid),purchasepricecurrencyid))
+            END AS purchaseprice";
+    }
+    $details = libraryRows("SELECT overview,countryoforigin,rating,upc,released,region,formataspectratio,formatvideostandard,
         reviewfilm,reviewvideo,reviewaudio,reviewextras,featureother,$columns FROM $DVD_TABLE
         WHERE $whereVisible AND id=$quoted");
     if (!$details) {
@@ -182,6 +228,17 @@ if (isset($_GET['film'])) {
         libraryJson(null);
     }
     $film = &$details[0];
+    if (empty($film['purchaseprice'])) unset($film['purchaseprice']);
+    $film['regions'] = catalogueRegions($film['region']);
+    unset($film['region']);
+    if ($film['released'] !== null) {
+        $film['released'] = catalogueText(fix88595(strftimeReplacement($lang['DATEFORMAT'], (int)$film['released'])));
+    }
+    $film['studios'] = $film['distributors'] = [];
+    foreach (libraryRows("SELECT studio,ismediacompany FROM $DVD_STUDIO_TABLE
+        WHERE id=$quoted AND studio<>'' ORDER BY ismediacompany,dborder") as $company) {
+        $film[$company['ismediacompany'] ? 'distributors' : 'studios'][] = $company['studio'];
+    }
     $country = $CountryToLocality[$film['countryoforigin']] ?? null;
     if ($country !== null && isset($lang['LOCALE'.$country])) {
         $film['countryoforigin'] = catalogueText($lang['LOCALE'.$country]);
@@ -201,7 +258,6 @@ if (isset($_GET['film'])) {
             $film['reviews'][$key]=$score;
         unset($film['review'.$key]);
     }
-    $safeId=preg_match('/^[a-zA-Z0-9._-]+$/D',$filmId) && !str_contains($filmId,'..');
     foreach (['cast'=>[$DVD_ACTOR_TABLE,$DVD_COMMON_ACTOR_TABLE,$headcast,$castsubs,'a.role,a.voice,a.uncredited'],
               'crew'=>[$DVD_CREDITS_TABLE,$DVD_COMMON_CREDITS_TABLE,$headcrew,$crewsubs,'a.credittype,a.creditsubtype,a.customrole']]
              as $section=>[$table,$names,$dir,$dirs,$fields]) {
@@ -210,11 +266,8 @@ if (isset($_GET['film'])) {
             FROM $table a JOIN $names c ON a.caid=c.caid WHERE a.id=$quoted AND a.caid>0 ORDER BY a.lineno");
         foreach ($people as $person) {
             $person['actorname']=$person['creditedas'] ?: $person['fullname'];
-            if ($safeId && !strpbrk($person['fullname'].$person['firstname'].$person['middlename'].$person['lastname'], "/\\\0")) {
-                $photo=HeadImage($person,$dir,$dirs,$filename,$filmId);
-                if ($photo && str_starts_with($photo,'headshots/'))
-                    $person['photo']=implode('/',array_map('rawurlencode',explode('/',$photo)));
-            }
+            $photo = cataloguePortrait($person, $dir, $dirs, $filmId);
+            if ($photo !== null) $person['photo'] = $photo;
             $film[$section][]=array_diff_key($person,array_flip(['creditedas','fullname','firstname','middlename','lastname','birthyear']));
         }
     }
@@ -353,7 +406,7 @@ $siteHeading = catalogueHtml(html_entity_decode($CurrentSiteTitle, ENT_QUOTES | 
 $labels = $lang['CATALOGUE'];
 $labels['preferences'] = catalogueText($lang['PREFS']['USERPREFS']);
 foreach (['TOTAL','UNIQUEW','TOTRUN','VIEWER'] as $key) $labels[$key] = catalogueText($lang['WS'][$key]);
-foreach (['CLEAR','ROLES','CREDITS','LOCALE','RATINGS','MEDIATYPE','PURCHASEPLACE','LOCK','TAGS','MENU','LANGUAGES','LISTS','OWNED','ORDERED','WISHLIST','LOANED','WATCHED','FRONTGALLERY',
+foreach (['STUDIOS','MEDIACOMPANIES','RELEASEDATE','ORIGINALTITLE','CLEAR','ROLES','CREDITS','LOCALE','RATINGS','MEDIATYPE','PURCHASEPLACE','PURCHASEPRICE','LOCK','TAGS','MENU','LANGUAGES','LISTS','OWNED','ORDERED','WISHLIST','LOANED','WATCHED','FRONTGALLERY',
           'BACKGALLERY','MISCLINKS','NEWRELEASES','CHOOSERSHORT','CHOOSERPICK','LOGIN','PASSWORD','REMOVE',
           'COMPLETE','UPDATECOMPLETE','UPDATEINCOMPLETE','IMPORTTITLE','BOXSET','ADMIN','UPDATE','UPLOADM','TITLE','TITLES','NUMBER','GENRE','FORMAT','YEAR','COVERS','ACTOR','DIRECTOR','MEDIALANGUAGES','AUDIOFORMAT','REGIONSONDVD','ASPECTRATIO',
           'SUBTITLES','DVDCOVER','RUNTIME','CLOSE','ALL','LOADING','UNKNOWN','OVERVIEW','CREDITHEAD','CAST','GENRES','COUNTRYOFORIGIN','LONGEST','SHORTEST',
@@ -384,10 +437,10 @@ $t = static fn($key) => catalogueHtml($labels[$key]);
 <html lang="<?= catalogueHtml($pageLanguage) ?>"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= $siteHeading ?> · phpDVDProfiler</title>
-<link rel="stylesheet" href="cineteca/stile.css?v=shelves1">
+<link rel="stylesheet" href="cineteca/stile.css?v=film6">
 <script type="application/json" id="catalogueLabels"><?= json_encode($labels, JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE) ?></script>
-<script defer src="cineteca/app.js?v=filters3"></script>
-<script defer src="cineteca/menu.js?v=filters3"></script>
+<script defer src="cineteca/app.js?v=film5"></script>
+<script defer src="cineteca/menu.js?v=film5"></script>
 </head><body>
 <header><div class="wrap bar">
 <a class="brand" href="cineteca.php">
@@ -425,6 +478,7 @@ $t = static fn($key) => catalogueHtml($labels[$key]);
 <label><?= $t('MEDIALANGUAGES') ?><select id="audio"></select></label>
 <label><?= $t('SUBTITLES') ?><select id="subtitles"></select></label>
 <label><?= $t('TITLES') ?><input type="search" id="titleOnly" placeholder="<?= $t('TITLE') ?>"></label>
+<label><?= $t('edition') ?><input type="search" id="editionText" placeholder="<?= $t('edition') ?>"></label>
 <label><?= $t('CREDITS') ?><input type="search" maxlength="250" id="crewName" placeholder="<?= $t('name') ?>"></label>
 <label><?= $t('COUNTRYOFORIGIN') ?><select id="origin"></select></label>
 <label><?= $t('LOCALE') ?><select id="edition"></select></label>

@@ -11,7 +11,8 @@
 	- update can break with media-type issue if offset is borked
 
 	- Add an administrator-only privacy panel in Cineteca, starting
-	  with purchase place visibility ($displayplace). Explain who can
+	  with purchase place visibility ($displayplace) and a separate
+	  private-only or hidden setting for purchase price. Explain who can
 	  see the data for each option (everyone, private network only,
 	  or nobody). Preserve existing settings until the administrator
 	  saves changes and avoid requiring manual PHP edits.

@@ -2,6 +2,18 @@
 
 This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](https://github.com/superciuk65/phpDVDProfiler/blob/58e8e5c/CHANGES) for earlier releases.
 
+## 1.0.0-rc.3 — 2026-12-17
+
+- Consolidated the six temporary RC2 patches into one release. No database changes or XML reimport are required.
+- Styled Reset filters as a right-aligned button that shares the last filter row when space permits.
+- Added purchase place and purchase price to Edition. Purchase place follows the site visibility setting. Positive prices for non-gifts require a direct private connection.
+- Separated edition descriptions from title and director searches. Applied title and edition filters to random picks.
+- Fixed the collapse icon under legacy CSS encodings and removed duplicate translated genres while keeping the primary genre first.
+- Restored filmography portraits from rankings and visible profiles when the selected credit has no picture.
+- Set film titles in a regular-weight local sans-serif typeface across cards, lists and cover galleries.
+- Grouped edition information, technical details, cast and crew in expandable sections. Added original title, edition description, release date, UPC/EAN, regions, studios and distributors to film details.
+- Added the classic interface replacement checklist and updated both installation guides.
+
 ## 1.0.0-rc.2 — 2026-12-17
 
 - Fixed classic audio and subtitle search labels for untranslated languages (PR #36).

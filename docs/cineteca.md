@@ -2,7 +2,7 @@
 
 Open cineteca.php in a modern browser with JavaScript enabled. This optional view uses the existing database and site configuration. Apply the UTF-8 changes first. Keep the same server access restrictions as index.php, including the JSON endpoints. Verify visibility and review settings before enabling public access.
 
-The catalogue loads metadata once per selected list, starting with owned titles. Filtering and sorting run locally. Details load on demand. Check covers, actors, reviews, audio, subtitles and links between box sets and their visible contents. Missing portraits use initials. Browser preferences persist locally. Open Menu in the header to change lists, browse the galleries, review viewing history, choose a film or manage preferences. Use the back arrow to return to the menu and Escape to close it. Statistics and list selection use the main catalogue area. Only external resources open another tab.
+The catalogue loads metadata once per selected list, starting with owned titles. Filtering and sorting run locally. Details load on demand. Check covers, actors, reviews, audio, subtitles and links between box sets and their visible contents. Filmographies retain the selected film’s portrait. When opened from rankings or a credit without a photo, they look for a portrait among visible profiles for that person. Missing or unreadable portraits use initials. Use local, web-accessible paths relative to the application, normally `headshots/cast/` and `headshots/crew/`, and the classic JPEG naming rules (for example `Ada Luna.jpg` or `Ada Luna 1970.jpg` when a birth year is stored). Browser preferences persist locally. Open Menu in the header to change lists, browse the galleries, review viewing history, choose a film or manage preferences. Use the back arrow to return to the menu and Escape to close it. Statistics and list selection use the main catalogue area. Only external resources open another tab.
 
 List counts include individual profiles inside box sets. The grid groups those profiles under their outer box. Empty and hidden lists are omitted. All combines visible owned, ordered and wish list profiles. Loans require loan visibility. The same list scope applies to details, credits, statistics and viewing history.
 
@@ -23,6 +23,20 @@ Descriptions support bold and italic text (b, strong, i and em) and line breaks 
 Test large collections and Safari on a physical iPad before deployment.
 
 When hideowned is enabled the default owned list is empty and direct detail requests return HTTP 404. The same visibility conditions apply to box-set links, adult content and separate collections.
+
+## Film details
+
+General search covers titles, original titles and primary directors. Titles accepts a leading `^` for prefix matching. Edition searches the edition description separately. The random chooser applies these text filters too.
+
+Purchase place follows `$displayplace` (0 public, 1 private, 2 hidden). Positive purchase prices appear only in private detail requests for non-gifts, independently of purchase place. Private purchase fields require a direct connection recognized by the classic private network settings. Requests with Client-IP or X-Forwarded-For headers are excluded. Behind a reverse proxy, ensure that public requests cannot appear as direct local connections.
+
+Open a card to read the overview and see the director and related box sets. Expand Edition, Technical details, Cast or Credits individually with a click, tap, Enter or Space. Empty sections are omitted. Edition includes the original title, genres, origins, studios, distributors, locality, release date, rating, regions, UPC/EAN and collection number when available. The card and gallery titles use a regular-weight sans-serif font installed on the device. No font download is required.
+
+## Scheda film
+
+La filmografia conserva la foto associata al film selezionato. Dalle classifiche, o se la foto manca nella scheda, cerca il ritratto nei profili visibili della stessa persona. In assenza di una foto leggibile mostra le iniziali. Le cartelle predefinite sono `headshots/cast/` e `headshots/crew/`. Se è presente l’anno di nascita, includilo nel nome del file, ad esempio `Ada Luna 1970.jpg`.
+
+Apri una scheda per leggere la trama e vedere la regia e i cofanetti collegati. Puoi espandere Edizione, Caratteristiche tecniche, Cast e Credits con un clic, un tocco, Invio o Spazio. Le sezioni vuote sono omesse. Edizione raccoglie titolo originale, generi, paesi di origine, studi, distributori, paese di distribuzione, data di uscita, classificazione, regioni, UPC/EAN e numero di collezione quando disponibili. I titoli usano un carattere senza grazie a peso normale disponibile sul dispositivo.
 
 ## Statistics · People
 
