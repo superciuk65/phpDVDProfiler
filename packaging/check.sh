@@ -24,7 +24,7 @@ for kit in Docker Manuale; do
         test -s "$tmp/$kit/app/includes/$file.php"
         test ! -e "$tmp/$kit/app/$file.php"
     done
-    for file in incupdate imagedata device; do
+    for file in incupdate imagedata device run; do
         test -s "$tmp/$kit/app/import/$file.php"
         test ! -e "$tmp/$kit/app/$file.php"
     done
@@ -45,10 +45,16 @@ for kit in Docker Manuale; do
     test ! -e "$tmp/$kit/.env"
 done
 compose up --build -d
-curl -fsS --retry 15 --retry-delay 2 --retry-all-errors http://127.0.0.1:8123/ -o "$tmp/home"
-grep -q 'TEST0000000' "$tmp/home"
-curl -fsS http://127.0.0.1:8123/cineteca.php -o "$tmp/catalogue"
-test -s "$tmp/catalogue"
+# Cineteca loads the profiles separately after the homepage redirect.
+base=http://127.0.0.1:8123
+target=$(curl -fsSL --max-redirs 1 --retry 15 --retry-delay 2 --retry-all-errors \
+    "$base/" -o "$tmp/home" -w '%{url_effective}')
+test "$target" = "$base/cineteca.php"
+grep -q 'id="grid"' "$tmp/home"
+curl -fsS "$base/cineteca.php?catalogo=1" -o "$tmp/catalogue"
+grep -q 'TEST0000000' "$tmp/catalogue"
+curl -fsS "$base/index.php?classic=1" -o "$tmp/classic"
+grep -q 'TEST0000000' "$tmp/classic"
 years() {
     compose exec -T db sh -c 'MYSQL_PWD="$MARIADB_PASSWORD" mariadb -N -udvdtest dvdtest' <<< 'SELECT GROUP_CONCAT(productionyear ORDER BY id) FROM DVDPROFILER_dvd'
 }
