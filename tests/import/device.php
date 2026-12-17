@@ -1,5 +1,6 @@
 <?php
 if (PHP_SAPI !== 'cli') exit;
+require __DIR__.'/http.php';
 $url = 'http://127.0.0.1:8124/catalogue-update.php';
 $header = "X-Catalogue: update\r\n";
 if ($argc === 1) {
@@ -16,8 +17,7 @@ if ($argc === 1) {
             throw new Exception("Unexpected direct output from $module");
     }
 }
-$token = file_get_contents($url, false, stream_context_create(['http'=>['header'=>$header]]));
-$lines = function_exists('http_get_last_response_headers') ? http_get_last_response_headers() : $http_response_header;
+[$token, $lines] = testHttpResponse($url, stream_context_create(['http'=>['header'=>$header]]));
 if (!preg_match('/^[a-f0-9]{64}$/D', $token) ||
     !preg_match('/Set-Cookie: ([^;]+)/i', implode("\n", $lines), $cookie))
     throw new Exception('Missing CSRF session');
@@ -34,10 +34,9 @@ function postXml($status, $xml, $options=[], $name='test.xml', $csrf=true) {
     $body .= "--$boundary--\r\n";
     $headers = $header."Content-Type: multipart/form-data; boundary=$boundary\r\n";
     if ($csrf) $headers .= "X-CSRF-Token: $token\r\n";
-    $result = file_get_contents($url,false,stream_context_create(['http'=>[
+    [$result, $lines] = testHttpResponse($url, stream_context_create(['http'=>[
         'method'=>'POST','header'=>$headers,'content'=>$body,'ignore_errors'=>true
     ]]));
-    $lines = function_exists('http_get_last_response_headers') ? http_get_last_response_headers() : $http_response_header;
     if (!in_array((int)explode(' ', $lines[0])[1], (array)$status, true) || str_contains($result, 'Fatal error'))
         throw new Exception("Unexpected response ".$lines[0]);
     return $result;

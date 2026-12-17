@@ -2,6 +2,18 @@
 
 This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](https://github.com/superciuk65/phpDVDProfiler/blob/58e8e5c/CHANGES) for earlier releases.
 
+## 1.0.0-rc.2 — 2026-12-17
+
+- Fixed classic audio and subtitle search labels for untranslated languages (PR #36).
+
+- Kept cover size in Preferences only, added a localized title placeholder and updated the Italian Credits and Copertine labels. The purchase place filter now indicates restricted access when disabled.
+- Added direct Owned and All links to the catalogue heading. Removed the title field placeholder and updated the Italian labels to Posseduti and Tag.
+- Added the classic catalogue filters to Cineteca, including role and crew searches, edition locality, country of origin, ratings, media type and permission-controlled fields.
+- Added a search clear button that preserves filters and returns focus to the search field.
+
+- Fixed viewing statistics on MySQL 8.4 with ONLY_FULL_GROUP_BY enabled. Rating ties now use the most recent viewing date.
+- Expanded regression coverage for monthly statistics and rankings, added a MySQL 8.4 Compose configuration and removed deprecated PHP 8.5 response header access from HTTP tests.
+
 ## 1.0.0-rc.1 — 2026-12-13
 
 - Updated the README and both installation guides with the release candidate downloads and ordered upgrade steps from test-0.4.0.

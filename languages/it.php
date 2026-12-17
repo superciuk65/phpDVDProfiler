@@ -914,6 +914,11 @@ $lang['HDR10'] = "HDR10";
 $lang['DOLBYVISION'] = "Dolby Vision";
 
 // Modern catalogue
+$lang['CATALOGUE']['ownedLabel'] = "Posseduti";
+$lang['CATALOGUE']['creditsLabel'] = "Credits";
+$lang['CATALOGUE']['coversLabel'] = "Copertine";
+$lang['CATALOGUE']['placeHidden'] = "Accesso limitato";
+$lang['CATALOGUE']['tagLabel'] = "Tag";
 $lang['CATALOGUE']['library'] = "Collezione";
 $lang['CATALOGUE']['stats'] = "Statistiche";
 $lang['CATALOGUE']['classic'] = "Versione classica";

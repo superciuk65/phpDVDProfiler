@@ -29,8 +29,8 @@
  }
  function preferences(root){
   choice(root,labels.library,[['grid',labels.grid],['list',labels.list]],layout,v=>$(v).click());
-  choice(root,labels.COVERS,[...$('size').options].map(o=>[String(o.index),o.text]),String($('size').selectedIndex),v=>{
-   $('size').selectedIndex=Number(v);
+  choice(root,labels.COVERS,[labels.small,labels.medium,labels.large].map((name,i)=>[String(i),name]),String(coverSize),v=>{
+   coverSize=Number(v);
    setting('size',v);
    render();
   });

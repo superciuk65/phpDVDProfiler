@@ -498,7 +498,7 @@ global $uclass, $ws_watcher, $usejpgraph, $dolast, $domost, $dobest, $doworst, $
     if (($handleadult == 2) || (($handleadult == 1) && !$IsPrivate))
         $cmd .= " AND isadulttitle=0";
 
-    $cmd .= " GROUP BY lastname, firstname";
+    $cmd .= " GROUP BY u.uid, lastname, firstname ORDER BY lastname, firstname, u.uid";
     $sql = $db->sql_query($cmd) or die($db->sql_error());
     $numusers = $db->sql_numrows($sql);
     while ($row = $db->sql_fetch_array($sql)) {
@@ -775,7 +775,7 @@ global $uclass, $yclass, $ws_month, $usejpgraph, $dolast, $domost, $dobest, $dow
 
     for ($mth=$maxmonths;$mth>0;$mth--) {
         $yearmonth = sprintf('%04d-%02d', $year, $mth);
-        $cmd = "SELECT SUM(runningtime) AS runningtime, SUM(1) AS count, e.id FROM $DVD_TABLE d, $DVD_EVENTS_TABLE e ";
+        $cmd = "SELECT SUM(runningtime) AS runningtime, SUM(1) AS count FROM $DVD_TABLE d, $DVD_EVENTS_TABLE e ";
         $cmd .= "WHERE e.id=d.id AND e.uid=$uid AND SUBSTRING(timestamp,1,7)='$yearmonth' AND $ws_wb";
         if (($handleadult == 2) || (($handleadult == 1) && !$IsPrivate)) {
             $cmd .= " AND isadulttitle=0";
@@ -967,11 +967,10 @@ function mouseover($id, $title, $doimage, $topline) {
 global $db, $DVD_TABLE, $DVD_EVENTS_TABLE, $DVD_USERS_TABLE, $lang, $watched, $handleadult, $IsPrivate, $ws_wb, $ColScheme, $getimages, $img_webpath;
 
     $mouseline = 1;
-    $cmd = "SELECT DISTINCT * FROM $DVD_TABLE d, $DVD_EVENTS_TABLE e WHERE e.id=d.id AND e.id='$id' AND $ws_wb";
+    $cmd = "SELECT DISTINCT e.uid FROM $DVD_TABLE d, $DVD_EVENTS_TABLE e WHERE e.id=d.id AND e.id='$id' AND $ws_wb";
     if (($handleadult == 2) || (($handleadult == 1) && !$IsPrivate))
         $cmd .= " AND isadulttitle=0";
 
-    $cmd .= " GROUP BY e.uid";
     $sql6 = $db->sql_query($cmd) or die($db->sql_error());
     $unique = $db->sql_numrows($sql6);
     $db->sql_freeresult($sql6);
@@ -1250,7 +1249,7 @@ EOT;
             if (($handleadult == 2) || (($handleadult == 1) && !$IsPrivate))
                 $cmd .= " AND isadulttitle=0";
 
-            $cmd .= " GROUP BY $DVD_EVENTS_TABLE.id ORDER BY count DESC, sorttitle LIMIT $maxthumbs";
+            $cmd .= " GROUP BY $DVD_EVENTS_TABLE.id, title, reviewfilm, sorttitle ORDER BY count DESC, sorttitle LIMIT $maxthumbs";
             $sql9 = $db->sql_query($cmd) or die($db->sql_error());
             while ($row = $db->sql_fetch_array($sql9)) {
                 $id = $row['id'];
@@ -1285,11 +1284,11 @@ EOT;
 
         if ($dobest) {
             echo "<tr>";
-            $cmd = "SELECT DISTINCT $DVD_EVENTS_TABLE.id, title, reviewfilm FROM $DVD_EVENTS_TABLE LEFT JOIN $DVD_TABLE ON $DVD_EVENTS_TABLE.id=$DVD_TABLE.id WHERE $ws_wb AND reviewfilm > '0'";
+            $cmd = "SELECT $DVD_EVENTS_TABLE.id, title, reviewfilm FROM $DVD_EVENTS_TABLE LEFT JOIN $DVD_TABLE ON $DVD_EVENTS_TABLE.id=$DVD_TABLE.id WHERE $ws_wb AND reviewfilm > '0'";
             if (($handleadult == 2) || (($handleadult == 1) && !$IsPrivate))
                 $cmd .= " AND isadulttitle=0";
 
-            $cmd .= " ORDER BY reviewfilm DESC, timestamp DESC LIMIT $maxthumbs";
+            $cmd .= " GROUP BY $DVD_EVENTS_TABLE.id, title, reviewfilm ORDER BY reviewfilm DESC, MAX(timestamp) DESC LIMIT $maxthumbs";
             $sql10 = $db->sql_query($cmd) or die($db->sql_error());
             while ($row = $db->sql_fetch_array($sql10)) {
                 $id = $row['id'];
@@ -1322,11 +1321,11 @@ EOT;
 EOT;
         if ($doworst) {
             echo "<tr>";
-            $cmd = "SELECT DISTINCT $DVD_EVENTS_TABLE.id, title, reviewfilm FROM $DVD_EVENTS_TABLE LEFT JOIN $DVD_TABLE ON $DVD_EVENTS_TABLE.id=$DVD_TABLE.id WHERE $ws_wb AND reviewfilm > '0'";
+            $cmd = "SELECT $DVD_EVENTS_TABLE.id, title, reviewfilm FROM $DVD_EVENTS_TABLE LEFT JOIN $DVD_TABLE ON $DVD_EVENTS_TABLE.id=$DVD_TABLE.id WHERE $ws_wb AND reviewfilm > '0'";
             if (($handleadult == 2) || (($handleadult == 1) && !$IsPrivate))
                 $cmd .= " AND isadulttitle=0";
 
-            $cmd .= " ORDER BY reviewfilm, timestamp DESC LIMIT $maxthumbs";
+            $cmd .= " GROUP BY $DVD_EVENTS_TABLE.id, title, reviewfilm ORDER BY reviewfilm, MAX(timestamp) DESC LIMIT $maxthumbs";
             $sql11 = $db->sql_query($cmd) or die($db->sql_error());
             while ($row = $db->sql_fetch_array($sql11)) {
                 $id = $row['id'];
@@ -1551,7 +1550,7 @@ echo "<pre>\$me="; print_r($me);echo "\n\$profiles="; print_r($profiles);
     if ( $me_type == 'watched' ) {
 
 #   Check the namelist first
-        $cmd = "SELECT DISTINCT e.id,title,mediabannerfront,custommediatype,originaltitle,timestamp FROM $DVD_TABLE d, $DVD_EVENTS_TABLE e, $DVD_USERS_TABLE u WHERE e.id=d.id AND e.uid=u.uid AND $ws_wb";
+        $cmd = "SELECT DISTINCT e.id,title,d.sorttitle,mediabannerfront,custommediatype,originaltitle,timestamp FROM $DVD_TABLE d, $DVD_EVENTS_TABLE e, $DVD_USERS_TABLE u WHERE e.id=d.id AND e.uid=u.uid AND $ws_wb";
         $cmd .= " $me_filter AND firstname='$me_first' AND lastname='$me_last'";
     }
 
