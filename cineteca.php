@@ -21,12 +21,10 @@ if (!DisplayIfIsPrivateOrAlways($handleadult)) $visibility[] = 'isadulttitle=0';
 $commonScope = $visibility ? implode(' AND ', $visibility) : '1=1';
 $whereVisible = ($lists[$shelf] ?? '1=0').' AND '.$commonScope;
 $canWatch = is_readable('ws.php') && DisplayIfIsPrivateOrAlways($handlewatched);
-$canFilterTags = DisplayIfIsPrivateOrAlways($searchtags);
 $canFilterLocks = DisplayIfIsPrivateOrAlways($searchlocks);
-// Forwarded addresses alone cannot establish private access.
-$privatePurchase = $IsPrivate && !empty($_SERVER['REMOTE_ADDR'])
-    && !isset($_SERVER['HTTP_CLIENT_IP']) && !isset($_SERVER['HTTP_X_FORWARDED_FOR']);
-$canFilterPurchase = $displayplace == 0 || ($displayplace == 1 && $privatePurchase);
+$canFilterTags = $searchtags == 0 || ($searchtags == 1 && $directPrivate);
+$canDisplayTags = $displaytags == 0 || ($displaytags == 1 && $directPrivate);
+$canFilterPurchase = $displayplace == 0 || ($displayplace == 1 && $directPrivate);
 $canGallery = is_readable('gallery.php');
 
 // Classic labels contain HTML entities. Return plain text for JSON and DOM text nodes.
@@ -215,12 +213,12 @@ if (isset($_GET['film'])) {
         $features['feature'.$key] = strtoupper($key);
     }
     $columns = implode(',',array_keys($flags+$features));
-    if ($privatePurchase) {
+    if ($directPrivate && $privacySettings[1] === 1) {
         $columns .= ", CASE WHEN COALESCE(gift,0)=0 AND paid>0
             THEN TRIM(CONCAT_WS(' ',COALESCE(NULLIF(NULLIF(TRIM(purchaseprice),''),'0'),paid),purchasepricecurrencyid))
             END AS purchaseprice";
     }
-    $details = libraryRows("SELECT overview,countryoforigin,rating,upc,released,region,formataspectratio,formatvideostandard,
+    $details = libraryRows("SELECT overview,eastereggs,countryoforigin,rating,upc,released,region,formataspectratio,formatvideostandard,
         reviewfilm,reviewvideo,reviewaudio,reviewextras,featureother,$columns FROM $DVD_TABLE
         WHERE $whereVisible AND id=$quoted");
     if (!$details) {
@@ -228,6 +226,10 @@ if (isset($_GET['film'])) {
         libraryJson(null);
     }
     $film = &$details[0];
+    if ($canDisplayTags) {
+        $film['tags'] = array_column(libraryRows("SELECT DISTINCT fullyqualifiedname FROM $DVD_TAGS_TABLE
+            WHERE id=$quoted AND fullyqualifiedname<>'' ORDER BY fullyqualifiedname"), 'fullyqualifiedname');
+    }
     if (empty($film['purchaseprice'])) unset($film['purchaseprice']);
     $film['regions'] = catalogueRegions($film['region']);
     unset($film['region']);
@@ -407,13 +409,14 @@ $labels = $lang['CATALOGUE'];
 $labels['preferences'] = catalogueText($lang['PREFS']['USERPREFS']);
 foreach (['TOTAL','UNIQUEW','TOTRUN','VIEWER'] as $key) $labels[$key] = catalogueText($lang['WS'][$key]);
 foreach (['STUDIOS','MEDIACOMPANIES','RELEASEDATE','ORIGINALTITLE','CLEAR','ROLES','CREDITS','LOCALE','RATINGS','MEDIATYPE','PURCHASEPLACE','PURCHASEPRICE','LOCK','TAGS','MENU','LANGUAGES','LISTS','OWNED','ORDERED','WISHLIST','LOANED','WATCHED','FRONTGALLERY',
-          'BACKGALLERY','MISCLINKS','NEWRELEASES','CHOOSERSHORT','CHOOSERPICK','LOGIN','PASSWORD','REMOVE',
+          'BACKGALLERY','MISCLINKS','CHOOSERSHORT','CHOOSERPICK','LOGIN','PASSWORD','REMOVE',
           'COMPLETE','UPDATECOMPLETE','UPDATEINCOMPLETE','IMPORTTITLE','BOXSET','ADMIN','UPDATE','UPLOADM','TITLE','TITLES','NUMBER','GENRE','FORMAT','YEAR','COVERS','ACTOR','DIRECTOR','MEDIALANGUAGES','AUDIOFORMAT','REGIONSONDVD','ASPECTRATIO',
-          'SUBTITLES','DVDCOVER','RUNTIME','CLOSE','ALL','LOADING','UNKNOWN','OVERVIEW','CREDITHEAD','CAST','GENRES','COUNTRYOFORIGIN','LONGEST','SHORTEST',
+          'SUBTITLES','DVDCOVER','RUNTIME','CLOSE','ALL','LOADING','UNKNOWN','EASTEREGGS','OVERVIEW','CREDITHEAD','CAST','GENRES','COUNTRYOFORIGIN','LONGEST','SHORTEST',
           'DUALLAYERED','EXTRAS','DISCS','VOICE','UNCREDITED','DIRECTION','TOTRUNTIME','FORMATS','ACTORS',
           'DIRECTORS','SCREENWRITER','WRITER','PRODUCER','COMPOSER','CINEMATOGRAPHER','DIRECTOROFPHOTOGRAPHY','FILMEDITOR'] as $key) {
     $labels[$key] = catalogueText($lang[$key]);
 }
+$labels['updateMenu'] ??= $labels['UPDATE'];
 $labels['OWNED'] = $labels['ownedLabel'] ?? $labels['OWNED'];
 $labels['TAGS'] = $labels['tagLabel'] ?? $labels['TAGS'];
 $labels['CREDITS'] = $labels['creditsLabel'] ?? $labels['CREDITS'];
@@ -423,6 +426,13 @@ $labels['reset'] = catalogueText($lang['WS']['CLEAR']);
 $labels['noImage'] = catalogueText($lang['WS']['NOIMAGE']);
 $labels['reviews'] = array_map('catalogueText', $lang['REVIEWNAMES']);
 // Reuse local language icons without exposing the classic HTML to the browser.
+$labels['countryFlags'] = [];
+foreach ($CountryToLocality as $name=>$code) {
+    $file = "loc$code.gif";
+    if (is_file(__DIR__."/gfx/$file")) {
+        $labels['countryFlags'][catalogueText($lang['LOCALE'.$code] ?? $name)] = $file;
+    }
+}
 $labels['languageFlags'] = [];
 foreach ($alang_translation as $name=>$html) {
     if ($name === 'Georgian' || !preg_match('~src="gfx/([a-z]{2})[.]png"~', $html, $match)) continue;
@@ -439,8 +449,8 @@ $t = static fn($key) => catalogueHtml($labels[$key]);
 <title><?= $siteHeading ?> · phpDVDProfiler</title>
 <link rel="stylesheet" href="cineteca/stile.css?v=film6">
 <script type="application/json" id="catalogueLabels"><?= json_encode($labels, JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE) ?></script>
-<script defer src="cineteca/app.js?v=film5"></script>
-<script defer src="cineteca/menu.js?v=film5"></script>
+<script defer src="cineteca/app.js?v=flags1"></script>
+<script defer src="cineteca/menu.js?v=privacy1"></script>
 </head><body>
 <header><div class="wrap bar">
 <a class="brand" href="cineteca.php">

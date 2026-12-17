@@ -61,7 +61,7 @@ search dispatch around line 1296 and menu around line 1656. Modern references:
 | F1 | Film and edition metadata | Partial | Compare `index.php:3013–3084` with `cineteca.php:159–234` and `cineteca/app.js` sections/openFilm. The modal shows title, year, primary genre, duration, format, first origin, rating and number. Check original title, edition description, other origins, release date, regions and identifiers individually. |
 | F2 | Overview, reviews, discs and extras | Code only | The modal renders formatted overview, review categories, video, audio, subtitles, extras and disc sides. Test supported emphasis, unsafe markup, zero reviews, multiple sides and missing tracks. |
 | F3 | Studios, media companies and external film links | Missing | Classic studio/company blocks and MyLinks/IMDb handling in `index.php` have no equivalent in the detail payload. Verify URL safety before exposing links. |
-| F4 | Notes, Easter eggs and per-film tags | Missing | Compare classic blocks near lines 2677, 3169 and 3403. Respect separate display policies. Search permission alone must never expose private notes. |
+| F4 | Notes, Easter eggs and per-film tags | Partial | Tags and Easter eggs are available. Notes remain pending. Compare classic blocks near lines 2677, 3169 and 3403. Respect separate display policies. Search permission alone must never expose private notes. |
 | F5 | Financial and storage details | Partial | Purchase place and private price are available. Classic detail includes guarded purchase and SRP data and location/slot handling. Decide field visibility first. Verify both HTML and JSON for remote visitors. |
 | F6 | Cast and crew identity | Verified | Filmography tests distinguish equal numeric IDs across cast and crew, homonyms, repeated roles and hidden titles. |
 | F7 | People and related films | Code only | `cineteca/app.js` filmography and sections link credits, parents and children. Check headshots, aliases, voice and uncredited flags, custom roles, dividers and return focus. |
@@ -80,7 +80,7 @@ search dispatch around line 1296 and menu around line 1656. Modern references:
 | S5 | Cover size in Preferences | Verified | Chromium changed the Italian Copertine setting to large and retained it after reload at all three widths. |
 | S6 | Other preferences | Partial | Compare `userpref.php:132–152` with `cineteca/menu.js:30–59`. Modern preferences provide view, size, sort and theme. Review actor ordering, configurable columns, title description, sticky sets and image popups. |
 | S7 | Skins, frames and mobile view | Review | Decide whether to retain skin-specific content or settings from `processskin.php`, frame widths and `smallshow.php`. Verify responsive equivalents and legacy links before removal. |
-| S8 | External menu links | Code only | Both menus link to Invelos and release dates. No external availability check was made. |
+| S8 | External menu links | Code only | Cineteca links to Invelos Software and the phpDVDProfiler repository. The classic menu retains release dates. No external availability check was made. |
 
 ## Film detail follow-up (working tree)
 

@@ -52,6 +52,18 @@ if (($argv[1] ?? '') === 'server') {
     postXml(200,null,["source"=>"server"]);
     exit;
 }
+function privacyRequest($source, $value='') {
+    return json_decode(postXml(200,null,['source'=>$source,'visibility'=>$value]),true,512,JSON_THROW_ON_ERROR);
+}
+$initial = privacyRequest('privacyRead');
+if ($initial['saved'] || $initial['values'] !== [1,1,0,0]) throw new Exception('Unexpected privacy defaults');
+$save = ['source'=>'privacySave','visibility'=>'2222'];
+postXml(403,null,$save,'test.xml',false);
+postXml(401,null,$save+['auth_pass'=>'']);
+postXml(400,null,['source'=>'privacySave','visibility'=>'0000']);
+if (privacyRequest('privacyRead') !== $initial) throw new Exception('Unauthorized privacy change');
+privacyRequest('privacySave','2222');
+if (str_contains(file_get_contents($base.'cineteca.php'),'id="supplier"')) throw new Exception('Hidden supplier');
 $original = file_get_contents('collection.xml');
 $xml = str_replace(['2020','20245'],['1998','20246'],file_get_contents('tests/import/invalid.xml'));
 postXml(403,$xml,[],'test.xml',false);
@@ -67,3 +79,9 @@ if (!str_contains($report,'data-total="3" data-added="0" data-changed="2" data-r
     !str_contains($report,'id="theend"') || !str_contains($report,'20246') || str_contains($report,'phpdvd_ErrorExit') || file_get_contents('collection.xml') !== $original)
     throw new Exception('Device update failed');
 echo "PASS multipart upload, CSRF, authentication, validation and unchanged server XML\n";
+if (privacyRequest('privacyRead') !== ['values'=>[2,2,2,2],'saved'=>true]) throw new Exception('Lost privacy settings');
+privacyRequest('privacySave','0111');
+if (privacyRequest('privacyRead')['values'] !== [0,1,1,1]) throw new Exception('Privacy change failed');
+privacyRequest('privacyRestore');
+if (privacyRequest('privacyRead') !== $initial) throw new Exception('Privacy restore failed');
+echo "PASS authenticated privacy settings, persistence through import and restore\n";

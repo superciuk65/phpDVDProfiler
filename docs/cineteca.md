@@ -28,6 +28,16 @@ When hideowned is enabled the default owned list is empty and direct detail requ
 
 General search covers titles, original titles and primary directors. Titles accepts a leading `^` for prefix matching. Edition searches the edition description separately. The random chooser applies these text filters too.
 
+### Privacy settings
+
+Open Menu → Administration → Privacy with the existing update administrator credentials. The option requires browser updates to be enabled and configured. Access the panel over HTTPS or on localhost. Opening it does not change settings. Save and reload applies the four choices to the film details and filters in both interfaces. Purchase price can only be private or hidden. These controls do not disable independent statistics, exports or third-party plugins.
+
+Settings are stored as one CataloguePrivacyV1 row in the existing dvd_properties table, shared by sites using the same database and table prefix. Restore configuration file defaults removes this override. No PHP file is rewritten. Restore defaults before rolling back to a build without these controls and verify your original settings before allowing public access.
+
+**Italiano** — Apri Menu → Amministrazione → Riservatezza e usa le credenziali di aggiornamento su localhost o HTTPS. Le scelte si applicano alle schede e ai filtri di entrambe le interfacce dopo il salvataggio. Non coprono statistiche autonome, esportazioni o componenti esterni. Per nascondere completamente i Tag seleziona Nessuno sia nei filtri sia nella scheda. Il ripristino elimina solo le preferenze salvate nel database e torna ai valori dei file. I siti che condividono database e prefisso condividono anche queste scelte.
+
+Edition shows tag paths according to `$displaytags`. The filter independently follows `$searchtags`. Set both to 2 to hide tags completely, 1 for direct private connections or 0 for public access. Disc Easter eggs use a separate expandable section when available.
+
 Purchase place follows `$displayplace` (0 public, 1 private, 2 hidden). Positive purchase prices appear only in private detail requests for non-gifts, independently of purchase place. Private purchase fields require a direct connection recognized by the classic private network settings. Requests with Client-IP or X-Forwarded-For headers are excluded. Behind a reverse proxy, ensure that public requests cannot appear as direct local connections.
 
 Open a card to read the overview and see the director and related box sets. Expand Edition, Technical details, Cast or Credits individually with a click, tap, Enter or Space. Empty sections are omitted. Edition includes the original title, genres, origins, studios, distributors, locality, release date, rating, regions, UPC/EAN and collection number when available. The card and gallery titles use a regular-weight sans-serif font installed on the device. No font download is required.
@@ -70,7 +80,7 @@ Le lingue e i generi vengono caricati con il catalogo. Dopo 300 ms di pausa i ca
 
 In Statistiche → Cinema seleziona un record per vedere tutti i titoli a pari merito o una barra per aprire il gruppo corrispondente. Ogni profilo conta una volta per Paese e genere. Le percentuali di categorie sovrapposte possono quindi superare il 100% in totale. Le fasce di durata usano come base solo i profili con durata positiva, esclusi i cofanetti con contenuti visibili.
 
-In Statistics → Cinema, select a record to see all tied titles or a bar to see the matching group. Each profile counts once per country and genre, so percentages across overlapping categories may exceed 100% in total. Runtime bands use positive runtimes only and exclude boxes with visible contents.
+Country of origin uses the bundled locality flags when available. In Statistics → Cinema, select a record to see all tied titles or a bar to see the matching group. Each profile counts once per country and genre, so percentages across overlapping categories may exceed 100% in total. Runtime bands use positive runtimes only and exclude boxes with visible contents.
 
 Titoli somma i valori CountAs della lista selezionata. Le schede corrispondono alle voci del catalogo senza filtri dopo il raggruppamento dei cofanetti. I cofanetti comprendono tutti i profili con contenuti visibili, anche quelli annidati. I grafici e le classifiche includono anche i profili con CountAs a zero.
 

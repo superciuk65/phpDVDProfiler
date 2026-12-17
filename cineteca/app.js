@@ -370,6 +370,7 @@ function sections(f,d,extra){
   ['UPC / EAN',d.upc],
   [labels.PURCHASEPLACE,f.supplier==='Unknown'?'':f.supplier],
   [labels.PURCHASEPRICE,d.purchaseprice],
+  [labels.TAGS,d.tags?.join('\n')],
   [labels.NUMBER,+f.collectionnumber>0?f.collectionnumber:'']
  ]);
  const discs=d.discs.map(a=>{
@@ -384,6 +385,7 @@ function sections(f,d,extra){
   [labels.EXTRAS,d.features.join('  ·  ')],
   [labels.DISCS,discs]
  ]);
+ if(d.eastereggs?.trim())panel(labels.EASTEREGGS).append(overview(d.eastereggs));
  for(const [label,rows,kind] of [[labels.CAST,d.cast,'cast'],[labels.CREDITS,d.crew,'crew']]){
   if(rows.length)people(panel(label,rows.length),rows,kind);
  }
@@ -439,9 +441,11 @@ function statRow(panel,label,count,open,color,base=films.length,flag){
  if(flag){
   const img=node('img');
   img.alt='';
-  img.width=img.height=14;
+  const country=flag.endsWith('.gif');
+  img.width=country?26:14;
+  img.height=14;
   img.onerror=()=>img.remove();
-  img.src='gfx/'+flag+'.png';
+  img.src='gfx/'+flag;
   line.append(img);
  }
  if(color){
@@ -575,7 +579,7 @@ async function technicalStats(root){
    return values.map(value=>{
     const name=language(value);
     const code=labels.languageFlags[value];
-    if(/^[a-z]{2}$/.test(code))flags.set(name,code);
+    if(/^[a-z]{2}$/.test(code))flags.set(name,code+'.png');
     return name;
    });
   }
@@ -629,7 +633,7 @@ function cinemaStats(root,timed){
  const bands=['< 60','60–89','90–119','120–149','150–179','≥ 180'].map(s=>s+' min');
  profileChart(panels,labels.RUNTIME,timed,f=>[bands[ranges.filter(limit=>+f.runningtime>=limit).length]],
   ([a],[b])=>bands.indexOf(a)-bands.indexOf(b));
- profileChart(panels,labels.COUNTRYOFORIGIN,films,f=>f.countries||[]);
+ profileChart(panels,labels.COUNTRYOFORIGIN,films,f=>f.countries||[],null,new Map(Object.entries(labels.countryFlags||{})));
  profileChart(panels,labels.GENRES,films,f=>f.genres);
  profileChart(panels,labels.years,films,f=>[year(f)],([a],[b])=>(+b||0)-(+a||0));
  root.append(records,node('p',labels.cinemaNote,'meta'),panels);

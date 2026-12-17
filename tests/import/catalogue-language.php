@@ -20,7 +20,19 @@ if (!str_contains($html, 'id="menu"') ||
     !preg_match('~id="catalogueLabels">(.*?)</script>~s', $html, $matches)) {
     throw new RuntimeException('Unexpected catalogue header for '.$argv[1]);
 }
+if (!str_contains($html, 'href="https://www.invelos.com" target="_blank" rel="noopener noreferrer">Invelos Software') ||
+    !str_contains($html, 'href="https://github.com/superciuk65/phpDVDProfiler" target="_blank" rel="noopener noreferrer">phpDVDProfiler') ||
+    str_contains($html, 'joblo.com') ||
+    ($argv[1] === 'it' && $allowupdate && (!str_contains($html, 'data-page="update">Aggiornamento</button>') ||
+        !str_contains($html, 'class="primary">Aggiorna</button>')))) {
+    throw new RuntimeException('Unexpected catalogue menu for '.$argv[1]);
+}
 $messages = json_decode($matches[1], true, 512, JSON_THROW_ON_ERROR);
+foreach ([0, 4, 13, 17] as $code) {
+    $country = catalogueText($lang['LOCALE'.$code]);
+    if (($messages['countryFlags'][$country] ?? '') !== "loc$code.gif")
+        throw new RuntimeException('Unexpected country flag for '.$argv[1].' / '.$code);
+}
 $reference = (static function () {
     $TopX = 10;
     $xmlfile = $xmldir = $dbname = 'test';

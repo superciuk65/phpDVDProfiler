@@ -699,6 +699,10 @@ $db_schema_version = 'Unknown';
 $db = new sql_db($dbhost, $dbuser, $dbpasswd, $dbname, $dbport, false, $debugSQL, true);
 $db_Errors = $db->GetErrorState();
 
+// Capture configuration before the empty-tag check disables unused controls.
+$privacyDefaults = [(int)$displayplace, 1, (int)$searchtags, (int)$displaytags];
+$privacySettings = $privacyDefaults;
+$privacySaved = false;
 $collectiontypelist = array();
 if ($db_Errors['code'] == 0) {
     $result = $db->sql_query("SELECT * FROM $DVD_PROPERTIES_TABLE WHERE property NOT LIKE 'Rating%' ORDER BY property", 0, true);
@@ -710,6 +714,11 @@ if ($db_Errors['code'] == 0) {
     else {
         while ($item = $db->sql_fetchrow($result)) {
             switch ($item['property']) {
+            case 'CataloguePrivacyV1':
+                $privacySaved = true;
+                $privacySettings = preg_match('/^[012][12][012][012]$/D', (string)$item['value'])
+                    ? array_map('intval', str_split($item['value'])) : [2,2,2,2];
+                break;
             case 'db_schema_version':
                 $db_schema_version = $item['value'];
                 break;
@@ -759,6 +768,14 @@ if (!$WeCannotContinue && DisplayIfIsPrivateOrAlways($displayloaned)) {
         $displayloaned = 2;
 }
 
+$directPrivate = $IsPrivate && !empty($_SERVER['REMOTE_ADDR'])
+    && !isset($_SERVER['HTTP_CLIENT_IP']) && !isset($_SERVER['HTTP_X_FORWARDED_FOR']);
+if ($privacySaved) {
+    // Apply the same restrictions to both catalogues without trusting proxy headers.
+    [$displayplace, , $searchtags, $displaytags] = array_map(
+        static fn($mode) => $mode === 1 && !$directPrivate ? 2 : $mode, $privacySettings
+    );
+}
 if (!$WeCannotContinue && (DisplayIfIsPrivateOrAlways($searchtags) || DisplayIfIsPrivateOrAlways($displaytags))) {
     $sql = "SELECT COUNT(*) AS num FROM $DVD_TAGS_TABLE";
     $result = $db->sql_query($sql) or die($db->sql_error());
