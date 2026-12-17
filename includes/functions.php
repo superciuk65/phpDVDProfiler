@@ -511,6 +511,21 @@ function CheckSubnet($addr, $cidr) {
     return((IPv4ToDec($addr) & $subnetmask) == (IPv4ToDec($subnetbase) & $subnetmask));
 }
 
+// Keep catalogue pages and RSS film items within the same visible collections.
+function catalogueVisibility() {
+    global $hideowned, $hideordered, $hidewishlist, $removetabbed, $handleadult;
+    $lists = [];
+    foreach (['owned'=>$hideowned, 'ordered'=>$hideordered, 'wishlist'=>$hidewishlist] as $type=>$hidden) {
+        if (!$hidden) $lists[$type] = "collectiontype='$type'";
+    }
+    $lists['all'] = $lists ? '('.implode(' OR ', $lists).')' : '1=0';
+    $visibility = [];
+    if ($removetabbed) $visibility[] = "auxcolltype=''";
+    if (!DisplayIfIsPrivateOrAlways($handleadult)) $visibility[] = 'isadulttitle=0';
+    $commonScope = $visibility ? implode(' AND ', $visibility) : '1=1';
+    return [$lists, $commonScope];
+}
+
 function DisplayIfIsPrivateOrAlways($var) {
 global $IsPrivate;
     return(($var==0) || ($IsPrivate&&$var==1));

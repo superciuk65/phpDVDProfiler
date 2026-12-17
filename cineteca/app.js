@@ -320,7 +320,7 @@ async function filmography(a,kind){
  $('person').showModal();
  $('person').scrollTop=0;
  try {
-  const rows=await get('?'+new URLSearchParams({person:a.caid,kind}));
+  const rows=await get('?'+new URLSearchParams({person:a.caid,kind,...a.exclusions}));
   // Update only this dialog instance, even if another person was opened meanwhile.
   if(!a.photo && rows[0]?.photo)avatar.replaceWith(portrait({...a,photo:rows[0].photo}));
   const byId=new Map(films.map(f=>[f.id,f]));
@@ -419,7 +419,9 @@ function sections(f,d,extra){
   [labels.REGIONSONDVD,d.regions.join(', ')],
   ['UPC / EAN',d.upc],
   [labels.PURCHASEPLACE,f.supplier==='Unknown'?'':f.supplier],
+  [labels.PURCHASEDATE,d.bought],
   [labels.PURCHASEPRICE,d.purchaseprice],
+  [labels.SRP,d.listprice],
   [labels.TAGS,d.tags?.join('\n')],
   [labels.NUMBER,+f.collectionnumber>0?f.collectionnumber:'']
  ]);
@@ -438,6 +440,28 @@ function sections(f,d,extra){
   [labels.EXTRAS,d.features.join('  ·  ')],
   [labels.DISCS,discs]
  ]);
+ const links=panel(labels.MYLINKS);
+ const hosts=new Set();
+ function addLink(name,href){
+  let url;
+  try{url=new URL(href)}catch{return}
+  if(!['http:','https:'].includes(url.protocol)||url.username||url.password)return;
+  hosts.add(url.hostname);
+  const a=node('a',name||url.hostname,'filmUrl');
+  a.href=url.href;
+  a.target='_blank';
+  a.rel='noopener noreferrer';
+  links.append(a);
+ }
+ for(const link of d.links||[])addLink(link.name,link.url);
+ const hasDomain=domain=>[...hosts].some(h=>h===domain||h.endsWith('.'+domain));
+ if(!hasDomain('imdb.com')){
+  const ids=new Set();
+  for(const match of (d.notes||'').matchAll(/<\s*imdb(?:\s+number\s*=\s*["']?|\s*=\s*|\s*>\s*)(?:tt)?(\d{5,10})["']?\s*(?:<\/imdb|\/)?\s*>/gi))ids.add(match[1]);
+  if(ids.size)for(const id of ids)addLink('IMDb · tt'+id,'https://www.imdb.com/title/tt'+id+'/');
+  else addLink('IMDb','https://www.imdb.com/find/?s=tt&q='+encodeURIComponent(f.originaltitle||f.title));
+ }
+ if(!hasDomain('wikipedia.org'))addLink('Wikipedia','https://'+locale+'.wikipedia.org/w/index.php?search='+encodeURIComponent(f.title));
  if(d.notes?.trim())panel(labels.NOTES).append(node('p',d.notes));
  if(d.eastereggs?.trim())panel(labels.EASTEREGGS).append(overview(d.eastereggs));
  for(const [label,rows,kind] of [[labels.CAST,d.cast,'cast'],[labels.CREDITS,d.crew,'crew']]){
@@ -546,7 +570,7 @@ function showGroup(label,items){
  };
  more.click();
 }
-function rankingRows(panel,entries,kind,limit){
+function rankingRows(panel,entries,kind,limit,exclusions={}){
  panel.replaceChildren();
  if(!entries.length){
   panel.textContent=labels.noCredits;
@@ -559,18 +583,47 @@ function rankingRows(panel,entries,kind,limit){
   const index=(seen.get(a.actorname)||0)+1;
   seen.set(a.actorname,index);
   const label=names.get(a.actorname)>1?name+' ('+index+')':name;
-  statRow(panel,label,Number(a.titles),()=>filmography({...a,actorname:label},kind));
+  statRow(panel,label,Number(a.titles),()=>filmography({...a,actorname:label,exclusions},kind));
  }
 }
-async function peopleStats(root){
+function companyRows(list,companies,limit){
+ list.replaceChildren();
+ const sorted=[...companies].sort(([a,x],[b,y])=>y.size-x.size||a.localeCompare(b,locale));
+ for(const [name,items] of sorted.slice(0,limit)){
+  statRow(list,name,items.size,()=>showGroup(name,[...items].sort((a,b)=>a.title.localeCompare(b.title,locale))));
+ }
+ if(!sorted.length)list.textContent=labels.noTitles;
+}
+async function peopleStats(root,exclusions={},top=10){
+ root.replaceChildren();
  const loading=node('p',labels.LOADING);
  root.append(loading);
  try{
-  const data=await get('?rankings=people');
+  const data=await get('?'+new URLSearchParams({rankings:'people',...exclusions}));
+  const companies={studios:new Map(),distributors:new Map()};
+  for(const row of data.companies||[]){
+   const map=+row.distributor?companies.distributors:companies.studios;
+   const f=filmsById.get(row.id);
+   if(!f)continue;
+   if(!map.has(row.name))map.set(row.name,new Set());
+   map.get(row.name).add(f);
+  }
+  const filters=node('div',null,'switch statsSwitch');
+  for(const [key,title] of [['noTV',labels.noTV],['noVoice',labels.noVoice]]){
+   const filter=node('button',title);
+   filter.setAttribute('aria-pressed',String(!!exclusions[key]));
+   filter.onclick=()=>{
+    const next={...exclusions};
+    if(next[key])delete next[key];else next[key]='1';
+    peopleStats(root,next,top);
+   };
+   filters.append(filter);
+  }
   const controls=node('div',null,'switch statsSwitch topCounts');
   const panels=node('div',null,'panels peoplePanels');
   const categories={cast:labels.ACTORS,director:labels.DIRECTORS,writer:labels.writers,
-   producer:labels.producers,composer:labels.composers,camera:labels.cinematographers};
+   producer:labels.producers,composer:labels.composers,camera:labels.cinematographers,
+   studios:labels.STUDIOS,distributors:labels.MEDIACOMPANIES};
   const lists=new Map();
   for(const [kind,label] of Object.entries(categories)){
    const panel=node('article');
@@ -584,17 +637,19 @@ async function peopleStats(root){
    button.onclick=()=>{
     for(const option of controls.children)option.setAttribute('aria-pressed',String(option===button));
     for(const [kind,list] of lists){
-     rankingRows(list,data[kind],kind,limit);
+     top=limit;
+     if(companies[kind])companyRows(list,companies[kind],limit);
+     else rankingRows(list,data[kind],kind,limit,exclusions);
      list.scrollTop=0;
     }
    };
    controls.append(button);
   }
-  controls.firstChild.click();
-  root.replaceChildren(node('p',labels.chartsNote,'meta'),controls,panels);
+  controls.children[[10,25,50,100].indexOf(top)].click();
+  root.replaceChildren(node('p',labels.chartsNote,'meta'),filters,controls,panels);
  }catch{
   const retry=node('button',labels.rankingError,'statRow');
-  retry.onclick=()=>{retry.remove();peopleStats(root)};
+  retry.onclick=()=>{retry.remove();peopleStats(root,exclusions,top)};
   root.replaceChildren(retry);
  }
 }
@@ -699,7 +754,24 @@ function cinemaStats(root,timed){
  profileChart(panels,labels.COUNTRYOFORIGIN,films,f=>f.countries||[],null,new Map(Object.entries(labels.countryFlags||{})));
  profileChart(panels,labels.GENRES,films,f=>f.genres);
  profileChart(panels,labels.years,films,f=>[year(f)],([a],[b])=>(+b||0)-(+a||0));
- root.append(records,node('p',labels.cinemaNote,'meta'),panels);
+ const lengths=node('div',null,'panels');
+ const exclude=node('button',labels.noTV,'related');
+ function drawLengths(noTV){
+  exclude.setAttribute('aria-pressed',String(noTV));
+  lengths.replaceChildren();
+  const subset=timed.filter(f=>!noTV||!f.isTV);
+  for(const [label,order] of [[labels.LONGEST,-1],[labels.SHORTEST,1]]){
+   const panel=node('article');
+   panel.append(node('h2',label+' · Top 10'));
+   for(const f of [...subset].sort((a,b)=>order*(a.runningtime-b.runningtime)).slice(0,10))
+    panel.append(workButton(f,duration(f.runningtime)));
+   if(!subset.length)panel.append(node('p',labels.noTitles));
+   lengths.append(panel);
+  }
+ }
+ exclude.onclick=()=>drawLengths(exclude.getAttribute('aria-pressed')!=='true');
+ drawLengths(false);
+ root.append(records,node('p',labels.cinemaNote,'meta'),panels,exclude,lengths);
 }
 async function purchaseStats(root){
  root.replaceChildren(node('p',labels.LOADING));
@@ -857,6 +929,7 @@ get('?catalogo').then(rows=>{
   f.search=fold(group(f.title,f.originaltitle,f.primedirector));
   // Match individual discs in combo editions as well as the exact format.
   f.media=f.custommediatype?[f.custommediatype]:(f.format||'').split(' + ');
+  f.isTV=[f.primegenre,...(f.genres||[])].some(g=>g?.toLowerCase()==='television');
   const genres=[f.primegenre,...(f.genres||[])].filter(Boolean).map(g=>lookup(labels.genreNames,g).trim());
   f.genres=[...new Set(genres.filter(Boolean))];
   f.primegenre=lookup(labels.genreNames,f.primegenre);

@@ -296,7 +296,7 @@ global $getimages, $img_webpathf, $thumbnails;
                 $where .= " AND $key='" . $db->sql_escape($value) . "'";
                 break;
             case 'loaned':
-                $where .= " AND loaninfo!=''";
+                $where .= " AND 1=0";
                 break;
             default:
                 $res = $db->sql_query("SELECT collectiontype FROM $DVD_TABLE WHERE $key = '" . $db->sql_escape($value) . "'");

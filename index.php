@@ -12,9 +12,21 @@ if (isset($img)) $action = 'image';
 if (!isset($action)) $action = 'main';
 CheckOutOfDateSchema($action);
 
+// Redirect only direct homepage visits. Imports also include this file.
+if ($action === 'main' && empty($WeCannotContinue) && empty($classic_homepage)
+    && in_array($_SERVER['REQUEST_METHOD'] ?? '', ['GET', 'HEAD'], true)
+    && empty($_SERVER['QUERY_STRING']) && !$_GET && !$_POST
+    && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__
+    && is_readable(__DIR__.'/cineteca.php')) {
+    header('Cache-Control: private, no-store');
+    header('Location: cineteca.php', true, 302);
+    exit;
+}
+
 $iconPath = dirname($_SERVER['SCRIPT_NAME']) . '/gfx';
 
 if (!isset($collection)) $collection = $DefaultCollection;
+if ($collection === 'loaned') { http_response_code(410); exit; }
 
 $colno = array_search($collection, $collectiontypelist);
 if ($colno !== false)
@@ -23,7 +35,6 @@ if ($colno !== false)
 if ($collection != 'owned' &&
     $collection != 'ordered' &&
     $collection != 'wishlist' &&
-    $collection != 'loaned' &&
     $collection != 'all' &&
     substr($collection, 0, strlen('FJW-')) != 'FJW-' && // handle user-defined collections
     !is_numeric($collection)) { // handle tag-based urls
@@ -208,13 +219,6 @@ if ($action == 'update') {
 }
 
 if ($action == 'update' || $action == 'CompleteUpdate' || $action == 'UpdateStats') {
-    if (isset($NoImage))
-        $forumuser = '';
-    if ($action == 'CompleteUpdate') {
-        $delete = 1;
-        $UpdateLast = UpdateUpdateLast();
-    }
-    $remove_missing = true;     // default to not doing partial updates
 // This allows this to be used from the command-line if desired
     if ($inbrowser) {
         $authorized = false;
@@ -305,27 +309,9 @@ EOT;
                 $authorized = true;
             }
         }
-        if (!isset($remove_missing_fromui))
-            $remove_missing = false;
-// $db_fast_update is set from localsiteconfig. $db_fast_update_fromui is initially set by $db_fast_update
-// If _fromui is the same as _update then this does nothing. If it is different, it is an override from
-// SmartUpdater, and this overrides.
-        if (isset($db_fast_update_fromui))
-            $db_fast_update = true;
-        else
-            $db_fast_update = false;
     }
-    if ($LeaveMissing)
-        $remove_missing = false;
-
-    require_once __DIR__.'/import/incupdate.php';
-    HandleOutOfDateSchema($outputtext);
-    if ($action == 'UpdateStats') {
-        $UpdateLast['Offset'] = -2;
-    }
-    ProcessXMLCollection($outputtext);
-    DebugSQL($db, "$action");
-    exit;
+    define('DVD_IMPORT_READY', true);
+    require __DIR__.'/import/run.php';
 }
 
 function CleanTheHTMLIn(&$str) {
@@ -473,12 +459,6 @@ global $lang, $ReviewLabels;
 function ProjectAColumn($colname, &$dvd, $align) {
 global $lang, $reviewsort;
     switch ($colname) {
-    case 'loandue':
-        $colvalue = ($dvd['loandue'] === null? '': fix88595(ucwords(strftimeReplacement($lang['SHORTDATEFORMAT'], $dvd['loandue']))));
-        break;
-    case 'loaninfo':
-        $colvalue = $dvd['loaninfo'];
-        break;
     case 'productionyear':
         $colvalue = $dvd['productionyear'];
         break;
@@ -540,10 +520,6 @@ global $colnorange, $lang, $order, $reviewsort;
         $sepa = "$dvd[runningtime] $lang[FULLMINUTES]";
         $separator = $sepa;
         break;
-    case 'loaninfo':
-        $sepa = $dvd['loaninfo'];
-        $separator = $sepa;
-        break;
     case 'rating':
         $sepa = $dvd['rating'];
         $separator = $sepa;
@@ -554,10 +530,6 @@ global $colnorange, $lang, $order, $reviewsort;
         break;
     case 'genres':
         $sepa = $dvd['primegenre'];
-        $separator = $sepa;
-        break;
-    case 'loandue':
-        $sepa = fix88595(ucwords(strftimeReplacement($lang['DATEFORMAT'], $dvd['loandue'])));
         $separator = $sepa;
         break;
     case 'released':
@@ -605,10 +577,6 @@ global $colnorange, $lang, $order, $reviewsort;
     return;
 }
 
-if ($collection == 'loaned') {
-    $secondcol = 'loaninfo';
-    $thirdcol = 'loandue';
-}
 
 if (!isset($sort) || ($sort != $firstcol && $sort != $secondcol && $sort != $thirdcol)) {
     $sort = $$defaultsorttype;  // two $ takes the value of the variable named in the variable
@@ -621,14 +589,6 @@ function SetColumnTitles($colname, &$colvalue, &$colhover) {
 global $lang, $collection;
 
     switch ($colname) {
-    case 'loandue':
-        $colvalue = $lang['LOANDUE'];
-        $colhover = $lang['SORTLOANDUE'];
-        break;
-    case 'loaninfo':
-        $colvalue = $lang['LOANEE'];
-        $colhover = $lang['SORTLOANEE'];
-        break;
     case 'productionyear':
         $colvalue = $lang['YEAR'];
         $colhover = $lang['SORTYEAR'];
@@ -675,11 +635,6 @@ global $lang, $collection;
 function DisplayDecoration($str, &$dvd) {
 global $Highlight, $loanlength;
 
-    if ($dvd['loaninfo'] != '') {
-        $str = $Highlight['loaned']['open'] . $str . $Highlight['loaned']['close'];
-        if (date('U') > $dvd['loandue'])
-            $str = $Highlight['overdue']['open'] . $str . $Highlight['overdue']['close'];
-    }
     if ($dvd['last_n_days'] == 1) {
         $str = $Highlight['last_n_days']['open'] . $str . $Highlight['last_n_days']['close'];
     }
@@ -782,7 +737,6 @@ if ($action == 'nav') {
         'owned'     => 0,
         'ordered'   => 0,
         'wishlist'  => 0,
-        'loaned'    => 0,
         'all'       => 0
     );
     $noadult = '';
@@ -794,15 +748,6 @@ if ($action == 'nav') {
         $colltype = CustomTranslation(strtoupper(str_replace(' ', '', $items['collectiontype'])), $items['collectiontype']);
         $infoline .= "$items[itemcount] $colltype, ";
         $numincollection['all'] += $items['itemcount'];
-    }
-    if (DisplayIfIsPrivateOrAlways($displayloaned)) {
-        $db->sql_freeresult($result);
-        $result = $db->sql_query("SELECT SUM(countas) AS itemcount FROM $DVD_TABLE WHERE loaninfo != '' $noadult") or die($db->sql_error());
-        $items = $db->sql_fetchrow($result);
-        if ($items['itemcount'] != 0) {
-            $infoline .= "$items[itemcount] $lang[LOANED], ";
-            $numincollection['loaned'] = $items['itemcount'];
-        }
     }
     $db->sql_freeresult($result);
     $infoline .= "$numincollection[all] $lang[TOTAL]";
@@ -856,16 +801,13 @@ if ($action == 'nav') {
             $sel_title = 'selected';
     }
 
-    $sel_owned = $sel_ordered = $sel_loaned = $sel_wishlist = $sel_all = '';
+    $sel_owned = $sel_ordered = $sel_wishlist = $sel_all = '';
     switch ($collection) {
         case 'ordered':
             $sel_ordered = ' selected';
             break;
         case 'wishlist':
             $sel_wishlist = ' selected';
-            break;
-        case 'loaned':
-            $sel_loaned = ' selected';
             break;
         case 'all':
             $sel_all = ' selected';
@@ -1144,16 +1086,13 @@ EOT;
         echo "</select>\n";
     }
 
-    $optionordered = $optionwishlist = $optionowned = $optionloaned = $optionother = $optionaux = '';
+    $optionordered = $optionwishlist = $optionowned = $optionother = $optionaux = '';
     if (!$hideordered && $numincollection['ordered'] != 0)
         $optionordered = "<option value=ordered$sel_ordered>$lang[ORDERED]</option>";
     if (!$hidewishlist && $numincollection['wishlist'] != 0)
         $optionwishlist = "<option value=wishlist$sel_wishlist>$lang[WISHLIST]</option>";
     if (!$hideowned && $numincollection['owned'] != 0)
         $optionowned = "<option value=owned$sel_owned>$lang[OWNED]</option>";
-    if (!$hideloaned && $numincollection['loaned'] != 0)
-        if (DisplayIfIsPrivateOrAlways($displayloaned))
-            $optionloaned = "<option value=loaned$sel_loaned>$lang[LOANED]</option>";
     unset($numincollection);
 
     $coltnum = (substr($collection, 0, strlen('FJW-'))=='FJW-')?(int)substr($collection, strlen('FJW-')): -1;
@@ -1204,7 +1143,7 @@ $searchbutton&nbsp;$clearbutton</nobr>
 <tr>
 <td>
 <select name=collection onchange="this.form.submit()" style="font-weight:Bold">
-<option value=all$sel_all>$lang[ALL]</option> $optionowned $optionordered $optionwishlist $optionloaned $optionother $optionaux
+<option value=all$sel_all>$lang[ALL]</option> $optionowned $optionordered $optionwishlist $optionother $optionaux
 </select>
 </td>
 <td class=nav2><nobr>
@@ -1256,9 +1195,6 @@ case 'wishlist':
     $where = "collectiontype='wishlist'";
     if ($removetabbed)
         $where .= " AND auxcolltype=''";
-    break;
-case 'loaned':
-    $where = "loaninfo!=''";
     break;
 case 'all':
     $where = "1";
@@ -1380,10 +1316,6 @@ $nowhere = str_replace('%%BOXPARENT%%', '', $where);
 if ($action == 'main') {
     $cookiesort = isset($_COOKIE['cookiesort']) ? htmlentities($_COOKIE['cookiesort']) : '';
     $cookieorder = isset($_COOKIE['cookieorder']) ? htmlentities($_COOKIE['cookieorder']) : '';
-    if ($collection == 'loaned') {
-        $secondcol = 'loaninfo';
-        $thirdcol = 'loandue';
-    }
 
 // AGW start -- determine current sort order
     if ($cookiesort != '')
@@ -1396,8 +1328,6 @@ if ($action == 'main') {
         $order = $defaultorder[$sort];
     switch ($sort) {
     case 'runningtime':
-    case 'loaninfo':
-    case 'loandue':
     case 'productionyear':
     case 'released':
     case 'rating':
@@ -1513,8 +1443,6 @@ EOT;
 if ($action == 'menu') {
     switch ($sort) {
     case 'runningtime':
-    case 'loaninfo':
-    case 'loandue':
     case 'productionyear':
     case 'released':
     case 'rating':
@@ -1551,20 +1479,12 @@ if ($action == 'menu') {
         'owned'     => 0,
         'ordered'   => 0,
         'wishlist'  => 0,
-        'loaned'    => 0,
         'all'       => 0
     );
     $result = $db->sql_query("SELECT collectiontype, COUNT(*) AS itemcount FROM $DVD_TABLE GROUP BY collectiontype") or die($db->sql_error());
     while ($items = $db->sql_fetchrow($result)) {
         $numincollection[$items['collectiontype']] = $items['itemcount'];
         $numincollection['all'] += $items['itemcount'];
-    }
-    if (DisplayIfIsPrivateOrAlways($displayloaned)) {
-        $db->sql_freeresult($result);
-        $result = $db->sql_query("SELECT COUNT(*) AS itemcount FROM $DVD_TABLE WHERE loaninfo != ''") or die($db->sql_error());
-        $items = $db->sql_fetchrow($result);
-        if ($items['itemcount'] != 0)
-            $numincollection['loaned'] = $items['itemcount'];
     }
     $db->sql_freeresult($result);
 
@@ -1576,7 +1496,7 @@ if ($action == 'menu') {
 
 // removed DISTINCT to repair broken order by
 // added back to support searches finding single entries per profile
-    $stuff = 'dvd.id,dvd.title,originaltitle,sorttitle,description,dvd.productionyear,wishpriority,collectionnumber,released,gift,giftuid,purchasedate,boxchild,dvd.rating,primegenre,primedirector,dvd.runningtime,loaninfo,loandue,reviewfilm,reviewaudio,reviewvideo,reviewextras';
+    $stuff = 'dvd.id,dvd.title,originaltitle,sorttitle,description,dvd.productionyear,wishpriority,collectionnumber,released,gift,giftuid,purchasedate,boxchild,dvd.rating,primegenre,primedirector,dvd.runningtime,reviewfilm,reviewaudio,reviewvideo,reviewextras';
     if ($AddFormatIcons != 2)
         $stuff .= ',builtinmediatype,custommediatype';
 # Find the start of a letter.
@@ -1708,10 +1628,6 @@ EOT;
 EOT;
     if (!$hidewishlist && $numincollection['wishlist'] != 0) echo <<<EOT
     momItems[num++]=["$lang[WISHLIST]", "$PHP_SELF?sort=sorttitle&amp;order=asc&amp;collection=wishlist&amp;searchby=$searchby&amp;searchtext=$searchurl", "_top"]
-
-EOT;
-    if (!$hideloaned && $numincollection['loaned'] != 0) echo <<<EOT
-    momItems[num++]=["$lang[LOANED]", "$PHP_SELF?sort=sorttitle&amp;order=asc&amp;collection=loaned&amp;searchby=$searchby&amp;searchtext=$searchurl", "_top"]
 
 EOT;
     echo <<<EOT
@@ -2843,26 +2759,11 @@ if ($action == 'show') {
 //
         if ($IsPrivate) {
             $locname = $lang['LOCATION'];
-            if ($dvd['loaninfo'] == '')
-                $locval = "<b>$locval</b>";
-            else
-                $locval = "<b>$lang[LOANEDTO] $dvd[loaninfo] - $locval</b>";
-//          $dvd['purchprice'] = my_money_format($dvd['purchasepricecurrencyid'], $dvd['paid'])." $dvd[purchasepricecurrencyid]";
+            $locval = "<b>$locval</b>";
             $dvd['purchaseprice'] .= " $dvd[purchasepricecurrencyid]";
         }
         else {
-            $locname = $lang['STATUS'];
-            if ($dvd['loaninfo'] != '')
-                $locval = $lang['LOANEDOUT'];
-            else {
-                $locval = $lang['NOTLOANEDOUT'];
-                foreach ($borrowers as $key => $cidr) {
-                    if (CheckSubnet($remote_ip, $cidr)) {
-                        $locval = "$lang[BORROWME] <a style='text-decoration:underline' href='BorrowADVD.php?mediaid=$dvd[id]'>$lang[CLICKHERE]</a>";
-                        break;
-                    }
-                }
-            }
+            $locname = $locval = '';
             $dvd['purchaseprice'] = $lang['HIDDEN'];
         }
         if ($dvd['collectiontype'] != 'owned')

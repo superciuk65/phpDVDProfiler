@@ -765,14 +765,8 @@ $WeCannotContinue = false;
 if ($db_schema_version != $code_schema_version)
     $WeCannotContinue = true;
 
-if (!$WeCannotContinue && DisplayIfIsPrivateOrAlways($displayloaned)) {
-    $sql = "SELECT COUNT(*) AS num FROM $DVD_TABLE WHERE loaninfo!=''";
-    $result = $db->sql_query($sql) or die($db->sql_error());
-    $item = $db->sql_fetchrow($result);
-    $db->sql_freeresult($result);
-    if ($item['num'] == 0)
-        $displayloaned = 2;
-}
+$displayloaned = 2;
+$hideloaned = true;
 
 $directPrivate = $IsPrivate && !empty($_SERVER['REMOTE_ADDR'])
     && !isset($_SERVER['HTTP_CLIENT_IP']) && !isset($_SERVER['HTTP_X_FORWARDED_FOR']);

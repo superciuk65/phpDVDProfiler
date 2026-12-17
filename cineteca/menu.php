@@ -17,7 +17,7 @@ $basicLogin = !$force_formlogin && preg_match('/Apache/i', $_SERVER['SERVER_SOFT
 <div>
 <section>
 <h3><i data-i="shelf"></i><?= $t('LISTS') ?></h3>
-<?php foreach (['owned','ordered','wishlist','loaned','all'] as $key):
+<?php foreach (['owned','ordered','wishlist','all'] as $key):
     if ($key !== 'all' && empty($counts[$key])) continue; ?>
 <a href="?shelf=<?= $key ?>" <?= $shelf === $key ? 'aria-current="page"' : '' ?>><?= $t(strtoupper($key)) ?><small><?= (int)$counts[$key] ?></small></a>
 <?php endforeach; ?>

@@ -6,7 +6,7 @@ Menu → About phpDVDProfiler shows the installed build, contributors and extern
 
 The catalogue loads metadata once per selected list, starting with owned titles. Filtering and sorting run locally. Details load on demand. Check covers, actors, reviews, audio, subtitles and links between box sets and their visible contents. Filmographies retain the selected film’s portrait. When opened from rankings or a credit without a photo, they look for a portrait among visible profiles for that person. Missing or unreadable portraits use initials. Use local, web-accessible paths relative to the application, normally `headshots/cast/` and `headshots/crew/`, and the classic JPEG naming rules (for example `Ada Luna.jpg` or `Ada Luna 1970.jpg` when a birth year is stored). Browser preferences persist locally. Open Menu in the header to change lists, browse the galleries, review viewing history, choose a film or manage preferences. Use the back arrow to return to the menu and Escape to close it. Statistics and list selection use the main catalogue area. Only external resources open another tab.
 
-List counts include individual profiles inside box sets. The grid groups those profiles under their outer box. Empty and hidden lists are omitted. All combines visible owned, ordered and wish list profiles. Loans require loan visibility. The same list scope applies to details, credits, statistics and viewing history.
+List counts include individual profiles inside box sets. The grid groups those profiles under their outer box. Empty and hidden lists are omitted. All combines visible owned, ordered and wish list profiles. The same list scope applies to details, credits, statistics and viewing history.
 
 Front covers display the same format badges as catalogue cards. Rear covers remain unlabelled. Both galleries follow catalogue filters, sorting and box-set grouping. Searching for an included disc shows the outer cover when available. Enable `$BackGallery` for the rear gallery and `$AllowChooser` for random selection. The chooser uses catalogue search and credits plus genre, format, year, audio and subtitle criteria. Viewing statistics require access under `$handlewatched`. Filter the history by year or viewer and open a title to see its details.
 
@@ -60,11 +60,11 @@ La filmografia conserva la foto associata al film selezionato. Dalle classifiche
 
 Apri una scheda per leggere la trama e vedere la regia e i cofanetti collegati. Puoi espandere Edizione, Caratteristiche tecniche, Cast e Credits con un clic, un tocco, Invio o Spazio. Le sezioni vuote sono omesse. Edizione raccoglie titolo originale, generi, paesi di origine, studi, distributori, paese di distribuzione, data di uscita, classificazione, regioni, UPC/EAN e numero di collezione quando disponibili. I titoli usano un carattere senza grazie a peso normale disponibile sul dispositivo.
 
-## Statistics · People
+## Statistics · Rankings
 
-Choose Top 10, 25, 50 or 100 to change all six rankings. Select a name to open the corresponding role-specific filmography. Rankings count distinct visible profiles per person, including profiles with CountAs zero. Ties are ordered by name and then by ID. The overview keeps its original Top 10.
+Choose Top 10, 25, 50 or 100 to change all eight rankings. Select a name to open the corresponding role-specific filmography. Rankings count distinct visible profiles per person, including profiles with CountAs zero. Ties are ordered by name and then by ID. The overview keeps its original Top 10.
 
-## Statistiche · Persone
+## Statistiche · Classifiche
 
 Scegli Top 10, 25, 50 o 100 per tutte le classifiche. Seleziona un nome per vedere la filmografia relativa al ruolo. Ogni profilo visibile conta una sola volta per persona e categoria, anche con CountAs a zero. A parità di conteggio si ordina per nome e poi per ID. La panoramica conserva le Top 10 originali.
 
@@ -113,3 +113,53 @@ Le classifiche vengono richieste alla prima apertura. Ogni persona conta una vol
 The modern catalogue uses the classic interface language cookie when allowed. Reload after changing languages. The heading and browser tab use the translated site title for the active language, falling back to the configured site title. The header identifies phpDVDProfiler. Set `$sitelogo = 'images/logo.svg';` in localsiteconfig.php to replace its icon. Use a trusted local PNG, JPEG, WebP or SVG under the application directory. The browser loads SVG as an image. The built-in icon remains visible if loading fails. The existing URL and saved display preferences are unchanged.
 
 Each `languages/xx.php` file supplies CATALOGUE messages alongside the shared classic labels. The Danish setting dk maps to the browser language tag da. Collection metadata and user-entered values are preserved in storage.
+
+## RSS film links
+
+Set `$collectionurl = 'https://example.invalid/collection/';` in `localsiteconfig.php`, replacing the example with your installation URL. RSS items open the corresponding Cineteca shelf and profile. Set `$rss_classic_links = true;` to restore classic links. Purchase dates appear only for owned titles on direct private connections with private purchase prices enabled. Feed order can still reflect purchase order.
+
+## Collegamenti RSS ai film
+
+In `localsiteconfig.php` imposta `$collectionurl = 'https://example.invalid/collection/';` sostituendo l’esempio con l’indirizzo dell’installazione. I link RSS aprono la scheda nella raccolta corrispondente di Cineteca. Per ripristinare i link classici imposta `$rss_classic_links = true;`. La data di acquisto appare solo per i titoli posseduti su connessioni private dirette con i prezzi di acquisto abilitati in privato. L’ordine del feed può comunque riflettere quello degli acquisti.
+
+## Optional upload plug-in
+
+The Upload menu requires a separately installed `upload.php`. The built-in XML importer works without it. Cineteca requests the form and submits files through `catalogue-update.php` with the `X-Catalogue: upload` header and a CSRF token on POST. Only `upload` and `uploadxml` actions are accepted. The plug-in must enforce its own authentication and read form data from `$_POST` and `$_FILES`. Custom fields are not exported as global variables. Only a synthetic plug-in has been tested.
+
+## Plug-in di caricamento facoltativo
+
+La voce di caricamento richiede un file `upload.php` installato separatamente. L’importazione XML integrata funziona anche senza. Cineteca richiede il modulo e invia i file tramite `catalogue-update.php` con l’intestazione `X-Catalogue: upload` e un token CSRF per le richieste POST. Sono ammesse solo le azioni `upload` e `uploadxml`. Il plug-in deve gestire l’autenticazione e leggere i dati da `$_POST` e `$_FILES`. I campi personalizzati non diventano variabili globali. Le prove hanno usato un plug-in simulato.
+
+## Viewing statistics and galleries
+
+Cineteca no longer checks for ws.php or gallery.php. Keep these files for the classic interface. If you previously removed them to hide features, set the corresponding options in localsiteconfig.php before upgrading.
+
+- `$handlewatched = 1;` (default) limits history to direct private connections. Requests carrying Client-IP or X-Forwarded-For are excluded. Use 0 for public access or 2 to disable history.
+- `$catalogueGallery = false;` hides both gallery entries and disables the rear gallery feed. Individual cover images remain accessible. Galleries are enabled by default when `$getimages > 0`. The rear gallery additionally requires `$BackGallery = true;`.
+
+## Statistiche di visione e gallerie
+
+Cineteca funziona anche senza ws.php e gallery.php. Conservali per l’interfaccia classica. Se li avevi rimossi per nascondere le funzioni, imposta le opzioni corrispondenti in localsiteconfig.php prima di aggiornare.
+
+- `$handlewatched = 1;` (predefinito) limita la cronologia alle connessioni private dirette. Sono escluse le richieste con intestazioni Client-IP o X-Forwarded-For. Usa 0 per consentire l’accesso pubblico o 2 per disattivare la cronologia.
+- `$catalogueGallery = false;` nasconde entrambe le gallerie e disattiva l’elenco dei retro. Le singole copertine restano accessibili. Le gallerie sono abilitate di default con `$getimages > 0`. Per quella posteriore serve anche `$BackGallery = true;`.
+
+## Statistics and film details after RC4
+
+Rankings includes studios and distributors. Each row opens the matching visible profiles. Exclude TV removes the Television genre, including secondary genres. Exclude voice roles applies only to cast rows. A person with a non-voice role in the same profile still counts once. Cinema lists the ten longest and shortest known runtimes, with a separate TV switch.
+
+Viewing history filters by viewer, year and month. Recent and title order show individual events. Most watched groups repeats by profile. Best and worst use the film review, excluding unrated titles, and are hidden if no positive ratings are available. Totals reflect all events in the selected period.
+
+The edition panel follows private purchase settings for dates and additionally checks displaySRP for list prices. My Links opens HTTP(S) links in a new tab. Imported links are visible to visitors who can see the profile. Review URLs before publishing a collection. IMDb and Wikipedia searches are offered if the profile lacks those links. IMDb IDs in notes are used only when notes are already visible.
+
+Loan management is retired. Old request and reminder scripts return HTTP 410 and send no mail. Disable any scheduled reminder job. Existing XML and database fields are preserved.
+
+## Statistiche e scheda film dopo la RC4
+
+In Classifiche trovi anche studi e distributori. Ogni riga apre i profili corrispondenti. Escludi TV considera anche i generi secondari. Escludi doppiaggio riguarda solo il cast. Un attore con un altro ruolo nello stesso film resta conteggiato una volta. Cinema elenca i dieci titoli più lunghi e più brevi con durata nota, con un filtro TV indipendente.
+
+La cronologia si filtra per spettatore, anno e mese. Le viste per data e titolo mostrano le singole visioni. Più visti raggruppa le ripetizioni per profilo. Le classifiche migliori e peggiori usano il voto del film ed escludono i titoli senza voto. Se mancano voti positivi, queste due opzioni restano nascoste. I totali riguardano tutte le visioni del periodo selezionato.
+
+In Edizione la data segue la privacy degli acquisti. Il prezzo consigliato richiede anche il permesso displaySRP. I miei collegamenti apre link HTTP(S) in nuove schede. I link importati sono visibili a chi può consultare il profilo. Verifica gli indirizzi prima di pubblicare una collezione. In assenza di collegamenti specifici sono disponibili le ricerche IMDb e Wikipedia. Gli identificativi IMDb nelle note sono usati solo quando le note sono già visibili.
+
+La gestione dei prestiti è stata ritirata. I vecchi script di richiesta e promemoria rispondono con HTTP 410 e non inviano email. Disattiva eventuali promemoria pianificati. I campi XML e i dati esistenti nel database restano invariati.

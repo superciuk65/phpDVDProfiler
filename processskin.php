@@ -263,8 +263,7 @@ $lang_en_WISHNAME[6] = 'Not Set';
     $retval .= "\tvar DP_PurchasePrice = \"$dvd[purchaseprice]\";\r\n";
     $retval .= "\tvar DP_LastEdited = new Date(" . JSDate($dvd['lastedited'], '1899,11,30,1,0,0', true) . ");\r\n";
     $retval .= "\tvar DP_LastWatched = new Date(" . JSDate($dvd['lastwatched'], '1899,11,30') . ");\r\n";
-    $retval .= "\tvar DP_LoanedTo = \"$dvd[loaninfo]\";\r\n";
-    $retval .= "\tvar DP_LoanDue = new Date(" . JSDate($dvd['loandue'], '1899,11,30') . ");\r\n";
+
     if ($comments) $retval .= "\r\n";
     if ($comments) $retval .= "// Review\r\n";
     $retval .= "\tvar DP_ReviewFilm = $dvd[reviewfilm];\r\n";
@@ -471,43 +470,9 @@ global $dvd, $lang;
     }
     return($ret);
 }
-function loandue($param) {
-// DVDPro BUG - ifoverdue seems broken ... it displays if _not_ overdue
-global $dvd, $lang;
-    $ifoverdue = ProcessAParameter($param, 'IFOVERDUE', 'string', '');
-    print_param($param, array('NAME','IFOVERDUE'));
-
-    if ($dvd['loandue'] == 0)
-        return('');
-
-    $late = (($dvd['loandue'] - time()) < 0);
-    if ($ifoverdue == '') {
-        $ret = fix88595(ucwords(strftimeReplacement($lang['SKINDATEFORMAT'], $dvd['loandue'])));
-    }
-    else {
-        if ($late)
-            $ret = '';
-        else
-            $ret = $ifoverdue;
-    }
-    return($ret);
-}
-function loanedto($param) {
-global $dvd;
-    $ifloaned = ProcessAParameter($param, 'IFLOANED', 'string', '');
-    $ifnotloaned = ProcessAParameter($param, 'IFNOTLOANED', 'string', '');
-    print_param($param, array('NAME','IFLOANED','IFNOTLOANED'));
-
-    if ($dvd['loaninfo'] == '') {
-        $ret = $ifnotloaned;
-    }
-    else {
-        $ret = $dvd['loaninfo'];
-        if ($ifloaned != '')
-            $ret = $ifloaned;
-    }
-    return($ret);
-}
+// Retain empty placeholders for installed skins.
+function loandue($param) { return ''; }
+function loanedto($param) { return ''; }
 function sorttitle($param) {
 global $dvd;
     print_param($param, array('NAME'));
