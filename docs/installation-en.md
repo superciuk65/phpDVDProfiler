@@ -8,13 +8,13 @@ Use a computer with a local browser. On an iPad, 127.0.0.1 points to the iPad it
 
 **1.0.0-rc.2** updates catalogue filters, MySQL viewing statistics and classic audio and subtitle searches.
 
-**Fresh installation** — download [WAMP.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.0.0-rc.2/WAMP.zip) and follow the local web installer section. Use an empty database.
+**Fresh installation** — download [phpDVDProfiler-WAMP.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.0.0-rc.2/phpDVDProfiler-WAMP.zip) and follow the local web installer section. Use an empty database.
 
 **Existing site** — back up the files and database outside www. Start at your installed version and follow each row in order through 0.9.0. Read each step below and verify the catalogue before continuing. Then apply the RC2 update below. Never run schema.sql or rerun the installer on an existing catalogue. See the historical notes at the end for builds before 0.4.0.
 
 The current source passed Linux regression tests with MySQL 8.4.13 on PHP 8.2, 8.4 and 8.5 and with MariaDB 10.11 on PHP 8.2 and 8.4. MySQL 8.0 and native Windows WAMP remain untested.
 
-**From RC1, temporary filter patches or test-0.9.0** — back up files and database outside the web root. Extract [RC1-to-RC2.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.0.0-rc.2/RC1-to-RC2.zip) into the application directory, preserving paths. Replace the files, refresh with Ctrl + F5 and check filters and viewing statistics. Keep `ONLY_FULL_GROUP_BY` enabled. No schema change or reimport is required.
+**From RC1, temporary filter patches or test-0.9.0** — back up files and database outside the web root. Extract [phpDVDProfiler-RC1-to-RC2.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.0.0-rc.2/phpDVDProfiler-RC1-to-RC2.zip) into the application directory, preserving paths. Replace the files, refresh with Ctrl + F5 and check filters and viewing statistics. Keep `ONLY_FULL_GROUP_BY` enabled. No schema change or reimport is required.
 
 | From | To | Package |
 |---|---|---|
@@ -88,8 +88,8 @@ For the optional reverse box-set index, extract [phpDVDProfiler-boxset-index.zip
 
 Extract the GitHub Actions artifact and select one kit, or download a kit from the [releases page](https://github.com/superciuk65/phpDVDProfiler/releases). The automatic source archives lack the demo configuration.
 
-- **DVD-Docker-*.zip** — Docker Compose v2. PHP and MariaDB run in containers. Stopping the database erases the demo data.
-- **DVD-Manuale-*.zip** — Bash, PHP 8.2 CLI and MariaDB 10.11 on a dedicated local test machine. Data persists after shutdown.
+- **phpDVDProfiler-Docker-*.zip** — Docker Compose v2. PHP and MariaDB run in containers. Stopping the database erases the demo data.
+- **phpDVDProfiler-Manuale-*.zip** — Bash, PHP 8.2 CLI and MariaDB 10.11 on a dedicated local test machine. Data persists after shutdown.
 
 Compare the ZIP digest with SHA256SUMS.txt using `sha256sum` (Linux), `shasum -a 256` (macOS) or `Get-FileHash` (PowerShell) followed by the filename. Extract into a new directory and open a terminal there. Keep port 8123 free.
 

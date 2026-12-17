@@ -8,13 +8,13 @@ Usa un computer e il browser dello stesso computer. Su iPad, 127.0.0.1 indica l�
 
 **1.0.0-rc.2** aggiorna i filtri di Cineteca, le statistiche di visione su MySQL e la ricerca delle lingue nella pagina classica.
 
-**Nuova installazione** — scarica [WAMP.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.0.0-rc.2/WAMP.zip) e segui la sezione Installer web locale. Usa un database vuoto.
+**Nuova installazione** — scarica [phpDVDProfiler-WAMP.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.0.0-rc.2/phpDVDProfiler-WAMP.zip) e segui la sezione Installer web locale. Usa un database vuoto.
 
 **Sito esistente** — salva una copia dei file e del database fuori da www. Parti dalla riga della tua versione e procedi in ordine fino alla 0.9.0. Segui le istruzioni di ciascun passaggio e verifica il catalogo prima di continuare. Poi applica l’aggiornamento RC2 descritto sotto. Non eseguire schema.sql e non rilanciare l'installer. Per versioni precedenti alla 0.4.0 consulta le note storiche in fondo.
 
 I test sul codice corrente sono passati su Linux con MySQL 8.4.13 e PHP 8.2, 8.4 e 8.5 e con MariaDB 10.11 e PHP 8.2 e 8.4. Restano da verificare MySQL 8.0 e WAMP su Windows.
 
-**Da RC1, patch temporanee o test-0.9.0** — salva una copia dei file e del database fuori da www. Estrai [RC1-to-RC2.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.0.0-rc.2/RC1-to-RC2.zip) nella cartella del programma mantenendo i percorsi. Sostituisci i file e premi Ctrl + F5. Verifica filtri e statistiche di visione. Lascia attivo `ONLY_FULL_GROUP_BY`. Non occorre modificare lo schema o reimportare la collezione.
+**Da RC1, patch temporanee o test-0.9.0** — salva una copia dei file e del database fuori da www. Estrai [phpDVDProfiler-RC1-to-RC2.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.0.0-rc.2/phpDVDProfiler-RC1-to-RC2.zip) nella cartella del programma mantenendo i percorsi. Sostituisci i file e premi Ctrl + F5. Verifica filtri e statistiche di visione. Lascia attivo `ONLY_FULL_GROUP_BY`. Non occorre modificare lo schema o reimportare la collezione.
 
 | Da | A | Pacchetto |
 |---|---|---|
@@ -94,8 +94,8 @@ Solo se hai creato tu questo indice con lo script, verificane la definizione e u
 
 Estrai l’archivio di GitHub Actions e scegli un pacchetto, oppure scaricalo dalla [pagina delle release](https://github.com/superciuk65/phpDVDProfiler/releases). Gli archivi automatici del codice sorgente sono privi della configurazione demo.
 
-- **DVD-Docker-*.zip** — Docker Compose v2. PHP e MariaDB girano nei container. Arrestando il database perdi i dati demo.
-- **DVD-Manuale-*.zip** — Bash, PHP 8.2 CLI e MariaDB 10.11 su una macchina locale dedicata ai test. I dati restano dopo lo spegnimento.
+- **phpDVDProfiler-Docker-*.zip** — Docker Compose v2. PHP e MariaDB girano nei container. Arrestando il database perdi i dati demo.
+- **phpDVDProfiler-Manuale-*.zip** — Bash, PHP 8.2 CLI e MariaDB 10.11 su una macchina locale dedicata ai test. I dati restano dopo lo spegnimento.
 
 Confronta l’impronta dello ZIP con SHA256SUMS.txt usando `sha256sum` (Linux), `shasum -a 256` (macOS) o `Get-FileHash` (PowerShell) seguito dal nome del file. Estrai in una cartella nuova e apri lì il terminale. Lascia libera la porta 8123.
 

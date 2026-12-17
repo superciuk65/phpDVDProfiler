@@ -12,7 +12,7 @@ cleanup() {
 }
 trap cleanup EXIT
 for kit in Docker Manuale; do
-    unzip -q DVD-"$kit"-*.zip -d "$tmp/$kit"
+    unzip -q phpDVDProfiler-"$kit"-*.zip -d "$tmp/$kit"
     for file in docs/installation-{en,it}.md CHANGELOG.md app/localsiteconfig.php; do
         test -s "$tmp/$kit/$file"
     done

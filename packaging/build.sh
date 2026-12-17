@@ -17,9 +17,9 @@ cp -R app/docs .
 cp app/tests/import/{valid,invalid}.xml .
 cp templates/config.php app/localsiteconfig.php
 cp CHANGELOG.md "$out/"
-zip -qr "$out/DVD-Manuale-$rev.zip" app docs CHANGELOG.md schema.sql *.xml
+zip -qr "$out/phpDVDProfiler-Manuale-$rev.zip" app docs CHANGELOG.md schema.sql *.xml
 cp app/tests/import/Dockerfile templates/compose.yaml .
 printf '*\n!Dockerfile\n' > .dockerignore
-zip -qr "$out/DVD-Docker-$rev.zip" app docs CHANGELOG.md schema.sql *.xml Dockerfile compose.yaml .dockerignore
+zip -qr "$out/phpDVDProfiler-Docker-$rev.zip" app docs CHANGELOG.md schema.sql *.xml Dockerfile compose.yaml .dockerignore
 cd "$out"
-sha256sum DVD-*.zip CHANGELOG.md > SHA256SUMS.txt
+sha256sum phpDVDProfiler-*.zip CHANGELOG.md > SHA256SUMS.txt
