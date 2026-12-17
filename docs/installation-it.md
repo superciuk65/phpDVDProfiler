@@ -4,19 +4,23 @@
 
 Usa un computer e il browser dello stesso computer. Su iPad, 127.0.0.1 indica l’iPad stesso. Evita di esporre questa anteprima su reti pubbliche e usa solo dati inventati.
 
-## Come arrivare alla 1.0.0-rc.3
+## Come arrivare alla 1.0.0-rc.4
 
-**1.0.0-rc.3** aggiorna le schede dei film, le foto, il filtro Edizione e i dati di acquisto.
+**1.0.0-rc.4** aggiunge controlli di riservatezza, statistiche sugli acquisti, collegamenti alle schede, filtri e ordinamenti.
 
-**Nuova installazione** — scarica [phpDVDProfiler-WAMP.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.0.0-rc.3/phpDVDProfiler-WAMP.zip) e segui la sezione Installer web locale. Usa un database vuoto.
+**Nuova installazione** — scarica [phpDVDProfiler-WAMP.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.0.0-rc.4/phpDVDProfiler-WAMP.zip) e segui la sezione Installer web locale. Usa un database vuoto.
 
-**Sito esistente** — salva una copia dei file e del database fuori da www. Parti dalla riga della tua versione e procedi in ordine fino alla 0.9.0. Segui le istruzioni di ciascun passaggio e verifica il catalogo prima di continuare. Poi applica l’aggiornamento RC3 descritto sotto. Non eseguire schema.sql e non rilanciare l'installer. Per versioni precedenti alla 0.4.0 consulta le note storiche in fondo.
+**Sito esistente** — salva una copia dei file e del database fuori da www. Parti dalla riga della tua versione e procedi in ordine fino alla 0.9.0. Segui le istruzioni di ciascun passaggio e verifica il catalogo prima di continuare. Poi applica l’aggiornamento RC4 descritto sotto. Non eseguire schema.sql e non rilanciare l'installer. Per versioni precedenti alla 0.4.0 consulta le note storiche in fondo.
 
-I test di regressione della RC3 coprono PHP 8.2 e 8.4 con MariaDB 10.11 su Linux. Resta da verificare la suite completa della RC3 su MySQL e WAMP per Windows.
+Test automatici su Linux con PHP 8.2 e 8.4 e MariaDB 10.11. Le modifiche sono state provate manualmente su WAMP. La suite completa su Windows e MySQL resta da verificare.
 
-**Da RC2 con o senza patch temporanee** — salva file e database fuori da www. Estrai [phpDVDProfiler-RC2-to-RC3.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.0.0-rc.3/phpDVDProfiler-RC2-to-RC3.zip) nella cartella del programma mantenendo i percorsi. Premi Ctrl + F5 e verifica schede e filtri. Non occorre aggiornare il database o reimportare la collezione.
+**Da RC3 con o senza patch temporanee** — salva file e database fuori da www. Estrai [phpDVDProfiler-RC3-to-RC4.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.0.0-rc.4/phpDVDProfiler-RC3-to-RC4.zip) nella cartella del programma mantenendo i percorsi. Premi Ctrl + F5 e verifica schede e filtri. Non occorre aggiornare il database o reimportare la collezione.
 
-**Da RC1, patch temporanee o test-0.9.0** — salva una copia dei file e del database fuori da www. Estrai [phpDVDProfiler-RC1-to-RC3.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.0.0-rc.3/phpDVDProfiler-RC1-to-RC3.zip) nella cartella del programma mantenendo i percorsi. Sostituisci i file e premi Ctrl + F5. Verifica filtri e statistiche di visione. Lascia attivo `ONLY_FULL_GROUP_BY`. Non occorre modificare lo schema o reimportare la collezione.
+Apri Amministrazione → Riservatezza e salva le impostazioni per applicare le restrizioni su note e collocazione anche alle schede classiche. Prima del salvataggio le note nella scheda classica potrebbero essere pubbliche.
+
+**Da RC2 con o senza patch temporanee** — salva file e database fuori da www. Estrai [phpDVDProfiler-RC2-to-RC4.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.0.0-rc.4/phpDVDProfiler-RC2-to-RC4.zip) nella cartella del programma mantenendo i percorsi. Premi Ctrl + F5 e verifica schede e filtri. Non occorre aggiornare il database o reimportare la collezione.
+
+**Da RC1, patch temporanee o test-0.9.0** — salva una copia dei file e del database fuori da www. Estrai [phpDVDProfiler-RC1-to-RC4.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.0.0-rc.4/phpDVDProfiler-RC1-to-RC4.zip) nella cartella del programma mantenendo i percorsi. Sostituisci i file e premi Ctrl + F5. Verifica filtri e statistiche di visione. Lascia attivo `ONLY_FULL_GROUP_BY`. Non occorre modificare lo schema o reimportare la collezione.
 
 | Da | A | Pacchetto |
 |---|---|---|

@@ -387,6 +387,11 @@ UPDATE DVDPROFILER_dvd SET eastereggs='Test extra',purchaseplace=45678,paid=12.5
 INSERT INTO DVDPROFILER_dvd_tags (id,fullyqualifiedname) VALUES ('TEST00000001','QA / Test');
 INSERT INTO DVDPROFILER_dvd_locks (id,title) VALUES ('TEST00000001',1) ON DUPLICATE KEY UPDATE title=1;
 SQL
+sql <<'SQL'
+UPDATE DVDPROFILER_dvd SET notes='Test <b>note</b>' WHERE id='TEST00000001';
+UPDATE DVDPROFILER_dvd_discs SET location='Shelf A',slot='0' WHERE id='TEST00000001' AND discno=1;
+INSERT INTO DVDPROFILER_dvd_properties (property,value) VALUES ('CataloguePrivacyV1','1100');
+SQL
 for mode in local remote forwarded; do
     web php -r '
         $_SERVER["SERVER_ADDR"]="127.0.0.1";
@@ -394,8 +399,53 @@ for mode in local remote forwarded; do
         if($argv[1]==="forwarded") $_SERVER["HTTP_X_FORWARDED_FOR"]="127.0.0.1";
         $_GET["film"]="TEST00000001"; include "cineteca.php";' "$mode" | web php -r '
         $f=json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR);
+        if ($argv[1]==="local") {
+            if ($f["notes"]!=="Test <b>note</b>" || $f["discs"][0]["location"]!=="Shelf A" || $f["discs"][0]["slot"]!=="0") exit(1);
+        } elseif (array_key_exists("notes",$f) || array_intersect(["location","slot"],array_keys($f["discs"][0]))) exit(1);
         exit(is_array($f) && ($argv[1]==="local" ? $f["purchaseprice"]==="12.50 EUR" : !array_key_exists("purchaseprice",$f)) ? 0 : 1);' "$mode"
 done
+sql <<< "UPDATE DVDPROFILER_dvd_properties SET value='1100221' WHERE property='CataloguePrivacyV1'"
+web php -r '$_SERVER["REMOTE_ADDR"]="127.0.0.1"; $_GET["film"]="TEST00000001"; include "cineteca.php";' | web php -r '
+    $f=json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR);
+    exit(!array_key_exists("notes",$f) && !array_key_exists("location",$f["discs"][0]) && $f["discs"][0]["slot"]==="0" ? 0 : 1);'
+web php -r '$_SERVER["REMOTE_ADDR"]="127.0.0.1"; $_GET=["action"=>"notes","mediaid"=>"TEST00000001"];
+    ob_start(); include "index.php";' | web php -r 'exit(stream_get_contents(STDIN)==="" ? 0 : 1);'
+sql <<< "DELETE FROM DVDPROFILER_dvd_properties WHERE property='CataloguePrivacyV1'"
+echo 'PASS private notes, independent storage controls and RC3 settings'
+sql <<'SQL'
+UPDATE DVDPROFILER_dvd SET purchasedate=1704110400,paid=12.50,purchasepricecurrencyid='EUR',srpdec=22,srpcurrencyid='EUR',gift=0 WHERE id='TEST00000001';
+UPDATE DVDPROFILER_dvd SET paid=8,purchasepricecurrencyid='USD',gift=0 WHERE id='TEST00000002';
+UPDATE DVDPROFILER_dvd SET paid=90,purchasepricecurrencyid='EUR',gift=1 WHERE id='TEST00000003';
+SQL
+check_sort_dates() {
+    web php -r '$_SERVER["SERVER_ADDR"]="127.0.0.1"; $_SERVER["REMOTE_ADDR"]=$argv[1];
+        $_GET=["catalogo"=>1]; include "cineteca.php";' "$1" | web php -r '
+        $rows=json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR);
+        $film=array_column($rows,null,"id")["TEST00000001"];
+        exit($film["released"]==="20240101" && ($argv[1]==="yes"
+            ? $film["purchasedate"]==="20240101" : !array_key_exists("purchasedate",$film)) ? 0 : 1);' "$2"
+}
+check_sort_dates 127.0.0.1 yes
+check_sort_dates 203.0.113.1 no
+costs() {
+ web php -r '$_SERVER["REMOTE_ADDR"]=$argv[1]; $_SERVER["SERVER_ADDR"]="127.0.0.1";
+ if ($argv[2]==="proxy") $_SERVER["HTTP_X_FORWARDED_FOR"]="127.0.0.1";
+ $_GET=["costs"=>1,"shelf"=>$argv[2]==="proxy"?"owned":$argv[2]]; include "cineteca.php";' "$1" "$2"
+}
+costs 127.0.0.1 owned | web php -r '
+ $data=json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR);
+ $r=array_column($data["paid"],null,"currency");
+ exit(count($r)===2 && (float)$r["EUR"]["total"]===12.5 && (float)$r["USD"]["average"]===8.0
+  && $r["EUR"]["top"][0]["id"]==="TEST00000001" && (float)$data["list"][0]["total"]===22.0 ? 0 : 1);'
+test "$(costs 203.0.113.1 owned)" = '[]'
+test "$(costs 127.0.0.1 proxy)" = '[]'
+test "$(costs 127.0.0.1 wishlist)" = '[]'
+sql <<< "INSERT INTO DVDPROFILER_dvd_properties (property,value) VALUES ('CataloguePrivacyV1','1200111')"
+check_sort_dates 127.0.0.1 no
+echo 'PASS release and private purchase date sorting fields'
+test "$(costs 127.0.0.1 owned)" = '[]'
+sql <<< "DELETE FROM DVDPROFILER_dvd_properties WHERE property='CataloguePrivacyV1'"
+echo 'PASS private purchase statistics, separate currencies and gifts'
 echo 'PASS private purchase price'
 web cp localsiteconfig.php before-filters
 echo '$displayplace=1;' | web sh -c 'cat >> localsiteconfig.php'

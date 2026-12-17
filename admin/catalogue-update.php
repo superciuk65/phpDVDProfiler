@@ -48,8 +48,8 @@ if (!hash_equals((string)$update_login, $login) || !updatePasswordMatches($passw
 if (str_starts_with($catalogueSource, 'privacy')) {
     if ($WeCannotContinue) catalogueReject(503);
     if ($catalogueSource === 'privacySave') {
-        // Fixed order: purchase place, price, tag search, tag display.
-        if (!is_string($privacyInput) || !preg_match('/^[012][12][012][012]$/D', $privacyInput))
+        // Fixed order: purchase place, price, tag search, tag display, notes, location, slot.
+        if (!is_string($privacyInput) || !preg_match('/^[012][12][012][012][12]{3}$/D', $privacyInput))
             catalogueReject(400);
         $sql = "INSERT INTO $DVD_PROPERTIES_TABLE (property,value) VALUES ('CataloguePrivacyV1','$privacyInput')
                 ON DUPLICATE KEY UPDATE value='$privacyInput'";

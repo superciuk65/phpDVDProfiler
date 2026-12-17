@@ -24,6 +24,9 @@ $canWatch = is_readable('ws.php') && DisplayIfIsPrivateOrAlways($handlewatched);
 $canFilterLocks = DisplayIfIsPrivateOrAlways($searchlocks);
 $canFilterTags = $searchtags == 0 || ($searchtags == 1 && $directPrivate);
 $canDisplayTags = $displaytags == 0 || ($displaytags == 1 && $directPrivate);
+$canSeeCosts = $directPrivate && $privacySettings[1] === 1 && !$hideowned
+    && in_array($shelf, ['owned','all'], true);
+$canSortReview = str_contains($reviewgraph,'F');
 $canFilterPurchase = $displayplace == 0 || ($displayplace == 1 && $directPrivate);
 $canGallery = is_readable('gallery.php');
 
@@ -73,6 +76,34 @@ function libraryJson($value) {
     header('Content-Type: application/json; charset=UTF-8');
     echo json_encode($value, JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE);
     exit;
+}
+if (isset($_GET['costs'])) {
+    if (!$canSeeCosts) {
+        http_response_code(403);
+        libraryJson([]);
+    }
+    // Group exact DECIMAL amounts by currency. Never use CountAs as a multiplier.
+    $costs = [];
+    $measures = ['paid'=>['paid','purchasepricecurrencyid',' AND COALESCE(gift,0)=0']];
+    if (DisplayIfIsPrivateOrAlways($displaySRP)) {
+        $measures['list'] = ['srpdec','srpcurrencyid',''];
+    }
+    foreach ($measures as $key=>[$amount,$currency,$condition]) {
+        $scope = "$whereVisible AND collectiontype='owned' AND $amount>0$condition";
+        $code = "UPPER(TRIM(COALESCE($currency,'')))";
+        $costs[$key] = libraryRows("SELECT $code AS currency, COUNT(*) AS profiles,
+            SUM($amount) AS total, ROUND(AVG($amount),3) AS average
+            FROM $DVD_TABLE WHERE $scope GROUP BY $code ORDER BY currency");
+    }
+    foreach ($costs['paid'] as &$row) {
+        $code = $db->sql_escape($row['currency']);
+        $row['top'] = libraryRows("SELECT id,paid FROM $DVD_TABLE WHERE $whereVisible
+            AND collectiontype='owned' AND paid>0 AND COALESCE(gift,0)=0
+            AND UPPER(TRIM(COALESCE(purchasepricecurrencyid,'')))='$code'
+            ORDER BY paid DESC,title,id LIMIT 10");
+    }
+    unset($row);
+    libraryJson($costs);
 }
 if (isset($_GET['viewings'])) {
     if (!$canWatch) {
@@ -213,6 +244,7 @@ if (isset($_GET['film'])) {
         $features['feature'.$key] = strtoupper($key);
     }
     $columns = implode(',',array_keys($flags+$features));
+    if ($showPersonalNotes) $columns .= ',notes';
     if ($directPrivate && $privacySettings[1] === 1) {
         $columns .= ", CASE WHEN COALESCE(gift,0)=0 AND paid>0
             THEN TRIM(CONCAT_WS(' ',COALESCE(NULLIF(NULLIF(TRIM(purchaseprice),''),'0'),paid),purchasepricecurrencyid))
@@ -226,6 +258,9 @@ if (isset($_GET['film'])) {
         libraryJson(null);
     }
     $film = &$details[0];
+    if (isset($film['notes'])) {
+        $film['notes'] = trim(str_replace($AlwaysRemoveFromNotes, '', $film['notes']));
+    }
     if ($canDisplayTags) {
         $film['tags'] = array_column(libraryRows("SELECT DISTINCT fullyqualifiedname FROM $DVD_TAGS_TABLE
             WHERE id=$quoted AND fullyqualifiedname<>'' ORDER BY fullyqualifiedname"), 'fullyqualifiedname');
@@ -273,7 +308,8 @@ if (isset($_GET['film'])) {
             $film[$section][]=array_diff_key($person,array_flip(['creditedas','fullname','firstname','middlename','lastname','birthyear']));
         }
     }
-    $film['discs']=libraryRows("SELECT discno,discdescsidea,discdescsideb,duallayeredsidea,duallayeredsideb,dualsided
+    $storage = ($showDiscLocation ? ',location' : '').($showDiscSlot ? ',slot' : '');
+    $film['discs']=libraryRows("SELECT discno,discdescsidea,discdescsideb,duallayeredsidea,duallayeredsideb,dualsided$storage
         FROM $DVD_DISCS_TABLE WHERE id=$quoted ORDER BY discno");
     foreach (['parents'=>['id','child'],'children'=>['child','id']] as $key=>[$target,$source])
         $film[$key]=array_column(libraryRows("SELECT id FROM $DVD_TABLE WHERE $whereVisible AND id<>$quoted
@@ -331,10 +367,21 @@ if (isset($_GET['catalogo'])) {
     $supplier = $canFilterPurchase
         ? ", (SELECT s.suppliername FROM $DVD_SUPPLIER_TABLE s WHERE s.sid=d.purchaseplace) AS supplier"
         : '';
-    $films = libraryRows("SELECT id,title,originaltitle,description,rating,ratingsystem,productionyear,primegenre,primedirector,countryoforigin,countryoforigin2,countryoforigin3,
+    $sortColumns = $canSeeCosts ? ',NULLIF(purchasedate,0) AS purchasedate' : '';
+    if ($canSortReview) $sortColumns .= ',reviewfilm';
+    if ($shelf === 'wishlist') $sortColumns .= ',wishpriority';
+    $films = libraryRows("SELECT released $sortColumns,id,title,originaltitle,description,rating,ratingsystem,productionyear,primegenre,primedirector,countryoforigin,countryoforigin2,countryoforigin3,
         builtinmediatype,custommediatype,runningtime,collectionnumber,COALESCE(countas,1) AS countas $supplier FROM $DVD_TABLE d
         WHERE $whereVisible ORDER BY sorttitle,title,id");
     foreach ($films as &$film) {
+        // Use the server calendar so midnight dates do not shift on remote devices.
+        foreach (['released','purchasedate'] as $dateField) {
+            if (isset($film[$dateField])) $film[$dateField] = date('Ymd',(int)$film[$dateField]);
+        }
+        if ($canSortReview) {
+            $score = FixAReviewValue((int)$film['reviewfilm']);
+            $film['reviewfilm'] = $score || $displayreviewsEQ0 ? $score : null;
+        }
         $film['format'] = $film['custommediatype'] ?: ($formats[$film['builtinmediatype']] ?? '');
         $locality = (int)(explode('.', $film['id'], 2)[1] ?? 0);
         $film['edition'] = catalogueText($lang['LOCALE'.$locality] ?? (string)$locality);
@@ -406,9 +453,10 @@ function catalogueLogoUrl($path) {
 $logoUrl = catalogueLogoUrl($sitelogo);
 $siteHeading = catalogueHtml(html_entity_decode($CurrentSiteTitle, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
 $labels = $lang['CATALOGUE'];
+$labels['canSeeCosts'] = $canSeeCosts;
 $labels['preferences'] = catalogueText($lang['PREFS']['USERPREFS']);
 foreach (['TOTAL','UNIQUEW','TOTRUN','VIEWER'] as $key) $labels[$key] = catalogueText($lang['WS'][$key]);
-foreach (['STUDIOS','MEDIACOMPANIES','RELEASEDATE','ORIGINALTITLE','CLEAR','ROLES','CREDITS','LOCALE','RATINGS','MEDIATYPE','PURCHASEPLACE','PURCHASEPRICE','LOCK','TAGS','MENU','LANGUAGES','LISTS','OWNED','ORDERED','WISHLIST','LOANED','WATCHED','FRONTGALLERY',
+foreach (['STUDIOS','MEDIACOMPANIES','RELEASEDATE','ORIGINALTITLE','CLEAR','ROLES','CREDITS','LOCALE','RATINGS','MEDIATYPE','PURCHASEPLACE','PURCHASEPRICE','PURCHASEDATE','REVIEWFILM','PRIORITY','NOTES','LOCATION','SLOT','LOCK','TAGS','MENU','LANGUAGES','LISTS','OWNED','ORDERED','WISHLIST','LOANED','WATCHED','FRONTGALLERY',
           'BACKGALLERY','MISCLINKS','CHOOSERSHORT','CHOOSERPICK','LOGIN','PASSWORD','REMOVE',
           'COMPLETE','UPDATECOMPLETE','UPDATEINCOMPLETE','IMPORTTITLE','BOXSET','ADMIN','UPDATE','UPLOADM','TITLE','TITLES','NUMBER','GENRE','FORMAT','YEAR','COVERS','ACTOR','DIRECTOR','MEDIALANGUAGES','AUDIOFORMAT','REGIONSONDVD','ASPECTRATIO',
           'SUBTITLES','DVDCOVER','RUNTIME','CLOSE','ALL','LOADING','UNKNOWN','EASTEREGGS','OVERVIEW','CREDITHEAD','CAST','GENRES','COUNTRYOFORIGIN','LONGEST','SHORTEST',
@@ -447,10 +495,10 @@ $t = static fn($key) => catalogueHtml($labels[$key]);
 <html lang="<?= catalogueHtml($pageLanguage) ?>"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= $siteHeading ?> · phpDVDProfiler</title>
-<link rel="stylesheet" href="cineteca/stile.css?v=film6">
+<link rel="stylesheet" href="cineteca/stile.css?v=about1">
 <script type="application/json" id="catalogueLabels"><?= json_encode($labels, JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE) ?></script>
-<script defer src="cineteca/app.js?v=flags1"></script>
-<script defer src="cineteca/menu.js?v=privacy1"></script>
+<script defer src="cineteca/app.js?v=sort1"></script>
+<script defer src="cineteca/menu.js?v=about1"></script>
 </head><body>
 <header><div class="wrap bar">
 <a class="brand" href="cineteca.php">
@@ -478,11 +526,27 @@ $t = static fn($key) => catalogueHtml($labels[$key]);
 <div class="search"><i data-i="search"></i><input id="query" type="search" placeholder="<?= $t('search') ?>" aria-label="<?= $t('search') ?>">
 <button type="button" id="clearQuery" hidden aria-label="<?= $t('CLEAR') ?> · <?= $t('search') ?>" aria-controls="query"><i data-i="close"></i></button></div>
 <button id="filters" aria-expanded="false" aria-controls="panel"><i data-i="filter"></i><?= $t('filters') ?><span id="badge"></span></button>
-<label class="order"><i data-i="sort"></i><select aria-label="<?= $t('sort') ?>" id="sort"><option><?= $t('TITLE') ?> A–Z</option><option><?= $t('TITLE') ?> Z–A</option><option><?= $t('newest') ?></option><option><?= $t('oldest') ?></option><option><?= $t('RUNTIME') ?></option><option><?= $t('NUMBER') ?></option></select></label>
+<label class="order"><i data-i="sort"></i><select aria-label="<?= $t('sort') ?>" id="sort">
+<?php
+$sortFields = ['title'=>'TITLE','productionyear'=>'productionYear','runningtime'=>'RUNTIME',
+    'collectionnumber'=>'NUMBER','released'=>'RELEASEDATE','primedirector'=>'DIRECTOR',
+    'primegenre'=>'GENRE','classification'=>'RATINGS'];
+if ($canSortReview) $sortFields['reviewfilm']='REVIEWFILM';
+if ($canSeeCosts) $sortFields['purchasedate']='PURCHASEDATE';
+if ($shelf === 'wishlist') $sortFields['wishpriority']='PRIORITY';
+foreach ($sortFields as $field=>$label):
+    $textSort = in_array($field, ['title','primedirector','primegenre','classification'], true);
+    foreach ($textSort ? ['asc'=>'A–Z','desc'=>'Z–A'] : ['desc'=>'↓','asc'=>'↑'] as $direction=>$suffix):
+?>
+<option value="<?= $field ?>-<?= $direction ?>"><?= $suffix ?> <?= $t($label) ?></option>
+<?php endforeach; endforeach; ?>
+</select></label>
 <div class="switch"><button id="grid" aria-label="<?= $t('grid') ?>" aria-pressed="true"><i data-i="grid"></i></button><button id="list" aria-label="<?= $t('list') ?>" aria-pressed="false"><i data-i="list"></i></button></div>
 </div>
 <div id="panel" hidden>
-<label><?= $t('GENRE') ?><select id="genre"></select></label><label><?= $t('FORMAT') ?><select id="format"></select></label><label><?= $t('YEAR') ?><select id="year"></select></label>
+<label><?= $t('GENRE') ?><select id="genre"></select></label><label><?= $t('FORMAT') ?><select id="format"></select></label><label><?= $t('productionYear') ?><select id="year"></select></label>
+<label><?= $t('releaseYear') ?><select id="releaseYear"></select></label>
+<?php if ($canSeeCosts): ?><label><?= $t('purchaseYear') ?><select id="purchaseYear"></select></label><?php endif ?>
 <label><?= $t('ACTOR') ?> / <?= $t('ROLES') ?><input type="search" maxlength="250" id="actor" placeholder="<?= $t('name') ?>"></label>
 <label><?= $t('DIRECTOR') ?><input type="search" maxlength="250" id="director" placeholder="<?= $t('name') ?>"></label>
 <label><?= $t('MEDIALANGUAGES') ?><select id="audio"></select></label>

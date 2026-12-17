@@ -4,19 +4,23 @@
 
 Use a computer with a local browser. On an iPad, 127.0.0.1 points to the iPad itself. Keep this preview offline from public networks and use only synthetic data.
 
-## Getting to 1.0.0-rc.3
+## Getting to 1.0.0-rc.4
 
-**1.0.0-rc.3** updates film details, portraits, edition filtering and purchase information.
+**1.0.0-rc.4** adds privacy controls, purchase statistics, direct film links, filters and sorting options.
 
-**Fresh installation** — download [phpDVDProfiler-WAMP.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.0.0-rc.3/phpDVDProfiler-WAMP.zip) and follow the local web installer section. Use an empty database.
+**Fresh installation** — download [phpDVDProfiler-WAMP.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.0.0-rc.4/phpDVDProfiler-WAMP.zip) and follow the local web installer section. Use an empty database.
 
-**Existing site** — back up the files and database outside www. Start at your installed version and follow each row in order through 0.9.0. Read each step below and verify the catalogue before continuing. Then apply the RC3 update below. Never run schema.sql or rerun the installer on an existing catalogue. See the historical notes at the end for builds before 0.4.0.
+**Existing site** — back up the files and database outside www. Start at your installed version and follow each row in order through 0.9.0. Read each step below and verify the catalogue before continuing. Then apply the RC4 update below. Never run schema.sql or rerun the installer on an existing catalogue. See the historical notes at the end for builds before 0.4.0.
 
-RC3 regression testing covers PHP 8.2 and 8.4 with MariaDB 10.11 on Linux. The full RC3 suite still needs verification on MySQL and Windows WAMP.
+Automated tests cover Linux with PHP 8.2 and 8.4 and MariaDB 10.11. The changes were tested manually on WAMP. The full suite on Windows and MySQL remains unverified.
 
-**From RC2 with or without temporary patches** — back up files and database outside the web root. Extract [phpDVDProfiler-RC2-to-RC3.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.0.0-rc.3/phpDVDProfiler-RC2-to-RC3.zip) into the application directory, keeping paths. Refresh with Ctrl + F5 and check film details and filters. No database update or reimport is required.
+**From RC3 with or without temporary patches** — back up files and database outside the web root. Extract [phpDVDProfiler-RC3-to-RC4.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.0.0-rc.4/phpDVDProfiler-RC3-to-RC4.zip) into the application directory, keeping paths. Refresh with Ctrl + F5 and check film details and filters. No database update or reimport is required.
 
-**From RC1, temporary filter patches or test-0.9.0** — back up files and database outside the web root. Extract [phpDVDProfiler-RC1-to-RC3.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.0.0-rc.3/phpDVDProfiler-RC1-to-RC3.zip) into the application directory, preserving paths. Replace the files, refresh with Ctrl + F5 and check filters and viewing statistics. Keep `ONLY_FULL_GROUP_BY` enabled. No schema change or reimport is required.
+Open Administration → Privacy and save to apply notes and storage restrictions to classic details too. Until then, classic inline notes may be public.
+
+**From RC2 with or without temporary patches** — back up files and database outside the web root. Extract [phpDVDProfiler-RC2-to-RC4.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.0.0-rc.4/phpDVDProfiler-RC2-to-RC4.zip) into the application directory, keeping paths. Refresh with Ctrl + F5 and check film details and filters. No database update or reimport is required.
+
+**From RC1, temporary filter patches or test-0.9.0** — back up files and database outside the web root. Extract [phpDVDProfiler-RC1-to-RC4.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.0.0-rc.4/phpDVDProfiler-RC1-to-RC4.zip) into the application directory, preserving paths. Replace the files, refresh with Ctrl + F5 and check filters and viewing statistics. Keep `ONLY_FULL_GROUP_BY` enabled. No schema change or reimport is required.
 
 | From | To | Package |
 |---|---|---|
