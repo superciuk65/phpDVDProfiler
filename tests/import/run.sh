@@ -383,7 +383,7 @@ test "$(credits 'Eva' '')" = '["TEST00000001"]'
 test "$(web php -r '$_GET=["credits"=>1,"crewName"=>"Nilo Mori","actor"=>"Lia"]; include "cineteca.php";')" = '["TEST00000002"]'
 sql <<'SQL'
 INSERT INTO DVDPROFILER_dvd_supplier (sid,suppliername) VALUES (45678,'Test shop');
-UPDATE DVDPROFILER_dvd SET purchaseplace=45678,paid=12.50,purchaseprice='12.50',purchasepricecurrencyid='EUR',gift=0,ratingsystem='Test',rating='PG',countryoforigin2='Italy' WHERE id='TEST00000001';
+UPDATE DVDPROFILER_dvd SET eastereggs='Test extra',purchaseplace=45678,paid=12.50,purchaseprice='12.50',purchasepricecurrencyid='EUR',gift=0,ratingsystem='Test',rating='PG',countryoforigin2='Italy' WHERE id='TEST00000001';
 INSERT INTO DVDPROFILER_dvd_tags (id,fullyqualifiedname) VALUES ('TEST00000001','QA / Test');
 INSERT INTO DVDPROFILER_dvd_locks (id,title) VALUES ('TEST00000001',1) ON DUPLICATE KEY UPDATE title=1;
 SQL
@@ -404,15 +404,22 @@ web php -r '$_SERVER["REMOTE_ADDR"]="203.0.113.1"; $_SERVER["SERVER_ADDR"]="192.
     exit(!str_contains($html,"id=\"supplier\"") && str_contains($html,"<select disabled>") ? 0 : 1);'
 web php -r '$_SERVER["REMOTE_ADDR"]=$_SERVER["SERVER_ADDR"]="127.0.0.1";
     ob_start(); include "cineteca.php"; exit(str_contains(ob_get_clean(),"id=\"supplier\"") ? 0 : 1);'
-echo '$displayplace=$searchlocks=$searchtags=2;' | web sh -c 'cat >> localsiteconfig.php'
+echo '$displaytags=0; $displayplace=$searchlocks=$searchtags=2;' | web sh -c 'cat >> localsiteconfig.php'
 catalogue | web php -r '
     foreach(json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR) as $f)
         if(array_intersect(["supplier","locks","tags"],array_keys($f))) exit(1);'
-echo '$displayplace=$searchlocks=$searchtags=0;' | web sh -c 'cat >> localsiteconfig.php'
+detail | web php -r '
+    $f=json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR);
+    exit(in_array("QA / Test",$f["tags"],true) && $f["eastereggs"]==="Test extra" ? 0 : 1);'
+echo '$displaytags=2; $displayplace=$searchlocks=$searchtags=0;' | web sh -c 'cat >> localsiteconfig.php'
 catalogue | web php -r '
     $f=array_column(json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR),null,"id")["TEST00000001"];
     exit($f["supplier"]==="Test shop" && in_array("QA / Test",$f["tags"]) && !empty($f["locks"])
         && !empty($f["countries"]) && str_contains($f["classification"],"Test · PG") ? 0 : 1);'
+detail | web php -r '
+    $f=json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR);
+    exit(is_array($f) && !array_key_exists("tags",$f) ? 0 : 1);'
+echo 'PASS independent tag display and search settings'
 echo 'PASS classic filters, role and crew search, restricted metadata'
 web mv before-filters localsiteconfig.php
 test "$(credits 'luna blu' 'mori')" = '["TEST00000001"]'

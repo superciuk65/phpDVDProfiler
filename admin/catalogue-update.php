@@ -28,7 +28,8 @@ if (!isset($_SESSION['csrf']) || !hash_equals($_SESSION['csrf'], $_SERVER['HTTP_
 session_write_close();
 if (!$_POST && !$_FILES && !empty($_SERVER['CONTENT_LENGTH'])) catalogueReject(413);
 $catalogueSource = $_POST['source'] ?? '';
-if (!in_array($catalogueSource, ['device','server'], true)) catalogueReject(400);
+if (!in_array($catalogueSource, ['device','server','privacyRead','privacySave','privacyRestore'], true)) catalogueReject(400);
+$privacyInput = $_POST['visibility'] ?? null;
 $_GET = [];
 $_POST = array_intersect_key($_POST, array_flip(['auth_login','auth_pass','complete','remove_missing_fromui']));
 foreach ($_POST as $value) if (!is_string($value)) catalogueReject(400);
@@ -43,6 +44,27 @@ $password = $basic ? ($_SERVER['PHP_AUTH_PW'] ?? '') : ($_POST['auth_pass'] ?? '
 if (!hash_equals((string)$update_login, $login) || !updatePasswordMatches($password)) {
     if ($basic) header('WWW-Authenticate: Basic realm="phpDVDprofiler Update"');
     catalogueReject(401);
+}
+if (str_starts_with($catalogueSource, 'privacy')) {
+    if ($WeCannotContinue) catalogueReject(503);
+    if ($catalogueSource === 'privacySave') {
+        // Fixed order: purchase place, price, tag search, tag display.
+        if (!is_string($privacyInput) || !preg_match('/^[012][12][012][012]$/D', $privacyInput))
+            catalogueReject(400);
+        $sql = "INSERT INTO $DVD_PROPERTIES_TABLE (property,value) VALUES ('CataloguePrivacyV1','$privacyInput')
+                ON DUPLICATE KEY UPDATE value='$privacyInput'";
+        if (!$db->sql_query($sql, 0, true)) catalogueReject(503);
+        $privacySettings = array_map('intval', str_split($privacyInput));
+        $privacySaved = true;
+    } elseif ($catalogueSource === 'privacyRestore') {
+        if (!$db->sql_query("DELETE FROM $DVD_PROPERTIES_TABLE WHERE property='CataloguePrivacyV1'", 0, true))
+            catalogueReject(503);
+        $privacySettings = $privacyDefaults;
+        $privacySaved = false;
+    }
+    header('Content-Type: application/json; charset=UTF-8');
+    echo json_encode(['values'=>$privacySettings, 'saved'=>$privacySaved]);
+    exit;
 }
 if ($basic) {
     $PHP_AUTH_USER = $login;

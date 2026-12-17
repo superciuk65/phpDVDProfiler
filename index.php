@@ -3054,7 +3054,8 @@ EOT;
 EOT;
         $giftfiddle1 = $lang['PURCHASEDATE'];
         $giftfiddle2 = $lang['PURCHASEPRICE'];
-        $giftfiddle3 = $dvd['purchaseprice'];
+        $giftfiddle3 = $privacySaved && (!$directPrivate || $privacySettings[1] !== 1)
+            ? $lang['HIDDEN'] : $dvd['purchaseprice'];
         if ($dvd['gift']) {
             $giftfiddle1 = $lang['RECEIVED'];
             $giftfiddle2 = $lang['GIFTFROM'];

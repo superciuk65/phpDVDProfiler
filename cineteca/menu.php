@@ -37,8 +37,8 @@ $basicLogin = !$force_formlogin && preg_match('/Apache/i', $_SERVER['SERVER_SOFT
 </section>
 <section>
 <h3><i data-i="out"></i><?= $t('MISCLINKS') ?></h3>
-<a href="https://www.invelos.com" target="_blank" rel="noopener noreferrer">DVD Profiler V3.x<i data-i="out"></i></a>
-<a href="https://www.joblo.com/blu-rays-dvds/release-dates/" target="_blank" rel="noopener noreferrer"><?= $t('NEWRELEASES') ?><i data-i="out"></i></a>
+<a href="https://www.invelos.com" target="_blank" rel="noopener noreferrer">Invelos Software<i data-i="out"></i></a>
+<a href="https://github.com/superciuk65/phpDVDProfiler" target="_blank" rel="noopener noreferrer">phpDVDProfiler · GitHub<i data-i="out"></i></a>
 </section>
 </div>
 </div>

@@ -156,12 +156,16 @@
   sync();
   return sync;
  }
- async function sendUpdate(body,progress,output){
+ async function updateToken(){
   const endpoint='catalogue-update.php';
   const token=await fetch(endpoint,{headers:{'X-Catalogue':'update'},redirect:'error',cache:'no-store'});
   if(!token.ok)throw Error();
   const csrf=await token.text();
   if(!/^[a-f0-9]{64}$/.test(csrf))throw Error();
+  return {endpoint,csrf};
+ }
+ async function sendUpdate(body,progress,output){
+  const {endpoint,csrf}=await updateToken();
   return new Promise((resolve,reject)=>{
    const xhr=new XMLHttpRequest();
    xhr.open('POST',endpoint);
@@ -301,7 +305,58 @@
    }
   };
  }
- const pages={preferences,languages,watched,choose,front:r=>gallery(r,false),back:r=>gallery(r,true),
+ function privacy(root){
+  const form=node('form',null,'menuForm'),status=node('p'),fields=node('div');
+  form.method='post';
+  status.setAttribute('role','status');
+  const login=node('button',labels.privacyOpen,'primary');
+  for(const input of $('updateForm').content.querySelectorAll('input[name^="auth_"]'))
+   form.append(input.parentElement.cloneNode(true));
+  form.append(login,fields,status);
+  root.append(form);
+  let controls=[];
+  async function submit(source){
+   if(busy)return;
+   if(source==='privacyRestore'&&!confirm(labels.privacyRestore+'?'))return;
+   const body=new FormData(form);
+   body.set('source',source);
+   if(source==='privacySave')body.set('visibility',controls.map(s=>s.value).join(''));
+   busy=back.disabled=$('menuClose').disabled=true;
+   form.querySelectorAll('button,input,select').forEach(el=>el.disabled=true);
+   status.textContent=labels.LOADING;
+   try{
+    const {endpoint,csrf}=await updateToken();
+    const res=await fetch(endpoint,{method:'POST',body,redirect:'error',cache:'no-store',
+     headers:{'X-Catalogue':'update','X-CSRF-Token':csrf}});
+    if(!res.ok)throw Error();
+    const data=await res.json();
+    if(source!=='privacyRead'){location.reload();return}
+    login.remove();
+    for(const input of form.querySelectorAll('input'))input.parentElement.hidden=true;
+    fields.replaceChildren(node('p',labels.privacyHelp));
+    const options=[labels.privacyAll,labels.privacyLocal,labels.privacyNone].map((v,i)=>[i,v]);
+    controls=[labels.PURCHASEPLACE,labels.PURCHASEPRICE,labels.privacySearch,labels.privacyTags].map(
+     (title,i)=>choice(fields,title,i===1?options.slice(1):options,data.values[i],()=>{}));
+    fields.append(node('button',labels.privacySave,'primary'));
+    if(data.saved){
+     const restore=action(labels.privacyRestore,()=>submit('privacyRestore'));
+     restore.type='button';
+     fields.append(restore);
+    }
+    status.textContent='';
+    controls[0].focus();
+   }catch{
+    for(const input of form.querySelectorAll('input'))input.parentElement.hidden=false;
+    status.textContent=labels.privacyError;
+   }
+   finally{
+    busy=back.disabled=$('menuClose').disabled=false;
+    form.querySelectorAll('button,input,select').forEach(el=>el.disabled=false);
+   }
+  }
+  form.onsubmit=e=>{e.preventDefault();submit(controls.length?'privacySave':'privacyRead')};
+ }
+ const pages={privacy,preferences,languages,watched,choose,front:r=>gallery(r,false),back:r=>gallery(r,true),
   update:r=>administration(r,false),upload:r=>administration(r,true)};
  for(const button of home.querySelectorAll('[data-page]'))button.onclick=async()=>{
   const key=button.dataset.page;

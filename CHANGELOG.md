@@ -2,6 +2,16 @@
 
 This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](https://github.com/superciuk65/phpDVDProfiler/blob/58e8e5c/CHANGES) for earlier releases.
 
+## Unreleased
+
+- Added local flags beside country names in Cinema statistics. Unknown countries retain their text labels.
+
+- Updated the Italian administration menu label and replaced the release calendar with the phpDVDProfiler GitHub repository alongside Invelos Software.
+
+- Added administrator privacy controls for purchase place, price and tag visibility in both catalogues. Settings survive imports and can be reset to configuration defaults. Added translations for all ten languages.
+
+- Added film tags and expandable disc Easter eggs to Cineteca. Private tag searches and display require a direct private connection.
+
 ## 1.0.0-rc.3 — 2026-12-17
 
 - Consolidated the six temporary RC2 patches into one release. No database changes or XML reimport are required.
