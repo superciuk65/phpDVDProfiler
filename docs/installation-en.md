@@ -4,15 +4,17 @@
 
 Use a computer with a local browser. On an iPad, 127.0.0.1 points to the iPad itself. Keep this preview offline from public networks and use only synthetic data.
 
-## Getting to 1.0.0-rc.1
+## Getting to 1.0.0-rc.2
 
-**1.0.0-rc.1** updates documentation and tests only. Existing test-0.9.0 installations require no changes to application files or the database.
+**1.0.0-rc.2** updates catalogue filters, MySQL viewing statistics and classic audio and subtitle searches.
 
-**Fresh installation** — download [WAMP.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.0.0-rc.1/WAMP.zip) and follow the local web installer section. Use an empty database.
+**Fresh installation** — download [WAMP.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.0.0-rc.2/WAMP.zip) and follow the local web installer section. Use an empty database.
 
-**Existing site** — back up the files and database outside www. Start at your installed version and follow each row in order through 0.9.0. Read each step below and verify the catalogue before continuing. Skip updates if already on 0.9.0. Never run schema.sql or rerun the installer on an existing catalogue. See the historical notes at the end for builds before 0.4.0.
+**Existing site** — back up the files and database outside www. Start at your installed version and follow each row in order through 0.9.0. Read each step below and verify the catalogue before continuing. Then apply the RC2 update below. Never run schema.sql or rerun the installer on an existing catalogue. See the historical notes at the end for builds before 0.4.0.
 
-Regression tests passed on Linux with MariaDB 10.11 and PHP 8.2 and 8.4. PHP 8.5 passed syntax checks. MySQL and native Windows WAMP still need runtime verification.
+The current source passed Linux regression tests with MySQL 8.4.13 on PHP 8.2, 8.4 and 8.5 and with MariaDB 10.11 on PHP 8.2 and 8.4. MySQL 8.0 and native Windows WAMP remain untested.
+
+**From RC1, temporary filter patches or test-0.9.0** — back up files and database outside the web root. Extract [RC1-to-RC2.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.0.0-rc.2/RC1-to-RC2.zip) into the application directory, preserving paths. Replace the files, refresh with Ctrl + F5 and check filters and viewing statistics. Keep `ONLY_FULL_GROUP_BY` enabled. No schema change or reimport is required.
 
 | From | To | Package |
 |---|---|---|

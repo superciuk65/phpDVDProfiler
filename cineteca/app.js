@@ -55,7 +55,11 @@ $('theme').onclick=()=>{
  setting('theme',dark?'dark':'light');
 };
 const fold=s=>(s||'').normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase(locale);
-const types={genre:'genres',format:'format',year:'productionyear',audio:'audio',subtitles:'subtitles'};
+const types={genre:'genres',format:'format',year:'productionyear',audio:'audio',subtitles:'subtitles',
+ origin:'countries',edition:'edition',classification:'classification',medium:'media'};
+for(const id of ['supplier','tags','locks'])if($(id))types[id]=id;
+let coverSize=Number(setting('size')??1);
+if(![0,1,2].includes(coverSize))coverSize=1;
 let films=[],limit=48,layout=setting('view')==='list'?'list':'grid',selected;
 function poster(f,src=f.cover) {
  const box=node('span',null,'poster');
@@ -95,7 +99,7 @@ function tile(f) {
  return b;
 }
 let creditIds=null, searchTimer, pendingSearch;
-const personFields=['actor','director'];
+const personFields=['actor','director','crewName'];
 function searchCredits(){
  clearTimeout(searchTimer);
  pendingSearch?.abort();
@@ -135,9 +139,13 @@ let galleryFilms=[];
 function render(reset=true) {
  if(reset) limit=48;
  const keys=Object.keys(types).filter(k=>$(k).value);
- $('badge').textContent=keys.length+personFields.filter(id=>$(id).value.trim()).length||'';
+ $('clearQuery').hidden=!$('query').value;
+ const title=fold($('titleOnly').value.trim());
+ $('badge').textContent=keys.length+Number(!!title)+personFields.filter(id=>$(id).value.trim()).length||'';
  const term=fold($('query').value.trim());
- const matches=films.filter(f=>(!creditIds||creditIds.has(f.id))&&f.search.includes(term)&&keys.every(k=>{
+ const matches=films.filter(f=>(!creditIds||creditIds.has(f.id))&&f.search.includes(term)
+  &&(!title||f.titles.some(v=>title.startsWith('^')?v.startsWith(title.slice(1)):v.includes(title)))
+  &&keys.every(k=>{
   const value=f[types[k]];
   return Array.isArray(value)?value.includes($(k).value):value===$(k).value;
  }));
@@ -154,7 +162,7 @@ function render(reset=true) {
   items.sort((a,b)=>(sort===3||sort===5?1:-1)*(Number(a[k])-Number(b[k])));
  }
  galleryFilms=items;
- $('films').className=layout+' size'+$('size').selectedIndex;
+ $('films').className=layout+' size'+coverSize;
  $('films').replaceChildren(...items.slice(0,limit).map(tile));
  $('count').textContent=pendingSearch?'…':titleCount(items.length);
  $('more').hidden=items.length<=limit;
@@ -163,19 +171,22 @@ function render(reset=true) {
 }
 for(const id of ['grid','list']) $(id).onclick=()=>{layout=id;setting('view',id);render()};
 $('more').onclick=()=>{limit+=48;render(false)};
-$('query').oninput=()=>render();
+$('titleOnly').oninput=$('query').oninput=()=>render();
+$('clearQuery').onclick=()=>{
+ $('query').value='';
+ $('query').focus();
+ render();
+};
 document.querySelectorAll('#catalog select').forEach(el=>el.onchange=()=>{
  if(el.id==='sort')setting('sort',el.selectedIndex);
- if(el.id==='size'){layout='grid';setting('view',layout);setting('size',el.selectedIndex)}
  render();
 });
 $('sort').selectedIndex=Number(setting('sort')??0);
-$('size').selectedIndex=Number(setting('size')??1);
 $('filters').onclick=()=>{
  $('panel').hidden=!$('panel').hidden;
  $('filters').setAttribute('aria-expanded',String(!$('panel').hidden));
 };
-$('reset').onclick=()=>{Object.keys(types).forEach(k=>$(k).selectedIndex=0);personFields.forEach(id=>$(id).value='');searchCredits()};
+$('reset').onclick=()=>{$('titleOnly').value='';Object.keys(types).forEach(k=>$(k).selectedIndex=0);personFields.forEach(id=>$(id).value='');searchCredits()};
 $('clear').onclick=()=>{$('query').value='';$('reset').click()};
 async function get(url,signal) {
  const endpoint=new URL(url,location.href);
@@ -692,7 +703,10 @@ get('?catalogo').then(rows=>{
   }
  }
  for(const f of films){
-  f.search=fold(group(f.title,f.originaltitle,f.primedirector));
+  f.titles=[f.title,f.originaltitle,f.description].filter(Boolean).map(fold);
+  f.search=fold(group(f.title,f.originaltitle,f.description,f.primedirector));
+  // Match individual discs in combo editions as well as the exact format.
+  f.media=f.custommediatype?[f.custommediatype]:(f.format||'').split(' + ');
   f.genres=[f.primegenre,...(f.genres||[])].filter(Boolean).map(g=>lookup(labels.genreNames,g));
   f.primegenre=lookup(labels.genreNames,f.primegenre);
   f.audio=f.audio||[];

@@ -5,7 +5,7 @@ name="dvdtest$(openssl rand -hex 8)"
 export DVD_TEST_SECRET="$(openssl rand -hex 24)"
 compose() { docker compose -f "${DVD_TEST_COMPOSE:-tests/import/compose.yaml}" "$@"; }
 admin() {
-    compose exec -T db sh -c 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb -N -uroot'
+    compose exec -T db sh -c 'if [ -n "$MARIADB_ROOT_PASSWORD" ]; then MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb -N -uroot; else MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -N -uroot; fi'
 }
 sql() { admin <<< "USE $name; $(cat)"; }
 web() {
@@ -108,14 +108,14 @@ echo 'PASS classic statistics, missing years and nine graph paths'
 # Exercise both paths against the disposable fixture database only.
 web sh -ec 'php -S 127.0.0.1:8127 >maintenance.log 2>&1 & pid=$!; trap "kill $pid" EXIT; sleep 1; php' <<'PHP'
 <?php
+require 'tests/import/http.php';
 foreach (glob('maintenance/*.php') as $file) {
     $paths = [$file];
     if (basename($file) !== 'bootstrap.php') $paths[] = basename($file);
     foreach ($paths as $path) {
         foreach (['GET','POST'] as $method) {
             $ctx = stream_context_create(['http'=>['method'=>$method,'ignore_errors'=>true]]);
-            $body = file_get_contents('http://127.0.0.1:8127/'.$path, false, $ctx);
-            $lines = function_exists('http_get_last_response_headers') ? http_get_last_response_headers() : $http_response_header;
+            [$body, $lines] = testHttpResponse('http://127.0.0.1:8127/'.$path, $ctx);
             if ($body !== '' || !str_contains($lines[0], ' 403 '))
                 throw new Exception("Expected empty 403 for $method $path");
         }
@@ -158,6 +158,14 @@ sql <<< "INSERT INTO DVDPROFILER_dvd_users (uid, firstname) VALUES (42,'Ada');
          INSERT INTO DVDPROFILER_dvd_events (id,uid,eventtype,timestamp) VALUES ('TEST00000001',42,'Watched','2024-01-15 12:00:00')"
 check_watched_totals '0 : 01 : 35 1 95'
 viewings | web php -r 'exit(array_column(json_decode(stream_get_contents(STDIN),true),"day")===["2024-01-15"] ? 0 : 1);'
+web php -d display_errors=stderr -r '
+    $_GET=["year"=>"2024","month"=>"01","domost"=>"1","dobest"=>"1","doworst"=>"1"];
+    ob_start();
+    include "ws.php";
+    $html=ob_get_clean();
+    if (!str_contains($html,"month=01&amp;sort=sorttitle") || !str_contains($html,"Ada")) exit(1);
+'
+echo 'PASS expanded viewing statistics and rankings'
 echo '$handlewatched=2;' | web sh -c 'cat >> localsiteconfig.php'
 test "$(viewings)" = '[]'
 sql <<< "DELETE FROM DVDPROFILER_dvd_events WHERE uid=42; DELETE FROM DVDPROFILER_dvd_users WHERE uid=42"
@@ -356,6 +364,32 @@ sql <<< "UPDATE DVDPROFILER_dvd_actor SET creditedas='Ada Lúna Blu' WHERE id='T
 test "$(credits 'Ada Luna Blu' '')" = '["TEST00000001"]'
 test "$(credits 'Ada Luna' 'Mori' | web php -r '$ids=json_decode(stream_get_contents(STDIN),true); sort($ids); echo implode(",",$ids);')" = 'TEST00000001,TEST00000003'
 echo 'PASS repeated actor aliases and combined director search'
+test "$(credits 'Eva' '')" = '["TEST00000001"]'
+test "$(web php -r '$_GET=["credits"=>1,"crewName"=>"Nilo Mori","actor"=>"Lia"]; include "cineteca.php";')" = '["TEST00000002"]'
+sql <<'SQL'
+INSERT INTO DVDPROFILER_dvd_supplier (sid,suppliername) VALUES (45678,'Test shop');
+UPDATE DVDPROFILER_dvd SET purchaseplace=45678,ratingsystem='Test',rating='PG',countryoforigin2='Italy' WHERE id='TEST00000001';
+INSERT INTO DVDPROFILER_dvd_tags (id,fullyqualifiedname) VALUES ('TEST00000001','QA / Test');
+INSERT INTO DVDPROFILER_dvd_locks (id,title) VALUES ('TEST00000001',1) ON DUPLICATE KEY UPDATE title=1;
+SQL
+web cp localsiteconfig.php before-filters
+echo '$displayplace=1;' | web sh -c 'cat >> localsiteconfig.php'
+web php -r '$_SERVER["REMOTE_ADDR"]="203.0.113.1"; $_SERVER["SERVER_ADDR"]="192.0.2.1";
+    ob_start(); include "cineteca.php"; $html=ob_get_clean();
+    exit(!str_contains($html,"id=\"supplier\"") && str_contains($html,"<select disabled>") ? 0 : 1);'
+web php -r '$_SERVER["REMOTE_ADDR"]=$_SERVER["SERVER_ADDR"]="127.0.0.1";
+    ob_start(); include "cineteca.php"; exit(str_contains(ob_get_clean(),"id=\"supplier\"") ? 0 : 1);'
+echo '$displayplace=$searchlocks=$searchtags=2;' | web sh -c 'cat >> localsiteconfig.php'
+catalogue | web php -r '
+    foreach(json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR) as $f)
+        if(array_intersect(["supplier","locks","tags"],array_keys($f))) exit(1);'
+echo '$displayplace=$searchlocks=$searchtags=0;' | web sh -c 'cat >> localsiteconfig.php'
+catalogue | web php -r '
+    $f=array_column(json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR),null,"id")["TEST00000001"];
+    exit($f["supplier"]==="Test shop" && in_array("QA / Test",$f["tags"]) && !empty($f["locks"])
+        && !empty($f["countries"]) && str_contains($f["classification"],"Test · PG") ? 0 : 1);'
+echo 'PASS classic filters, role and crew search, restricted metadata'
+web mv before-filters localsiteconfig.php
 test "$(credits 'luna blu' 'mori')" = '["TEST00000001"]'
 test "$(credits 'Luna' 'Nessuno')" = '[]'
 test "$(credits '%' '')" = '[]'
