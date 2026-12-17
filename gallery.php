@@ -628,10 +628,8 @@ function get_SQL($page, $dpp = 60){
                             $where .= " AND auxcolltype=''";
                         break;
         case 'loaned':
-                        $add = ', loaninfo as addinfo';
-                        $where = "loaninfo != '' $noadult";
-                        $orderby = "ORDER BY $sortby $order, sorttitle $secsort";
-                        break;
+                        http_response_code(410);
+                        exit;
         case 'all':
                         $where = "1";
                         if ($hideowned) $where .= " AND collectiontype!='owned'";

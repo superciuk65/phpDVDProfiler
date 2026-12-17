@@ -2,6 +2,29 @@
 
 This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](https://github.com/superciuk65/phpDVDProfiler/blob/58e8e5c/CHANGES) for earlier releases.
 
+## 1.0.0-rc.5 — Unreleased
+
+This candidate consolidates the five RC4 test patches. No database migration or XML reimport is required from RC4.
+
+### Catalogue and administration
+
+- Open Cineteca by default on plain homepage visits. Keep classic links, POST requests and the optional classic homepage.
+- Route RSS items to the matching Cineteca shelf and film, with an optional classic fallback. Respect visibility rules, hide private purchase dates in descriptions and pubDate, and omit missing release dates.
+- Run XML imports independently of the classic front controller. Both interfaces use the same import runner after authentication.
+- Route optional upload forms and submissions through catalogue-update.php with CSRF validation. Plug-ins retain their own authentication.
+
+### Statistics and film details
+
+- Add interactive studio and distributor rankings, TV and voice exclusions, and longest and shortest runtime lists.
+- Filter viewing history by month and order it by title, recency, frequency or review score.
+- Show private purchase dates and list prices when permitted. Add HTTP(S) My Links, IMDb and Wikipedia to film details.
+
+### Upgrade notes
+
+- Viewing statistics and galleries no longer depend on ws.php and gallery.php. Private history requires a direct private connection. If these files were removed to hide features, set `$handlewatched = 2;` or `$catalogueGallery = false;` in localsiteconfig.php before upgrading.
+- Review imported URLs before sharing the catalogue. Anyone who can view the profile can see its My Links.
+- Loan requests, reminders, feeds and the loan shelf are retired. Imported data is preserved. Disable scheduled handleloans.php jobs.
+
 ## 1.0.0-rc.4 — 2026-12-17
 
 - Consolidated all ten RC3 patches. No database migration or reimport is required.

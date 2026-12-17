@@ -4,23 +4,23 @@
 
 Usa un computer e il browser dello stesso computer. Su iPad, 127.0.0.1 indica l’iPad stesso. Evita di esporre questa anteprima su reti pubbliche e usa solo dati inventati.
 
-## Come arrivare alla 1.0.0-rc.4
+## Come arrivare alla 1.0.0-rc.5
 
-**1.0.0-rc.4** aggiunge controlli di riservatezza, statistiche sugli acquisti, collegamenti alle schede, filtri e ordinamenti.
+**1.0.0-rc.5** apre Cineteca per impostazione predefinita e aggiunge classifiche interattive, cronologia mensile e nuovi dettagli nelle schede.
 
-**Nuova installazione** — scarica [phpDVDProfiler-WAMP.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.0.0-rc.4/phpDVDProfiler-WAMP.zip) e segui la sezione Installer web locale. Usa un database vuoto.
+**Nuova installazione** — estrai `phpDVDProfiler-WAMP.zip` della RC5 in www. Usa un database vuoto e segui la sezione Installer web locale.
 
-**Sito esistente** — salva una copia dei file e del database fuori da www. Parti dalla riga della tua versione e procedi in ordine fino alla 0.9.0. Segui le istruzioni di ciascun passaggio e verifica il catalogo prima di continuare. Poi applica l’aggiornamento RC4 descritto sotto. Non eseguire schema.sql e non rilanciare l'installer. Per versioni precedenti alla 0.4.0 consulta le note storiche in fondo.
+**Installazione RC1–RC4, anche con patch temporanee** — ferma Apache e salva una copia dei file e del database fuori da www. Estrai `phpDVDProfiler-RC4-to-RC5.zip` nella cartella che contiene index.php, scegliendo al posto di RC4 la versione installata. Conserva le sottocartelle. L’aggiornamento esclude siteconfig.php, localsiteconfig.php e schema.sql. Confronta eventuali traduzioni personalizzate prima di sovrascriverle. Non rilanciare l’installer. Riavvia Apache e aggiorna con Ctrl+F5.
 
-Test automatici su Linux con PHP 8.2 e 8.4 e MariaDB 10.11. Le modifiche sono state provate manualmente su WAMP. La suite completa su Windows e MySQL resta da verificare.
+Disattiva eventuali promemoria pianificati con handleloans.php. Controlla I miei collegamenti prima di condividere il catalogo. Se nascondevi funzioni rimuovendo ws.php o gallery.php, imposta `$handlewatched = 2;` o `$catalogueGallery = false;` in localsiteconfig.php prima di aggiornare.
 
-**Da RC3 con o senza patch temporanee** — salva file e database fuori da www. Estrai [phpDVDProfiler-RC3-to-RC4.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.0.0-rc.4/phpDVDProfiler-RC3-to-RC4.zip) nella cartella del programma mantenendo i percorsi. Premi Ctrl + F5 e verifica schede e filtri. Non occorre aggiornare il database o reimportare la collezione.
+**Verifica e ripristino** — controlla la versione nelle informazioni sul programma, le schede, le classifiche e la privacy. Prova la versione classica con `index.php?classic=1`. Per tornare indietro, ferma Apache, ripristina la cartella precedente completa e riavvia Apache. Ripristina il database solo se ne hai modificato il contenuto.
+
+Test automatici su Linux con PHP 8.2 e 8.4 e MariaDB 10.11. Restano da verificare la RC5 su WAMP, la suite completa con MySQL e il plug-in di caricamento di terze parti.
 
 Apri Amministrazione → Riservatezza e salva le impostazioni per applicare le restrizioni su note e collocazione anche alle schede classiche. Prima del salvataggio le note nella scheda classica potrebbero essere pubbliche.
 
-**Da RC2 con o senza patch temporanee** — salva file e database fuori da www. Estrai [phpDVDProfiler-RC2-to-RC4.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.0.0-rc.4/phpDVDProfiler-RC2-to-RC4.zip) nella cartella del programma mantenendo i percorsi. Premi Ctrl + F5 e verifica schede e filtri. Non occorre aggiornare il database o reimportare la collezione.
-
-**Da RC1, patch temporanee o test-0.9.0** — salva una copia dei file e del database fuori da www. Estrai [phpDVDProfiler-RC1-to-RC4.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.0.0-rc.4/phpDVDProfiler-RC1-to-RC4.zip) nella cartella del programma mantenendo i percorsi. Sostituisci i file e premi Ctrl + F5. Verifica filtri e statistiche di visione. Lascia attivo `ONLY_FULL_GROUP_BY`. Non occorre modificare lo schema o reimportare la collezione.
+Per le versioni precedenti arriva alla 0.9.0 seguendo la tabella, poi applica `phpDVDProfiler-RC1-to-RC5.zip`. Non eseguire schema.sql su un database esistente.
 
 | Da | A | Pacchetto |
 |---|---|---|
@@ -221,3 +221,7 @@ La cartella `import/` contiene codice PHP. Lascia `collection.xml` nella posizio
 1. Conserva una copia del sito fuori da `www`. Usa il pacchetto di aggiornamento nella cartella che contiene `locale.php`. Copia prima `languages/`, poi `locale.php` e `MakeHTMLFromSkin.php`. Non avviare l’installer. Non occorre reimportare i dati.
 2. Mantieni `localsiteconfig.php`, `siteconfig.php`, `.install.lock`, immagini e personalizzazioni. I codici lingua e i percorsi di `$language_override` restano invariati. Se avevi modificato direttamente un file di lingua, confrontalo con la nuova traduzione e trasferisci le personalizzazioni prima di archiviarlo.
 3. Controlla italiano e inglese in Cineteca e nell’interfaccia classica. Sposta fuori da `www` solo i vecchi file `lang_xx.php` nella cartella principale con codici de, dk, en, fi, fr, it, nl, no, ru e sv. Lascia al loro posto i file in `languages/`. Per tornare indietro ripristina la copia del sito.
+
+## Prova della pagina iniziale dopo la RC4
+
+Apri la cartella del sito per avviare Cineteca. Per una visita alla versione classica usa `index.php?classic=1`. Per ripristinare la pagina iniziale classica aggiungi `$classic_homepage = true;` nel blocco PHP di `localsiteconfig.php`. Rimuovi la riga per tornare a Cineteca. I link con parametri e le richieste POST mantengono il comportamento precedente. Riavvia Apache dopo le modifiche alla configurazione per svuotare la cache PHP.

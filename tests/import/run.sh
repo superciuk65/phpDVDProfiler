@@ -73,9 +73,13 @@ test "$(years)" = '2020,,2023'
 test "$(sql <<< "SELECT COUNT(*) FROM DVDPROFILER_dvd WHERE id='TEST00000002' AND productionyear=''")" = 1
 web sh -ec 'php -d upload_max_filesize=1M -S 127.0.0.1:8124 >server.log 2>&1 & pid=$!; trap "kill $pid" EXIT; sleep 1; php tests/import/device.php'
 test "$(years)" = '1998,,2023'
+# The modern endpoint must work without the classic front controller.
+web mv index.php classic-disabled.php
+web sh -ec 'php -S 127.0.0.1:8124 >server.log 2>&1 & pid=$!; trap "kill $pid" EXIT; sleep 1; php tests/import/device.php plugin'
 web sh -ec 'php -S 127.0.0.1:8124 >server.log 2>&1 & pid=$!; trap "kill $pid" EXIT; sleep 1; php tests/import/device.php rollback'
 test "$(years)" = '1998,,2023'
 web sh -ec 'php -S 127.0.0.1:8124 >server.log 2>&1 & pid=$!; trap "kill $pid" EXIT; sleep 1; php tests/import/device.php server'
+web mv classic-disabled.php index.php
 test "$(years)" = '2020,,2023'
 # Verify classic links and relative JPGraph loading without requiring the optional library.
 web sh -ec 'php -d opcache.enable=0 -S 127.0.0.1:8126 >graphs.log 2>&1 & pid=$!; trap "kill $pid" EXIT; sleep 1; php' <<'PHP'
@@ -109,6 +113,25 @@ echo 'PASS classic statistics, missing years and nine graph paths'
 web sh -ec 'php -S 127.0.0.1:8127 >maintenance.log 2>&1 & pid=$!; trap "kill $pid" EXIT; sleep 1; php' <<'PHP'
 <?php
 require 'tests/import/http.php';
+foreach (['GET'=>'', 'HEAD'=>'index.php', 'POST'=>'index.php'] as $method=>$path) {
+    $ctx = stream_context_create(['http'=>['method'=>$method,'follow_location'=>0,'ignore_errors'=>true]]);
+    [$body,$headers] = testHttpResponse('http://127.0.0.1:8127/'.$path, $ctx);
+    $redirect = in_array('Location: cineteca.php', $headers, true);
+    if ($redirect !== ($method !== 'POST') || !str_contains($headers[0], $redirect ? ' 302 ' : ' 200 '))
+        throw new Exception("Unexpected homepage response for $method ".$headers[0]);
+}
+foreach (['index.php?classic=1','index.php?action=main','index.php?lastmedia=TEST00000001','cineteca.php'] as $path) {
+    [$body,$headers] = testHttpResponse('http://127.0.0.1:8127/'.$path, stream_context_create(['http'=>['follow_location'=>0,'ignore_errors'=>true]]));
+    if (!str_contains($headers[0],' 200 ') || !$body || (str_contains($body,'id="count"') !== ($path === 'cineteca.php')))
+        throw new Exception("Unexpected route $path ".$headers[0]);
+}
+echo "PASS Cineteca homepage and classic routes\n";
+foreach (['BorrowADVD.php','handleloans.php','rss.php?type=loaned','rss.php?filter=Loaned','index.php?collection=loaned'] as $path) {
+    $ctx=stream_context_create(['http'=>['ignore_errors'=>true,'follow_location'=>0]]);
+    [$body,$headers]=testHttpResponse('http://127.0.0.1:8127/'.$path,$ctx);
+    if ($body!=='' || !str_contains($headers[0],' 410 ')) throw new Exception("Retired route $path ".$headers[0]);
+}
+echo "PASS retired loan requests, reminders, feeds and shelf\n";
 foreach (glob('maintenance/*.php') as $file) {
     $paths = [$file];
     if (basename($file) !== 'bootstrap.php') $paths[] = basename($file);
@@ -166,6 +189,41 @@ web php -d display_errors=stderr -r '
     if (!str_contains($html,"month=01&amp;sort=sorttitle") || !str_contains($html,"Ada")) exit(1);
 '
 echo 'PASS expanded viewing statistics and rankings'
+web sh -ec 'mv ws.php disabled-ws.php; mv gallery.php disabled-gallery.php; cp localsiteconfig.php before-independent'
+check_menu() {
+    web php -r '
+        $_SERVER["SERVER_ADDR"]="127.0.0.1";
+        $_SERVER["REMOTE_ADDR"]=$argv[1];
+        if ($argv[3]) $_SERVER["HTTP_X_FORWARDED_FOR"]="127.0.0.1";
+        ob_start(); include "cineteca.php"; $html=ob_get_clean();
+        foreach (["watched","front","back"] as $i=>$page)
+            if (str_contains($html,"data-page=\"$page\"") !== (bool)$argv[2][$i])
+                throw new Exception("Unexpected menu state for ".$page);' "$1" "$2" "${3:-0}"
+}
+check_menu 203.0.113.1 110
+echo '$handlewatched=1; $BackGallery=true;' | web sh -c 'cat >> localsiteconfig.php'
+check_menu 127.0.0.1 111
+check_menu 203.0.113.1 011
+check_menu 203.0.113.1 011 1
+for client in private public proxy; do
+    web php -r '
+        $_SERVER["SERVER_ADDR"]="127.0.0.1";
+        $_SERVER["REMOTE_ADDR"]=$argv[1]==="private"?"127.0.0.1":"203.0.113.1";
+        if ($argv[1]==="proxy") $_SERVER["HTTP_X_FORWARDED_FOR"]="127.0.0.1";
+        $_GET["viewings"]=1;
+        register_shutdown_function(function() use ($argv) {
+            if ($argv[1]!=="private" && http_response_code()!==403) exit(1);
+        });
+        include "cineteca.php";' "$client" | web php -r '
+            $days=array_column(json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR),"day");
+            exit($days===($argv[1]==="private"?["2024-01-15"]:[]) ? 0 : 1);' "$client"
+done
+echo '$handlewatched=2; $catalogueGallery=false;' | web sh -c 'cat >> localsiteconfig.php'
+check_menu 127.0.0.1 000
+echo '$catalogueGallery=true; $getimages=0;' | web sh -c 'cat >> localsiteconfig.php'
+check_menu 127.0.0.1 000
+web mv before-independent localsiteconfig.php
+echo 'PASS independent Cineteca menus and direct viewing privacy'
 echo '$handlewatched=2;' | web sh -c 'cat >> localsiteconfig.php'
 test "$(viewings)" = '[]'
 sql <<< "DELETE FROM DVDPROFILER_dvd_events WHERE uid=42; DELETE FROM DVDPROFILER_dvd_users WHERE uid=42"
@@ -319,6 +377,7 @@ web sh -ec 'touch images/TeSt00000001B.JPG images/TeSt00000002F.JPG images/thumb
 web php -r '$_GET["backs"]=1; include "cineteca.php";' | web php -r '
 $b=json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR);
 exit(($b["TEST00000001"]??"")==="rear/TeSt00000001B.JPG" ? 0 : 1);'
+web sh -ec 'mv disabled-ws.php ws.php; mv disabled-gallery.php gallery.php'
 detail | web php -r '
 $d=json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR);
 exit(($d["back"]??"")==="rear/TeSt00000001B.JPG" ? 0 : 1);'
@@ -365,6 +424,30 @@ exit($f["regions"]===["A","B"] && $f["upc"]==="000000000001" && str_contains($f[
     && $f["studios"]===["Studio Alpha","Studio Beta"] && $f["distributors"]===["Distributor"]
     && !array_intersect(["notes","purchaseprice"],array_keys($f)) ? 0 : 1);'
 echo 'PASS film edition details and ordered studios'
+sql <<'SQL'
+INSERT INTO DVDPROFILER_dvd_links (id,dborder,url,description) VALUES
+ ('TEST00000001',1,'https://example.invalid/title','Trailer'),
+ ('TEST00000001',2,'javascript:alert(1)','Bad'),
+ ('TEST00000001',3,'file:///test','Local'),
+ ('TEST00000001',4,'https://name@example.invalid/','Credentials');
+INSERT INTO DVDPROFILER_dvd_genres (id,genre) VALUES ('TEST00000001','Television');
+UPDATE DVDPROFILER_dvd_actor SET voice=1 WHERE id='TEST00000001' AND caid=41;
+SQL
+detail | web php -r '$d=json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR);
+exit(array_column($d["links"],"name")===["Trailer"] ? 0 : 1);'
+people_rankings | web php -r '$d=json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR);
+exit(count($d["companies"])===3 && array_sum(array_column($d["companies"],"distributor"))===1 ? 0 : 1);'
+for skip in noTV noVoice; do
+    web php -r '$_GET=["rankings"=>"people",$argv[1]=>1]; include "cineteca.php";' "$skip" | web php -r '
+        $r=json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR);
+        $cast=array_column($r["cast"],"titles","caid");
+        exit((int)($cast[41]??0)===1 && count($r["companies"])===($argv[1]==="noTV"?0:3) ? 0 : 1);' "$skip"
+    web php -r '$_GET=["person"=>41,"kind"=>"cast",$argv[1]=>1];include "cineteca.php";' "$skip" | web php -r '
+        $ids=array_unique(array_column(json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR),"id"));
+        exit(count($ids)===1 && !in_array("TEST00000001",$ids,true) ? 0 : 1);'
+done
+sql <<< "DELETE FROM DVDPROFILER_dvd_genres WHERE id='TEST00000001' AND genre='Television'; UPDATE DVDPROFILER_dvd_actor SET voice=0 WHERE id='TEST00000001' AND caid=41"
+echo 'PASS film links, companies and matching TV and voice exclusions'
 technical() {
     web php -r '$_GET["technical"]=1; include "cineteca.php";'
 }
@@ -438,6 +521,13 @@ costs 127.0.0.1 owned | web php -r '
  exit(count($r)===2 && (float)$r["EUR"]["total"]===12.5 && (float)$r["USD"]["average"]===8.0
   && $r["EUR"]["top"][0]["id"]==="TEST00000001" && (float)$data["list"][0]["total"]===22.0 ? 0 : 1);'
 test "$(costs 203.0.113.1 owned)" = '[]'
+for address in 127.0.0.1 203.0.113.1; do
+    web php -r '$_SERVER["REMOTE_ADDR"]=$argv[1]; $_SERVER["SERVER_ADDR"]="127.0.0.1"; $_GET=["film"=>"TEST00000001"]; include "cineteca.php";' "$address" | web php -r '
+        $row=json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR);
+        if ($argv[1]==="127.0.0.1") exit(str_contains($row["bought"],"2024") && (float)$row["listprice"]===22.0 ? 0 : 1);
+        exit(array_intersect(["bought","listprice"],array_keys($row)) ? 1 : 0);' "$address"
+done
+echo 'PASS purchase date and list price privacy'
 test "$(costs 127.0.0.1 proxy)" = '[]'
 test "$(costs 127.0.0.1 wishlist)" = '[]'
 sql <<< "INSERT INTO DVDPROFILER_dvd_properties (property,value) VALUES ('CataloguePrivacyV1','1200111')"
@@ -447,6 +537,27 @@ test "$(costs 127.0.0.1 owned)" = '[]'
 sql <<< "DELETE FROM DVDPROFILER_dvd_properties WHERE property='CataloguePrivacyV1'"
 echo 'PASS private purchase statistics, separate currencies and gifts'
 echo 'PASS private purchase price'
+web cp localsiteconfig.php before-feed
+echo '$collectionurl="https://example.invalid/subdir/";' | web sh -c 'cat >> localsiteconfig.php'
+sql <<< "INSERT INTO DVDPROFILER_dvd_properties (property,value) VALUES ('CataloguePrivacyV1','1100111')"
+check_feed() {
+    web php -r '$_SERVER["REMOTE_ADDR"]=$argv[1]; $_SERVER["SERVER_ADDR"]="127.0.0.1";
+        $_GET=["type"=>"owned","noimage"=>""];
+        if ($argv[2]) $_GET["direct"]=1;
+        include "rss.php";' "$1" "$2" | web php -r '
+        $feed=simplexml_load_string(stream_get_contents(STDIN),SimpleXMLElement::class,LIBXML_NONET);
+        $item=$feed->xpath("//item[guid=\"TEST00000001\"]")[0] ?? null;
+        if (!$item || (string)$item->link !== "https://example.invalid/subdir/".$argv[1]."TEST00000001"
+            || isset($item->pubDate) !== (bool)$argv[2]) exit(1);' "$3" "$4"
+}
+check_feed 203.0.113.1 0 'cineteca.php?shelf=owned&profile=' 0
+check_feed 127.0.0.1 1 'cineteca.php?shelf=owned&profile=' 1
+echo '$rss_classic_links=true;' | web sh -c 'cat >> localsiteconfig.php'
+check_feed 203.0.113.1 0 'index.php?lastmedia=' 0
+check_feed 203.0.113.1 1 'index.php?action=show&mediaid=' 0
+sql <<< "DELETE FROM DVDPROFILER_dvd_properties WHERE property='CataloguePrivacyV1'"
+web mv before-feed localsiteconfig.php
+echo 'PASS RSS profile links, classic fallback and private dates'
 web cp localsiteconfig.php before-filters
 echo '$displayplace=1;' | web sh -c 'cat >> localsiteconfig.php'
 web php -r '$_SERVER["REMOTE_ADDR"]="203.0.113.1"; $_SERVER["SERVER_ADDR"]="192.0.2.1";

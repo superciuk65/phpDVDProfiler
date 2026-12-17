@@ -72,9 +72,17 @@
   }
   const who=choice(root,labels.VIEWER,[['',labels.ALL],...users],'',draw);
   const year=choice(root,labels.YEAR,[['',labels.ALL],...[...years].map(y=>[y,y])],'',draw);
+  const monthNames=new Intl.DateTimeFormat(locale,{month:'long'});
+  const months=Array.from({length:12},(_,i)=>[String(i+1).padStart(2,'0'),monthNames.format(new Date(2000,i,1))]);
+  const month=choice(root,labels.MONTH,[['',labels.ALL],...months],'',draw);
+  const modes=[['recent',labels.LAST],['title',labels.TITLE],['most',labels.MOST]];
+  if(history.some(r=>+filmsById.get(r.id)?.reviewfilm>0))modes.push(['best',labels.BEST],['worst',labels.WORST]);
+  const sort=choice(root,labels.sort,modes,'recent',draw);
   root.append(results);
   function draw(){
-   const rows=history.filter(r=>(!who.value||String(r.uid)===who.value)&&(!year.value||(r.day?.slice(0,4)||labels.UNKNOWN)===year.value));
+   const rows=history.filter(r=>(!who.value||String(r.uid)===who.value)
+    &&(!year.value||(r.day?.slice(0,4)||labels.UNKNOWN)===year.value)
+    &&(!month.value||r.day?.slice(5,7)===month.value));
    const total=rows.reduce((n,r)=>n+Number(filmsById.get(r.id)?.runningtime||0),0);
    results.replaceChildren();
    for(const [name,value] of [[labels.TOTAL,rows.length],[labels.UNIQUEW,new Set(rows.map(r=>r.id)).size],[labels.TOTRUN,duration(total)||minutes.format(0)]]){
@@ -82,10 +90,23 @@
     row.append(node('strong',value));
     results.append(row);
    }
-   for(const r of rows){
-    const f=filmsById.get(r.id);
-    if(f)results.append(titleRow(f,group(r.day,users.get(r.uid))));
+   const titleOrder=(a,b)=>a.title.localeCompare(b.title,locale);
+   if(sort.value==='recent'||sort.value==='title'){
+    const events=rows.map(r=>({film:filmsById.get(r.id),r})).filter(e=>e.film);
+    if(sort.value==='title')events.sort((a,b)=>titleOrder(a.film,b.film));
+    for(const {film,r} of events)results.append(titleRow(film,group(r.day,users.get(r.uid))));
+    if(!events.length)results.append(node('p',labels.noTitles,'meta'));
+    return;
    }
+   const counts=new Map();
+   for(const row of rows)counts.set(row.id,(counts.get(row.id)||0)+1);
+   const most=sort.value==='most';
+   const score=f=>most?counts.get(f.id):Number(f.reviewfilm);
+   const order=sort.value==='worst'?1:-1;
+   const ranked=films.filter(f=>counts.has(f.id)&&score(f)>0)
+    .sort((a,b)=>order*(score(a)-score(b))||titleOrder(a,b));
+   for(const f of ranked)results.append(titleRow(f,most?'× '+score(f):score(f)+'/10'));
+   if(!ranked.length)results.append(node('p',labels.noTitles,'meta'));
   }
   draw();
  }
@@ -164,6 +185,10 @@
   if(!/^[a-f0-9]{64}$/.test(csrf))throw Error();
   return {endpoint,csrf};
  }
+ async function sendPluginUpload(body){
+  const {endpoint,csrf}=await updateToken();
+  return fetch(endpoint,{method:'POST',body,redirect:'error',headers:{'X-Catalogue':'upload','X-CSRF-Token':csrf}});
+ }
  async function sendUpdate(body,progress,output){
   const {endpoint,csrf}=await updateToken();
   return new Promise((resolve,reject)=>{
@@ -233,7 +258,7 @@
  async function administration(root,upload){
   let form;
   if(upload){
-   const response=await fetch('index.php?action=upload',{redirect:'error'});
+   const response=await fetch('catalogue-update.php',{headers:{'X-Catalogue':'upload'},redirect:'error',cache:'no-store'});
    if(!response.ok)throw Error();
    const template=node('template');
    template.innerHTML=await response.text();
@@ -275,7 +300,7 @@
    busy=back.disabled=$('menuClose').disabled=form.querySelector('button').disabled=true;
    output.textContent=labels.LOADING;
    try{
-    const response=upload?await fetch('index.php',{method:'POST',body,redirect:'error'}):
+    const response=upload?await sendPluginUpload(body):
      await sendUpdate(body,progress,output);
     const message={401:labels.denied,403:labels.denied,409:labels.UPDATEINCOMPLETE,413:labels.tooLarge,422:labels.invalidXml};
     if(!upload&&message[response.status]){

@@ -10,7 +10,8 @@ function catalogueReject($status) {
     exit;
 }
 if (!in_array($_SERVER['REQUEST_METHOD'] ?? '', ['GET','POST'], true)) catalogueReject(405);
-if (($_SERVER['HTTP_X_CATALOGUE'] ?? '') !== 'update') catalogueReject(403);
+$catalogueRoute = $_SERVER['HTTP_X_CATALOGUE'] ?? '';
+if (!in_array($catalogueRoute, ['update','upload'], true)) catalogueReject(403);
 session_name('dvdCatalogueUpdate');
 if (!session_start([
     'cookie_httponly'=>true, 'cookie_samesite'=>'Strict',
@@ -18,15 +19,35 @@ if (!session_start([
     'use_only_cookies'=>true, 'use_strict_mode'=>true
 ])) catalogueReject(503);
 header('Cache-Control: no-store');
-if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+if ($catalogueRoute === 'upload' && !is_readable(dirname(__DIR__).'/upload.php')) catalogueReject(404);
+if ($catalogueRoute === 'update' && $_SERVER['REQUEST_METHOD'] === 'GET') {
     $_SESSION['csrf'] ??= bin2hex(random_bytes(32));
     echo $_SESSION['csrf'];
     exit;
 }
-if (!isset($_SESSION['csrf']) || !hash_equals($_SESSION['csrf'], $_SERVER['HTTP_X_CSRF_TOKEN'] ?? ''))
+if ($_SERVER['REQUEST_METHOD'] === 'POST' &&
+    (!isset($_SESSION['csrf']) || !hash_equals($_SESSION['csrf'], $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '')))
     catalogueReject(403);
 session_write_close();
 if (!$_POST && !$_FILES && !empty($_SERVER['CONTENT_LENGTH'])) catalogueReject(413);
+// Optional plug-in owns its form and authentication. Never route its fields
+// through the global request extractor or the built-in XML importer.
+if ($catalogueRoute === 'upload') {
+    $pluginFields = $_POST;
+    $pluginAction = $_SERVER['REQUEST_METHOD'] === 'GET' ? 'upload' : ($pluginFields['action'] ?? '');
+    if (!in_array($pluginAction, ['upload','uploadxml'], true)) catalogueReject(400);
+    $_GET = $_POST = [];
+    if ($_SERVER['REQUEST_METHOD'] === 'GET') $_GET['action'] = $pluginAction;
+    else $_POST['action'] = $pluginAction;
+    define('IN_SCRIPT', 1);
+    require_once dirname(__DIR__).'/global.php';
+    $action = $pluginAction;
+    CheckOutOfDateSchema($action);
+    if ($action !== $pluginAction) catalogueReject(503);
+    $_POST = $pluginFields;
+    require dirname(__DIR__).'/upload.php';
+    exit;
+}
 $catalogueSource = $_POST['source'] ?? '';
 if (!in_array($catalogueSource, ['device','server','privacyRead','privacySave','privacyRestore'], true)) catalogueReject(400);
 $privacyInput = $_POST['visibility'] ?? null;
@@ -66,10 +87,10 @@ if (str_starts_with($catalogueSource, 'privacy')) {
     echo json_encode(['values'=>$privacySettings, 'saved'=>$privacySaved]);
     exit;
 }
-if ($basic) {
-    $PHP_AUTH_USER = $login;
-    $PHP_AUTH_PW = $password;
-}
+$action = 'update';
+CheckOutOfDateSchema($action);
+if (!empty($_POST['complete'])) $action = 'CompleteUpdate';
+$authorized = true;
 if ($db_fast_update) $db_fast_update_fromui = 'on';
 
 if ($catalogueSource === 'device') {
@@ -78,4 +99,5 @@ if ($catalogueSource === 'device') {
     catalogueReject(400);
 }
 define('DVD_CATALOGUE_REPORT', true);
-require dirname(__DIR__).'/index.php';
+define('DVD_IMPORT_READY', true);
+require dirname(__DIR__).'/import/run.php';

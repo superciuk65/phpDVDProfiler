@@ -329,3 +329,5 @@ h1{font-size:clamp(27px,8.4vw,36px)}.heading{gap:10px;justify-content:space-betw
 .filmPanel dd{margin:0;white-space:pre-line}
 .filmPanel .people{margin:0 0 18px}
 @media(max-width:480px){.filmPanel dl{display:block}.filmPanel dd{margin:2px 0 12px}}
+.filmPanel .filmUrl{display:block;color:var(--accent);padding:10px 0;overflow-wrap:anywhere}
+.related[aria-pressed=true]{color:white;background:var(--accent)}

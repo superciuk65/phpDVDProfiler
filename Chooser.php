@@ -32,13 +32,6 @@ SendNoCacheHeaders('Content-Type: text/html; charset="UTF-8";');
     }
     $db->sql_freeresult($res);
 
-    $res = $db->sql_query("SELECT COUNT(*) AS itemcount FROM $DVD_TABLE WHERE loaninfo != ''") or die($db->sql_error());
-    $val = $db->sql_fetchrow($res);
-    $db->sql_freeresult($res);
-    if ($val['itemcount'] != 0) {
-        $collections .= "<option value=loaned>$lang[LOANED]</option>";
-    }
-
     foreach ($masterauxcolltype as $num => $auxcoltype) {
         if ($auxcoltype != '') {
             $collections .= "<option value=$num>$auxcoltype</option>";
@@ -460,8 +453,6 @@ $tagtable
   <br>srp
   <br>purchaseprice
   <br>purchasedate
-  <br>loaninfo
-  <br>loandue
   <br>locks
   <br>Audio
   <br>Subtitles</font>

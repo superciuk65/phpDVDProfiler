@@ -5,22 +5,11 @@ require_once 'global.php';
 header('Cache-Control: private, no-store');
 header('X-Content-Type-Options: nosniff');
 
-// Use the same server-side scope for the library and every drill-down.
-$lists = [];
-foreach (['owned'=>$hideowned, 'ordered'=>$hideordered, 'wishlist'=>$hidewishlist] as $type=>$hidden) {
-    if (!$hidden) $lists[$type] = "collectiontype='$type'";
-}
-$lists['all'] = $lists ? '('.implode(' OR ', $lists).')' : '1=0';
-if (!$hideloaned && DisplayIfIsPrivateOrAlways($displayloaned)) {
-    $lists['loaned'] = $lists['all']." AND loaninfo<>''";
-}
+[$lists, $commonScope] = catalogueVisibility();
 $shelf = is_string($_GET['shelf'] ?? null) ? $_GET['shelf'] : 'owned';
-$visibility = [];
-if ($removetabbed) $visibility[] = "auxcolltype=''";
-if (!DisplayIfIsPrivateOrAlways($handleadult)) $visibility[] = 'isadulttitle=0';
-$commonScope = $visibility ? implode(' AND ', $visibility) : '1=1';
 $whereVisible = ($lists[$shelf] ?? '1=0').' AND '.$commonScope;
-$canWatch = is_readable('ws.php') && DisplayIfIsPrivateOrAlways($handlewatched);
+$canWatch = in_array($handlewatched, [0, '0'], true)
+    || ($directPrivate && in_array($handlewatched, [1, '1'], true));
 $canFilterLocks = DisplayIfIsPrivateOrAlways($searchlocks);
 $canFilterTags = $searchtags == 0 || ($searchtags == 1 && $directPrivate);
 $canDisplayTags = $displaytags == 0 || ($displaytags == 1 && $directPrivate);
@@ -28,7 +17,7 @@ $canSeeCosts = $directPrivate && $privacySettings[1] === 1 && !$hideowned
     && in_array($shelf, ['owned','all'], true);
 $canSortReview = str_contains($reviewgraph,'F');
 $canFilterPurchase = $displayplace == 0 || ($displayplace == 1 && $directPrivate);
-$canGallery = is_readable('gallery.php');
+$canGallery = $getimages > 0 && ($catalogueGallery ?? true);
 
 // Classic labels contain HTML entities. Return plain text for JSON and DOM text nodes.
 function catalogueText($value) {
@@ -123,7 +112,7 @@ if (isset($_GET['viewings'])) {
     })));
 }
 if (isset($_GET['backs'])) {
-    if (!$canGallery || !$BackGallery || !$getimages) libraryJson([]);
+    if (!$canGallery || !$BackGallery) libraryJson([]);
     $backs = [];
     foreach (libraryRows("SELECT id FROM $DVD_TABLE WHERE $whereVisible") as $row) {
         $id = $row['id'];
@@ -142,6 +131,14 @@ $rankingRoles = [
     'composer'=>"AND a.creditsubtype='Composer'",
     'camera'=>"AND a.creditsubtype IN ('Cinematographer','Director of Photography')"
 ];
+// Apply the same exclusions to rankings and the film list opened from a row.
+if (isset($_GET['rankings']) || isset($_GET['person'])) {
+    if (isset($_GET['noTV'])) {
+        $whereVisible .= " AND COALESCE(d.primegenre,'')<>'Television'
+            AND NOT EXISTS (SELECT 1 FROM $DVD_GENRES_TABLE tv WHERE tv.id=d.id AND tv.genre='Television')";
+    }
+    if (isset($_GET['noVoice'])) $rankingRoles['cast'] = 'AND COALESCE(a.voice,0)=0';
+}
 if (isset($_GET['rankings'])) {
     $rankings = [];
     $extended = $_GET['rankings'] === 'people';
@@ -158,6 +155,12 @@ if (isset($_GET['rankings'])) {
                 WHERE $whereVisible AND a.caid>0 $role GROUP BY a.caid) r
             JOIN $names c ON c.caid=r.caid
             ORDER BY r.titles DESC,c.fullname,r.caid LIMIT $limit");
+    }
+    if ($extended) {
+        $rankings['companies'] = libraryRows("SELECT DISTINCT a.id, TRIM(a.studio) AS name,
+            COALESCE(a.ismediacompany,0) AS distributor FROM $DVD_STUDIO_TABLE a
+            JOIN $DVD_TABLE d ON d.id=a.id WHERE $whereVisible AND TRIM(a.studio)<>''
+            ORDER BY name,a.id");
     }
     libraryJson($rankings);
 }
@@ -250,6 +253,13 @@ if (isset($_GET['film'])) {
             THEN TRIM(CONCAT_WS(' ',COALESCE(NULLIF(NULLIF(TRIM(purchaseprice),''),'0'),paid),purchasepricecurrencyid))
             END AS purchaseprice";
     }
+    if ($canSeeCosts) {
+        $columns .= ", CASE WHEN collectiontype='owned' AND purchasedate>0 THEN purchasedate END AS bought";
+        if (DisplayIfIsPrivateOrAlways($displaySRP)) {
+            $columns .= ", CASE WHEN collectiontype='owned' AND srpdec>0
+                THEN TRIM(CONCAT_WS(' ',srpdec,srpcurrencyid)) END AS listprice";
+        }
+    }
     $details = libraryRows("SELECT overview,eastereggs,countryoforigin,rating,upc,released,region,formataspectratio,formatvideostandard,
         reviewfilm,reviewvideo,reviewaudio,reviewextras,featureother,$columns FROM $DVD_TABLE
         WHERE $whereVisible AND id=$quoted");
@@ -270,6 +280,16 @@ if (isset($_GET['film'])) {
     unset($film['region']);
     if ($film['released'] !== null) {
         $film['released'] = catalogueText(fix88595(strftimeReplacement($lang['DATEFORMAT'], (int)$film['released'])));
+    }
+    if (!empty($film['bought'])) {
+        $film['bought'] = catalogueText(fix88595(strftimeReplacement($lang['DATEFORMAT'], (int)$film['bought'])));
+    }
+    $film['links'] = [];
+    foreach (libraryRows("SELECT url,description FROM $DVD_LINKS_TABLE WHERE id=$quoted ORDER BY dborder") as $link) {
+        $url = trim($link['url'] ?? '');
+        if (!filter_var($url, FILTER_VALIDATE_URL) || !preg_match('~^https?://~i', $url)
+            || str_contains($url, chr(92)) || parse_url($url, PHP_URL_USER) !== null) continue;
+        $film['links'][] = ['url'=>$url,'name'=>trim($link['description'] ?? '') ?: parse_url($url, PHP_URL_HOST)];
     }
     $film['studios'] = $film['distributors'] = [];
     foreach (libraryRows("SELECT studio,ismediacompany FROM $DVD_STUDIO_TABLE
@@ -455,8 +475,8 @@ $siteHeading = catalogueHtml(html_entity_decode($CurrentSiteTitle, ENT_QUOTES | 
 $labels = $lang['CATALOGUE'];
 $labels['canSeeCosts'] = $canSeeCosts;
 $labels['preferences'] = catalogueText($lang['PREFS']['USERPREFS']);
-foreach (['TOTAL','UNIQUEW','TOTRUN','VIEWER'] as $key) $labels[$key] = catalogueText($lang['WS'][$key]);
-foreach (['STUDIOS','MEDIACOMPANIES','RELEASEDATE','ORIGINALTITLE','CLEAR','ROLES','CREDITS','LOCALE','RATINGS','MEDIATYPE','PURCHASEPLACE','PURCHASEPRICE','PURCHASEDATE','REVIEWFILM','PRIORITY','NOTES','LOCATION','SLOT','LOCK','TAGS','MENU','LANGUAGES','LISTS','OWNED','ORDERED','WISHLIST','LOANED','WATCHED','FRONTGALLERY',
+foreach (['TOTAL','UNIQUEW','TOTRUN','VIEWER','MONTH','LAST','MOST','BEST','WORST'] as $key) $labels[$key] = catalogueText($lang['WS'][$key]);
+foreach (['SRP','MYLINKS','STUDIOS','MEDIACOMPANIES','RELEASEDATE','ORIGINALTITLE','CLEAR','ROLES','CREDITS','LOCALE','RATINGS','MEDIATYPE','PURCHASEPLACE','PURCHASEPRICE','PURCHASEDATE','REVIEWFILM','PRIORITY','NOTES','LOCATION','SLOT','LOCK','TAGS','MENU','LANGUAGES','LISTS','OWNED','ORDERED','WISHLIST','WATCHED','FRONTGALLERY',
           'BACKGALLERY','MISCLINKS','CHOOSERSHORT','CHOOSERPICK','LOGIN','PASSWORD','REMOVE',
           'COMPLETE','UPDATECOMPLETE','UPDATEINCOMPLETE','IMPORTTITLE','BOXSET','ADMIN','UPDATE','UPLOADM','TITLE','TITLES','NUMBER','GENRE','FORMAT','YEAR','COVERS','ACTOR','DIRECTOR','MEDIALANGUAGES','AUDIOFORMAT','REGIONSONDVD','ASPECTRATIO',
           'SUBTITLES','DVDCOVER','RUNTIME','CLOSE','ALL','LOADING','UNKNOWN','EASTEREGGS','OVERVIEW','CREDITHEAD','CAST','GENRES','COUNTRYOFORIGIN','LONGEST','SHORTEST',
@@ -495,10 +515,10 @@ $t = static fn($key) => catalogueHtml($labels[$key]);
 <html lang="<?= catalogueHtml($pageLanguage) ?>"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= $siteHeading ?> · phpDVDProfiler</title>
-<link rel="stylesheet" href="cineteca/stile.css?v=about1">
+<link rel="stylesheet" href="cineteca/stile.css?v=stats2">
 <script type="application/json" id="catalogueLabels"><?= json_encode($labels, JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE) ?></script>
-<script defer src="cineteca/app.js?v=sort1"></script>
-<script defer src="cineteca/menu.js?v=about1"></script>
+<script defer src="cineteca/app.js?v=stats2"></script>
+<script defer src="cineteca/menu.js?v=stats2"></script>
 </head><body>
 <header><div class="wrap bar">
 <a class="brand" href="cineteca.php">

@@ -4,23 +4,13 @@ The phpDVDProfiler project allows you to display on the web your DVD collection 
 
 ## Getting Started
 
-**1.0.0-rc.4** adds privacy controls, purchase statistics, direct film links, filters and sorting options.
+**1.0.0-rc.5** opens Cineteca by default and adds interactive rankings, monthly viewing history and more film details.
 
-**[Download 1.0.0-rc.4](https://github.com/superciuk65/phpDVDProfiler/releases/tag/1.0.0-rc.4)** · [Installation in English](docs/installation-en.md) · [Installazione in italiano](docs/installation-it.md) · [Changelog](CHANGELOG.md)
+[Installation in English](docs/installation-en.md) · [Installazione in italiano](docs/installation-it.md) · [Changelog](CHANGELOG.md) · [Published releases](https://github.com/superciuk65/phpDVDProfiler/releases)
 
-For a fresh local test, use [phpDVDProfiler-WAMP.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.0.0-rc.4/phpDVDProfiler-WAMP.zip) with an empty database. The web installer requires PHP 8.2 or later.
-
-Automated tests cover Linux with PHP 8.2 and 8.4 and MariaDB 10.11. The changes were tested manually on WAMP. The full suite on Windows and MySQL remains unverified.
-
-**From RC3 with or without temporary patches** — back up files and database outside the web root. Extract [phpDVDProfiler-RC3-to-RC4.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.0.0-rc.4/phpDVDProfiler-RC3-to-RC4.zip) into the application directory, keeping paths. Refresh with Ctrl + F5 and check film details and filters. No database update or reimport is required.
+Use PHP 8.2 or later for the local web installer. Choose the WAMP archive for a fresh installation or the RC5 update matching your installed version. No database migration or reimport is required from RC4. Manual WAMP verification of RC5 is pending.
 
 Open Administration → Privacy and save to apply notes and storage restrictions to classic details too. Until then, classic inline notes may be public.
-
-**From RC2 with or without temporary patches** — back up files and database outside the web root. Extract [phpDVDProfiler-RC2-to-RC4.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.0.0-rc.4/phpDVDProfiler-RC2-to-RC4.zip) into the application directory, keeping paths. Refresh with Ctrl + F5 and check film details and filters. No database update or reimport is required.
-
-**From RC1, temporary filter patches or test-0.9.0** — back up files and database outside the web root. Extract [phpDVDProfiler-RC1-to-RC4.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.0.0-rc.4/phpDVDProfiler-RC1-to-RC4.zip) into the application directory, preserving paths. Replace the files, refresh with Ctrl + F5 and check filters and viewing statistics. Keep `ONLY_FULL_GROUP_BY` enabled. No schema change or reimport is required.
-
-Upgrading from test-0.8.0? Use [the two-file PHP update](https://github.com/superciuk65/phpDVDProfiler/releases/download/test-0.9.0/phpDVDProfiler-sql-aggiornamento.zip). Then apply phpDVDProfiler-RC1-to-RC4.zip. The database index is optional. For earlier builds follow the sequence in the installation guides. Never run `schema.sql` on an existing catalogue.
 
 For older releases, see [the original installation guide](phpdvdprofiler-install.txt).
 

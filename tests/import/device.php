@@ -41,6 +41,32 @@ function postXml($status, $xml, $options=[], $name='test.xml', $csrf=true) {
         throw new Exception("Unexpected response ".$lines[0]);
     return $result;
 }
+if (($argv[1] ?? '') === 'plugin') {
+    $header = str_replace('X-Catalogue: update', 'X-Catalogue: upload', $header);
+    $ctx = stream_context_create(['http'=>['header'=>$header,'ignore_errors'=>true]]);
+    [, $lines] = testHttpResponse($url, $ctx);
+    if (!str_contains($lines[0], ' 404 ') || file_exists('upload.php')) throw new Exception('Expected absent plugin');
+    // Synthetic plug-in only in the disposable test installation.
+    file_put_contents('upload.php', <<<'PLUGIN'
+<?php
+if (!defined('IN_SCRIPT')) exit;
+if ($action === 'upload') echo '<form><input type="file" name="collectionXml"></form>';
+elseif ($action === 'uploadxml' && !isset($customField) && $_POST['customField'] === 'test'
+    && is_uploaded_file($_FILES['collectionXml']['tmp_name'])) echo 'plugin-ok';
+PLUGIN);
+    try {
+        [$form] = testHttpResponse($url, $ctx);
+        if (!str_contains($form, 'name="collectionXml"')) throw new Exception('Missing plug-in form');
+        $fields = ['action'=>'uploadxml','customField'=>'test'];
+        postXml(403,'test',$fields,'test.xml',false);
+        postXml(400,'test',['action'=>'update']);
+        if (postXml(200,'test',$fields) !== 'plugin-ok') throw new Exception('Plug-in upload failed');
+    } finally {
+        unlink('upload.php');
+    }
+    echo "PASS optional upload plug-in without classic controller\n";
+    exit;
+}
 if (($argv[1] ?? '') === 'rollback') {
     $duplicate = str_replace(['2020','TEST00000003'], ['1988','TEST00000002'], file_get_contents('tests/import/valid.xml'));
     // The browser importer may already have flushed headers when it rolls back.
