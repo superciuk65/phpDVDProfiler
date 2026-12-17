@@ -37,6 +37,7 @@ $basicLogin = !$force_formlogin && preg_match('/Apache/i', $_SERVER['SERVER_SOFT
 </section>
 <section>
 <h3><i data-i="out"></i><?= $t('MISCLINKS') ?></h3>
+<button data-page="about"><?= $t('aboutApp') ?></button>
 <a href="https://www.invelos.com" target="_blank" rel="noopener noreferrer">Invelos Software<i data-i="out"></i></a>
 <a href="https://github.com/superciuk65/phpDVDProfiler" target="_blank" rel="noopener noreferrer">phpDVDProfiler · GitHub<i data-i="out"></i></a>
 </section>
@@ -44,4 +45,21 @@ $basicLogin = !$force_formlogin && preg_match('/Apache/i', $_SERVER['SERVER_SOFT
 </div>
 <div id="menuPage" hidden></div>
 </dialog>
+<template id="aboutApp">
+<article class="aboutApp">
+<header><i data-i="shelf"></i><strong>phpDVDProfiler</strong></header>
+<code><?= catalogueHtml(PHPDVDPROFILER_RELEASE) ?></code>
+<dl>
+<dt><?= $t('originalApp') ?></dt><dd>Soenke J. Peters</dd>
+<dt><?= $t('development') ?></dt><dd>Fred Whiteside · FredLooks</dd>
+<dt><?= $t('FRONTGALLERY') ?></dt><dd>Thomas Fintzel</dd>
+<dt>PHP 7.2</dt><dd>Julien Mudry</dd>
+<dt>4K UHD</dt><dd>Gavin-John Noonan</dd>
+</dl>
+<p><?= $t('aiCredit') ?></p>
+<a href="https://github.com/julmud/phpDVDProfiler" target="_blank" rel="noopener noreferrer"><?= $t('upstream') ?><i data-i="out"></i></a>
+<a href="https://github.com/superciuk65/phpDVDProfiler" target="_blank" rel="noopener noreferrer">phpDVDProfiler · GitHub<i data-i="out"></i></a>
+<a href="https://github.com/superciuk65/phpDVDProfiler/releases" target="_blank" rel="noopener noreferrer"><?= $t('downloads') ?><i data-i="out"></i></a>
+</article>
+</template>
 <?php require dirname(__DIR__).'/admin/update-form.php'; ?>

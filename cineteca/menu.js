@@ -34,8 +34,8 @@
    setting('size',v);
    render();
   });
-  choice(root,labels.sort,[...$('sort').options].map(o=>[String(o.index),o.text]),String($('sort').selectedIndex),v=>{
-   $('sort').selectedIndex=Number(v);
+  choice(root,labels.sort,[...$('sort').options].map(o=>[o.value,o.text]),$('sort').value,v=>{
+   $('sort').value=v;
    setting('sort',v);
    render();
   });
@@ -335,8 +335,9 @@
     for(const input of form.querySelectorAll('input'))input.parentElement.hidden=true;
     fields.replaceChildren(node('p',labels.privacyHelp));
     const options=[labels.privacyAll,labels.privacyLocal,labels.privacyNone].map((v,i)=>[i,v]);
-    controls=[labels.PURCHASEPLACE,labels.PURCHASEPRICE,labels.privacySearch,labels.privacyTags].map(
-     (title,i)=>choice(fields,title,i===1?options.slice(1):options,data.values[i],()=>{}));
+    controls=[labels.PURCHASEPLACE,labels.PURCHASEPRICE,labels.privacySearch,labels.privacyTags,
+     labels.NOTES,labels.LOCATION,labels.SLOT].map(
+     (title,i)=>choice(fields,title,i===1||i>=4?options.slice(1):options,data.values[i],()=>{}));
     fields.append(node('button',labels.privacySave,'primary'));
     if(data.saved){
      const restore=action(labels.privacyRestore,()=>submit('privacyRestore'));
@@ -356,7 +357,12 @@
   }
   form.onsubmit=e=>{e.preventDefault();submit(controls.length?'privacySave':'privacyRead')};
  }
- const pages={privacy,preferences,languages,watched,choose,front:r=>gallery(r,false),back:r=>gallery(r,true),
+ function about(root){
+  const content=$('aboutApp').content.cloneNode(true);
+  content.querySelectorAll('[data-i]').forEach(i=>i.innerHTML=icon(i.dataset.i));
+  root.append(content);
+ }
+ const pages={about,privacy,preferences,languages,watched,choose,front:r=>gallery(r,false),back:r=>gallery(r,true),
   update:r=>administration(r,false),upload:r=>administration(r,true)};
  for(const button of home.querySelectorAll('[data-page]'))button.onclick=async()=>{
   const key=button.dataset.page;

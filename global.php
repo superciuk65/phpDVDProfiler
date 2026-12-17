@@ -33,8 +33,9 @@ $EGPCS = array(
         '_GET'
         );
 
-@extract($_POST);
-@extract($_GET);
+// Request variables must not replace the connection metadata used for privacy.
+@extract(array_diff_key($_POST, ['_SERVER'=>true, '_GET'=>true]));
+@extract(array_diff_key($_GET, ['_SERVER'=>true]));
 
 include_once __DIR__.'/includes/globalinits.php';
 if (is_readable('multisite.php'))
@@ -700,7 +701,8 @@ $db = new sql_db($dbhost, $dbuser, $dbpasswd, $dbname, $dbport, false, $debugSQL
 $db_Errors = $db->GetErrorState();
 
 // Capture configuration before the empty-tag check disables unused controls.
-$privacyDefaults = [(int)$displayplace, 1, (int)$searchtags, (int)$displaytags];
+$privacyDefaults = [(int)$displayplace, 1, (int)$searchtags, (int)$displaytags, 1, 1, 1];
+$personalPrivacySaved = false;
 $privacySettings = $privacyDefaults;
 $privacySaved = false;
 $collectiontypelist = array();
@@ -716,8 +718,12 @@ if ($db_Errors['code'] == 0) {
             switch ($item['property']) {
             case 'CataloguePrivacyV1':
                 $privacySaved = true;
-                $privacySettings = preg_match('/^[012][12][012][012]$/D', (string)$item['value'])
-                    ? array_map('intval', str_split($item['value'])) : [2,2,2,2];
+                // RC3 initially stored four choices. Extend them only in memory until saved.
+                $storedPrivacy = (string)$item['value'];
+                $personalPrivacySaved = strlen($storedPrivacy) !== 4;
+                $privacySettings = preg_match('/^[012][12][012][012](?:[12]{3})?$/D', $storedPrivacy)
+                    ? array_map('intval', str_split($storedPrivacy)) + $privacyDefaults
+                    : array_fill(0, 7, 2);
                 break;
             case 'db_schema_version':
                 $db_schema_version = $item['value'];
@@ -770,6 +776,9 @@ if (!$WeCannotContinue && DisplayIfIsPrivateOrAlways($displayloaned)) {
 
 $directPrivate = $IsPrivate && !empty($_SERVER['REMOTE_ADDR'])
     && !isset($_SERVER['HTTP_CLIENT_IP']) && !isset($_SERVER['HTTP_X_FORWARDED_FOR']);
+$showPersonalNotes = $directPrivate && $privacySettings[4] === 1;
+$showDiscLocation = $directPrivate && $privacySettings[5] === 1;
+$showDiscSlot = $directPrivate && $privacySettings[6] === 1;
 if ($privacySaved) {
     // Apply the same restrictions to both catalogues without trusting proxy headers.
     [$displayplace, , $searchtags, $displaytags] = array_map(

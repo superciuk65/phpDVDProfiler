@@ -118,6 +118,11 @@ if ($action == 'info') {
 }
 
 if ($action == 'notes') {
+    header('Cache-Control: private, no-store');
+    if (!$showPersonalNotes) {
+        http_response_code(403);
+        exit;
+    }
     $result = $db->sql_query("SELECT notes FROM $DVD_TABLE WHERE id='".$db->sql_escape($mediaid)."'") or die($db->sql_error());
     $data = $db->sql_fetchrow($result);
     $db->sql_freeresult($result);
@@ -1931,6 +1936,7 @@ if ($action == 'show') {
     $dvd = $db->sql_fetchrow($result);
     $db->sql_freeresult($result);
     if ($dvd) {
+        if ($personalPrivacySaved && !$showPersonalNotes) $dvd['notes'] = '';
         $DividerCount = 0;
         $actorsortby = 'ORDER BY lineno ASC';
 
@@ -2119,6 +2125,8 @@ if ($action == 'show') {
         $dvd['discs'] = array();
         $locval = '';
         while ($discs = $db->sql_fetchrow($result)) {
+            if ($personalPrivacySaved && !$showDiscLocation) $discs['location'] = '';
+            if ($personalPrivacySaved && !$showDiscSlot) $discs['slot'] = '';
             if ($IMDBNumFromSlot && $discs['slot'] != '')
                 $IMDBNum[] = 'tt' . $discs['slot'];
             if ($discs['location'] == '')
@@ -3161,7 +3169,7 @@ EOT;
                 $dispimg = 'gfx/minus.gif';
                 $dispstyle = '';
             }
-            if ($UseIframeForNotes) {
+            if ($UseIframeForNotes && $showPersonalNotes) {
                 $ifh = '';
                 if ($IframeHeight != 0) $ifh = 'height="' . $IframeHeight . 'px"';
                 $dispframe = "<td id=notesrow$dispstyle class=f2><iframe width='100%' $ifh src='$PHP_SELF?action=notes&amp;mediaid=$dvd[id]'></iframe></td>";

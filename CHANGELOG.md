@@ -2,14 +2,19 @@
 
 This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](https://github.com/superciuk65/phpDVDProfiler/blob/58e8e5c/CHANGES) for earlier releases.
 
-## Unreleased
+## 1.0.0-rc.4 — 2026-12-17
 
+- Consolidated all ten RC3 patches. No database migration or reimport is required.
+- Added a localized About panel with build version, project credits, AI disclosure and links to the upstream repository, current project and downloads.
+- Added separate release and private purchase year filters, bidirectional sorting for dates, runtime, collection number, director, genre, classification, film score and wishlist priority. Preserved existing browser sort preferences.
+- Added private Purchases statistics with spending, averages, optional list prices and the ten highest paid profiles per currency.
+- Replaced plus signs with magnifying glass icons on both cover controls.
+- Placed compact front and back cover buttons side by side while retaining full accessible labels.
+- Added direct film links and a copy button with manual selection fallback. Replaced wide focus outlines on filmography and cover controls with underlines.
+- Added plain-text film notes, per-disc location and slot, with independent private or hidden settings. Preserved previous four-field privacy preferences and restricted direct access to classic notes.
 - Added local flags beside country names in Cinema statistics. Unknown countries retain their text labels.
-
 - Updated the Italian administration menu label and replaced the release calendar with the phpDVDProfiler GitHub repository alongside Invelos Software.
-
 - Added administrator privacy controls for purchase place, price and tag visibility in both catalogues. Settings survive imports and can be reset to configuration defaults. Added translations for all ten languages.
-
 - Added film tags and expandable disc Easter eggs to Cineteca. Private tag searches and display require a direct private connection.
 
 ## 1.0.0-rc.3 — 2026-12-17
