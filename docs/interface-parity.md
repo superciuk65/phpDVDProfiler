@@ -2,6 +2,12 @@
 
 See the [classic settings index](legacy-settings.md) for individual options and historical lookup instructions.
 
+## RC8 development
+
+Cineteca is the only catalogue. Existing classic film links resolve through the same visibility checks as other bookmarks. The former pages and their dedicated assets are absent from clean installations. See [legacy-final](https://github.com/superciuk65/phpDVDProfiler/tree/legacy-final) for the RC7 implementation. The review below records historical behaviour and outstanding differences, not current installation instructions.
+
+## Historical review through RC7
+
 Baseline: `test` at `f146c42f0963` (RC2 plus package naming updates).
 
 Cover requests via index.php now use includes/cover-request.php for image and GimmeAFrontThumb. Keep this module when removing classic pages. The modern catalogue continues to use includes/covers.php.

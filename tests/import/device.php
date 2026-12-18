@@ -8,10 +8,10 @@ if ($argc === 1) {
     $catalogue = file_get_contents($base.'index.php');
     if (!str_contains($catalogue, 'data-page="update"') ||
         !str_contains($catalogue, 'action="catalogue-update.php"') ||
-        !str_contains(file_get_contents($base.'index.php?action=menu'), '?action=update') ||
+        !str_contains(file_get_contents($base.'index.php?action=menu'), 'data-page="update"') ||
         !str_contains(file_get_contents($base.'index.php?action=update'), 'name=auth_login'))
         throw new Exception('Missing administration links or login form');
-    foreach (['catalogue-menu','catalogue-update','classic-menu','update-form'] as $module) {
+    foreach (['catalogue-menu','catalogue-update','update-form'] as $module) {
         $direct = dirname($url)."/admin/$module.php";
         if (file_get_contents($direct, false, stream_context_create(['http'=>['header'=>$header]])) !== '')
             throw new Exception("Unexpected direct output from $module");

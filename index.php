@@ -5,13 +5,14 @@ include_once('global.php');
 
 // Standalone bookmarks and old RSS entries. Never resolve a profile before
 // applying the catalogue's visibility rules or reveal its actual shelf.
-if (!defined('DVD_CATALOGUE_ALIAS') && empty($classic_homepage) && empty($WeCannotContinue)
+if (!defined('DVD_CATALOGUE_ALIAS') && empty($WeCannotContinue)
     && in_array($_SERVER['REQUEST_METHOD'] ?? '', ['GET','HEAD'], true)
-    && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__
-    && !in_array($_SERVER['HTTP_SEC_FETCH_DEST'] ?? '', ['frame','iframe'], true)) {
+    && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
+    $query = $_GET;
+    unset($query['classic']);
     $bookmark = null;
-    if (count($_GET) === 1) $bookmark = $_GET['lastmedia'] ?? null;
-    if (count($_GET) === 2 && ($_GET['action'] ?? '') === 'show') $bookmark = $_GET['mediaid'] ?? null;
+    if (count($query) === 1) $bookmark = $_GET['lastmedia'] ?? null;
+    if (count($query) === 2 && ($_GET['action'] ?? '') === 'show') $bookmark = $_GET['mediaid'] ?? null;
     if (is_string($bookmark) && preg_match('/^[a-zA-Z0-9._+-]{1,128}$/D', $bookmark)
         && !in_array($bookmark, ['Chooser','Statistics','WatchedStatistics','Gallery','GalleryB'], true)) {
         header('Cache-Control: private, no-store');
@@ -20,15 +21,11 @@ if (!defined('DVD_CATALOGUE_ALIAS') && empty($classic_homepage) && empty($WeCann
     }
 }
 
-// Keep bookmarked catalogue URLs and JSON calls independent of the homepage preference.
-$catalogueKeys = ['shelf','profile','catalogo','film','person','credits','rankings',
-    'technical','costs','viewings','backs','company'];
-$catalogueRequest = array_intersect($catalogueKeys, array_keys($_GET));
+// Only explicit service requests can leave the catalogue.
 if (!defined('DVD_CATALOGUE_ALIAS') && (
     !in_array($_SERVER['REQUEST_METHOD'] ?? '', ['GET','HEAD'], true)
-    || isset($_GET['classic']) || isset($_GET['action']) || isset($_GET['mediaid'])
-    || isset($_GET['lastmedia']) || isset($_GET['img'])
-    || (!$catalogueRequest && ($_GET || !empty($classic_homepage) || !empty($WeCannotContinue)))
+    || isset($_GET['action']) || isset($_GET['img']) || isset($_GET['collection'])
+    || !empty($WeCannotContinue)
 )) {
     if (isset($img)) $action = 'image';
     if (!isset($action)) $action = 'main';
@@ -55,14 +52,18 @@ if (!defined('DVD_CATALOGUE_ALIAS') && (
         require __DIR__.'/includes/notes-request.php';
         return;
     }
-    define('DVD_CLASSIC_REQUEST', true);
-    require __DIR__.'/includes/classic.php';
-    return;
+    if (!in_array($_SERVER['REQUEST_METHOD'] ?? '', ['GET','HEAD'], true)) {
+        header('Allow: GET, HEAD');
+        http_response_code(405);
+        exit;
+    }
 }
 
 header('Cache-Control: private, no-store');
 header('X-Content-Type-Options: nosniff');
 
+$catalogueKeys = ['shelf','profile','catalogo','film','person','credits','rankings',
+    'technical','costs','viewings','backs','company'];
 [$lists, $commonScope] = catalogueVisibility();
 $defaultShelf = isset($lists['owned']) ? 'owned' : 'all';
 $shelf = is_string($_GET['shelf'] ?? null) ? $_GET['shelf'] : $defaultShelf;

@@ -223,24 +223,6 @@ if ($allowpopupimages && isset($_COOKIE['popupimages'])) {
     else
         $popupimages = true;
 }
-if ($allowskins && isset($_COOKIE['skinfile'])) {
-    $tmp = rawurldecode($_COOKIE['skinfile']);
-    if ($tmp != 'internal') {
-        list($skinloc, $skinfile) = explode('/', $tmp);
-        $skinloc = "skins/$skinloc";
-    }
-    else {
-        $skinfile = 'internal';
-        $skinloc = '';
-    }
-}
-if ($skinfile != 'internal') {
-    if (!is_readable("$skinloc/$skinfile")) {
-        $skinfile = 'internal';
-        $skinloc = '';
-    }
-}
-
 include_once __DIR__.'/includes/locale.php';
 
 $CurrentSiteTitle = $sitetitle;
@@ -692,9 +674,6 @@ if (!isset($PHP_SELF)) {
         $PHP_SELF = 'index.php';
 }
 $mobilepage = $PHP_SELF;
-if ($mobileshow)
-    $mobilepage = 'smallshow.php';
-
 $db_schema_version = 'Unknown';
 
 $db = new sql_db($dbhost, $dbuser, $dbpasswd, $dbname, $dbport, false, $debugSQL, true);

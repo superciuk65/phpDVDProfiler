@@ -43,8 +43,9 @@ git show fafdd5f33dc094dc5669ab8e94a78300077cded7:userpref.php
 git show fafdd5f33dc094dc5669ab8e94a78300077cded7:includes/classic.php
 ```
 
-Before removing classic routes, record the final dual-interface revision here.
-The proposed tag is `legacy-final`. Trace the default, preference and consuming
+The final dual-interface revision is [legacy-final](https://github.com/superciuk65/phpDVDProfiler/tree/legacy-final) (RC7, `667c822`). Substitute that tag for the RC6 hash above to inspect RC7. The tables below describe that historical interface. In RC8, `$classic_homepage` and `$rss_classic_links` are ignored, and frames, skins and JPGraph pages are retired.
+
+Trace the default, preference and consuming
 query or renderer. Reproduce the behaviour with synthetic profiles, port only
 the useful behaviour and add a regression test. Update the row and checklist.
 Git preserves tracked code only. Keep local overrides and database backups

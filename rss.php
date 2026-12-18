@@ -83,7 +83,7 @@ if (($_GET['type'] ?? '') === 'loaned' || ($_GET['filter'] ?? '') === 'Loaned') 
     http_response_code(410);
     exit;
 }
-$rss_classic_links = false;
+
 include_once('global.php');
 header('Cache-Control: private, no-store');
 
@@ -636,12 +636,7 @@ if ($rss_report_leafs) {
         if ($dvd['builtinmediatype'] == MEDIA_TYPE_ULTRAHD_BLURAY_DVD) $mediatype = '4K UHD/Blu-ray/DVD Hybrid';
         $id = rawurlencode($dvd['id']);
         $shelf = strtolower($dvd['collectiontype']);
-        if ($rss_classic_links) {
-            $filmUrl = $rssBase.((isset($_GET['direct']) || $iPhone !== '')
-                ? 'index.php?classic=1&action=show&mediaid=' : 'index.php?classic=1&lastmedia=').$id;
-        } else {
-            $filmUrl = $rssBase.'index.php?shelf='.rawurlencode($shelf).'&profile='.$id;
-        }
+        $filmUrl = $rssBase.'index.php?shelf='.rawurlencode($shelf).'&profile='.$id;
         $showPurchaseDate = $directPrivate && $privacySettings[1] === 1 && $shelf === 'owned'
             && !empty($dvd['purchasedate']);
         $pupdate = $showPurchaseDate ? date('r', (int)$dvd['purchasedate']) : '';

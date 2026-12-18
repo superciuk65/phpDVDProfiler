@@ -4,13 +4,11 @@ The phpDVDProfiler project allows you to display on the web your DVD collection 
 
 ## Getting Started
 
-**1.0.0-rc.7** adds HD banners, flags and a format display preference. No database migration is needed from RC6. A full reimport may be needed to restore automatic banners stored as disabled by older imports.
+**RC8 development** uses a single catalogue at `index.php`. The [legacy-final snapshot](https://github.com/superciuk65/phpDVDProfiler/tree/legacy-final) preserves the last dual-interface version, RC7. See the [settings inventory](docs/legacy-settings.md) for historical options.
 
 [Installation in English](docs/installation-en.md) · [Installazione in italiano](docs/installation-it.md) · [Changelog](CHANGELOG.md) · [Published releases](https://github.com/superciuk65/phpDVDProfiler/releases)
 
-Use PHP 8.2 or later for the local web installer. Choose the WAMP archive for a fresh installation or the RC7 update matching your installed version. Manual WAMP verification of RC7 is pending.
-
-Open Administration → Privacy and save to apply notes and storage restrictions to classic details too. Until then, classic inline notes may be public.
+Use a clean application directory to upgrade from RC7. Extracting over an old tree leaves retired PHP pages accessible. Preserve private configuration and user artwork as described in the installation guide.
 
 For older releases, see [the original installation guide](phpdvdprofiler-install.txt).
 

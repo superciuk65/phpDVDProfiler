@@ -39,10 +39,6 @@ disc entries, two recorded discs and a multi-region profile. Region codes 0 and
 defaults for unspecified regions. Check that selecting a bar opens exactly the
 profiles counted. The technical fields are read from the database as imported.
 
-## Classic charts
+## Production years
 
-Open `index.php?mediaid=Statistics&action=show` with and without optional JPGraph.
-With tests/import/invalid.xml the year chart should span 2020–2023 and ignore 20245.
-With no valid years the chart should disappear. Check that enabled images load from
-`statistics/`. The automated stub checks library loading only. Verify image rendering
-separately with a real JPGraph installation.
+Check that 20245 in tests/import/invalid.xml is never a production year in the catalogue. Test the statistics menu with empty and populated viewing history. JPGraph pages are retired. Their historical checks remain in the legacy-final tag.

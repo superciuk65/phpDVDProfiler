@@ -30,7 +30,7 @@ git show HEAD:schema.sql | sql
 compose exec -T web mkdir "/tmp/$name"
 git archive HEAD | web tar -xf -
 admin <<< "CREATE DATABASE ${name}setup; GRANT ALL ON ${name}setup.* TO '$name'@'%';"
-web sh -ec 'mkdir setup-test; cp -R *.php schema.sql installer cineteca gfx languages includes import statistics admin setup-test/
+web sh -ec 'mkdir setup-test; cp -R *.php schema.sql installer cineteca gfx languages includes import admin setup-test/
     cp tests/import/valid.xml setup-test/collection.xml
     cd setup-test
     php -S 127.0.0.1:8125 >server.log 2>&1 & pid=$!
@@ -39,13 +39,10 @@ web sh -ec 'mkdir setup-test; cp -R *.php schema.sql installer cineteca gfx lang
     php ../tests/import/installer.php'
 web php tests/import/italian.php
 web sh -ec 'test ! -e lang_en.php
-    echo "\$lang[LOADING]" > skin-test.html
     for code in de dk en fi fr it nl no ru sv; do
-        test -s "languages/$code.php"
-        php MakeHTMLFromSkin.php "$code" skin-test.html > result.html 2> skin-errors.log
-        test -s result.html && test ! -s skin-errors.log || { cat skin-errors.log; exit 1; }
+        php -l "languages/$code.php" >/dev/null
     done'
-echo 'PASS language layout and skin generation'
+echo 'PASS language layout and syntax'
 web sh -c 'cat > localsiteconfig.php' <<'PHP'
 <?php
 $dbhost='db';
@@ -67,7 +64,6 @@ run_import() {
 years() {
     sql <<< "SELECT GROUP_CONCAT(productionyear ORDER BY id) FROM DVDPROFILER_dvd"
 }
-web mv includes/classic.php classic-disabled.php
 # First import must keep the profile, leave its year empty and continue.
 git show HEAD:tests/import/invalid.xml | run_import
 test "$(years)" = '2020,,2023'
@@ -142,65 +138,32 @@ web sh -ec 'for side in f b; do
     unlink images/TEST00000001${side}.jpg
     unlink images/thumbnails/TEST00000001${side}.jpg
 done'
-web mv classic-disabled.php includes/classic.php
 web sh -ec 'php -d upload_max_filesize=1M -S 127.0.0.1:8124 >server.log 2>&1 & pid=$!; trap "kill $pid" EXIT; sleep 1; php tests/import/device.php'
 test "$(years)" = '1998,,2023'
 # The modern endpoint must work without the classic front controller.
-web mv includes/classic.php classic-disabled.php
 web sh -ec 'php -S 127.0.0.1:8124 >server.log 2>&1 & pid=$!; trap "kill $pid" EXIT; sleep 1; php tests/import/device.php plugin'
 web sh -ec 'php -S 127.0.0.1:8124 >server.log 2>&1 & pid=$!; trap "kill $pid" EXIT; sleep 1; php tests/import/device.php rollback'
 test "$(years)" = '1998,,2023'
 web sh -ec 'php -S 127.0.0.1:8124 >server.log 2>&1 & pid=$!; trap "kill $pid" EXIT; sleep 1; php tests/import/device.php server'
-web mv classic-disabled.php includes/classic.php
 test "$(years)" = '2020,,2023'
-# Verify classic links and relative JPGraph loading without requiring the optional library.
-web sh -ec 'php -d opcache.enable=0 -S 127.0.0.1:8126 >graphs.log 2>&1 & pid=$!; trap "kill $pid" EXIT; sleep 1; php' <<'PHP'
-<?php
-$base = 'http://127.0.0.1:8126/';
-$url = $base.'index.php?mediaid=Statistics&action=show';
-$config = file_get_contents('localsiteconfig.php');
-try {
-    $plain = file_get_contents($url);
-    if (!$plain || str_contains($plain, 'statistics/gr_by')) throw new Exception('Unexpected default graphs');
-    mkdir('jpgraph-test');
-    file_put_contents('jpgraph-test/jpgraph.php', '<?php exit("graph bootstrap OK");');
-    file_put_contents('localsiteconfig.php', "\n\$usejpgraph=true;\n\$jpgraphlocation='jpgraph-test/';\n", FILE_APPEND);
-    $html = file_get_contents($url);
-    if (!str_contains($html, 'statistics/gr_byproduction.php?low=2020&high=2023') ||
-        str_contains($html, 'src="gr_by')) throw new Exception('Incorrect production chart or path');
-    $graphs = glob('statistics/gr_by*.php');
-    if (count($graphs) !== 9) throw new Exception('Missing classic graph');
-    foreach ($graphs as $graph) {
-        if (file_get_contents($base.$graph) !== 'graph bootstrap OK') throw new Exception($graph);
-    }
-    file_put_contents('localsiteconfig.php', "\n\$productionyearspecialcondition='AND 1=0';\n", FILE_APPEND);
-    $html = file_get_contents($url);
-    if (!$html || str_contains($html, 'gr_byproduction.php')) throw new Exception('Unexpected empty chart');
-} finally {
-    file_put_contents('localsiteconfig.php', $config);
-}
-PHP
-echo 'PASS classic statistics, missing years and nine graph paths'
-# Exercise both paths against the disposable fixture database only.
 web sh -ec 'php -S 127.0.0.1:8127 >maintenance.log 2>&1 & pid=$!; trap "kill $pid" EXIT; sleep 1; php' <<'PHP'
 <?php
 require 'tests/import/http.php';
 foreach (['GET'=>'', 'HEAD'=>'index.php', 'POST'=>'index.php'] as $method=>$path) {
     $ctx = stream_context_create(['http'=>['method'=>$method,'follow_location'=>0,'ignore_errors'=>true]]);
     [$body,$headers] = testHttpResponse('http://127.0.0.1:8127/'.$path, $ctx);
-    if (!str_contains($headers[0], ' 200 ') || ($method === 'GET' && !str_contains($body,'id="grid"'))
+    if (!str_contains($headers[0], $method === 'POST' ? ' 405 ' : ' 200 ') || ($method === 'GET' && !str_contains($body,'id="grid"'))
         || ($method === 'POST' && str_contains($body,'id="grid"')))
         throw new Exception("Unexpected homepage response for $method ".$headers[0]);
 }
 $ctx = stream_context_create(['http'=>['follow_location'=>0,'ignore_errors'=>true]]);
-foreach (['index.php?classic=1','index.php?action=main','index.php?classic=1&lastmedia=TEST00000001',
+foreach (['index.php?classic=1','index.php?action=main','index.php?utm_source=test',
           'index.php','index.php?shelf=owned&profile=TEST00000001','cineteca.php'] as $path) {
     [$body,$headers] = testHttpResponse('http://127.0.0.1:8127/'.$path, $ctx);
-    $modern = !str_contains($path,'?') || str_contains($path,'?shelf');
-    if (!str_contains($headers[0],' 200 ') || !$body || (str_contains($body,'id="grid"') !== $modern))
+    if (!str_contains($headers[0],' 200 ') || !$body || !str_contains($body,'id="grid"'))
         throw new Exception("Unexpected route $path ".$headers[0]);
 }
-foreach (['lastmedia=','action=show&mediaid=','mediaid='] as $prefix) {
+foreach (['classic=1&lastmedia=','classic=1&action=show&mediaid=','lastmedia=','action=show&mediaid=','mediaid='] as $prefix) {
     $suffix = $prefix === 'mediaid=' ? '&action=show' : '';
     foreach (['TEST00000001','TEST%2B2.5','UNKNOWN'] as $id) {
         [$body,$headers] = testHttpResponse('http://127.0.0.1:8127/index.php?'.$prefix.$id.$suffix, $ctx);
@@ -210,17 +173,18 @@ foreach (['lastmedia=','action=show&mediaid=','mediaid='] as $prefix) {
 }
 $frame = stream_context_create(['http'=>['header'=>'Sec-Fetch-Dest: frame','follow_location'=>0]]);
 [$body,$headers] = testHttpResponse('http://127.0.0.1:8127/index.php?mediaid=TEST00000001&action=show', $frame);
-if (!str_contains($headers[0],' 200 ') || str_contains($body,'id="grid"')) throw new Exception('Classic frame redirected');
-echo "PASS old RSS and film bookmarks, encoded profile IDs and classic frames\n";
+if (!str_contains($headers[0],' 302 ')) throw new Exception('Frame bypassed bookmark routing');
+echo "PASS old RSS and film bookmarks, encoded profile IDs and frame requests\n";
 foreach (['catalogo=1','film=TEST00000001','rankings=people','technical=1'] as $query) {
     [$data] = testHttpResponse('http://127.0.0.1:8127/index.php?'.$query, $ctx);
     [$alias] = testHttpResponse('http://127.0.0.1:8127/cineteca.php?'.$query, $ctx);
     if ($data !== $alias || !json_decode($data,true,512,JSON_THROW_ON_ERROR)) throw new Exception($query);
 }
-[$body,$headers] = testHttpResponse('http://127.0.0.1:8127/includes/classic.php', $ctx);
-if ($body !== '' || !str_contains($headers[0],' 404 ')) throw new Exception('Classic include exposed');
-echo "PASS Cineteca homepage and classic routes\n";
-foreach (['BorrowADVD.php','handleloans.php','rss.php?type=loaned','rss.php?filter=Loaned','index.php?collection=loaned'] as $path) {
+foreach (['includes/classic.php','admin/classic-menu.php','gallery.php','userpref.php','Chooser.php','statistics/statistics.php'] as $file) {
+    if (file_exists($file)) throw new Exception("Retired page present: $file");
+}
+echo "PASS single catalogue and retired pages\n";
+foreach (['ws.php','BorrowADVD.php','handleloans.php','rss.php?type=loaned','rss.php?filter=Loaned','index.php?collection=loaned'] as $path) {
     $ctx=stream_context_create(['http'=>['ignore_errors'=>true,'follow_location'=>0]]);
     [$body,$headers]=testHttpResponse('http://127.0.0.1:8127/'.$path,$ctx);
     if ($body!=='' || !str_contains($headers[0],' 410 ')) throw new Exception("Retired route $path ".$headers[0]);
@@ -254,18 +218,6 @@ web sh -ec '
         test "$rc" = 2 || { cat report; exit 1; }
     done'
 echo 'PASS maintenance HTTP denial, CLI reports and write confirmation'
-check_watched_totals() {
-    web php -d display_errors=stderr -d log_errors=0 -r '
-        $_COOKIE["locale"] = "it";
-        ob_start();
-        include "ws.php";
-        $html = ob_get_clean();
-        if (!preg_match("~Visioni totali</td>(.*?)</tr>~s", $html, $matches)) exit(1);
-        $totals = preg_replace("/\s+/", " ", trim(strip_tags($matches[1])));
-        if ($totals !== $argv[1]) exit(1);
-    ' "$1"
-}
-check_watched_totals '0 : 00 : 00 0 0'
 viewings() {
     web php -r '$_GET["viewings"]=1; include "cineteca.php";'
 }
@@ -273,17 +225,9 @@ echo '$handlewatched=0;' | web sh -c 'cat >> localsiteconfig.php'
 test "$(viewings)" = '[]'
 sql <<< "INSERT INTO DVDPROFILER_dvd_users (uid, firstname) VALUES (42,'Ada');
          INSERT INTO DVDPROFILER_dvd_events (id,uid,eventtype,timestamp) VALUES ('TEST00000001',42,'Watched','2024-01-15 12:00:00')"
-check_watched_totals '0 : 01 : 35 1 95'
 viewings | web php -r 'exit(array_column(json_decode(stream_get_contents(STDIN),true),"day")===["2024-01-15"] ? 0 : 1);'
-web php -d display_errors=stderr -r '
-    $_GET=["year"=>"2024","month"=>"01","domost"=>"1","dobest"=>"1","doworst"=>"1"];
-    ob_start();
-    include "ws.php";
-    $html=ob_get_clean();
-    if (!str_contains($html,"month=01&amp;sort=sorttitle") || !str_contains($html,"Ada")) exit(1);
-'
-echo 'PASS expanded viewing statistics and rankings'
-web sh -ec 'mv ws.php disabled-ws.php; mv gallery.php disabled-gallery.php; cp localsiteconfig.php before-independent'
+echo 'PASS empty and populated viewing history'
+web cp localsiteconfig.php before-independent
 check_menu() {
     web php -r '
         $_SERVER["SERVER_ADDR"]="127.0.0.1";
@@ -471,7 +415,6 @@ web sh -ec 'touch images/TeSt00000001B.JPG images/TeSt00000002F.JPG images/thumb
 web php -r '$_GET["backs"]=1; include "cineteca.php";' | web php -r '
 $b=json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR);
 exit(($b["TEST00000001"]??"")==="rear/TeSt00000001B.JPG" ? 0 : 1);'
-web sh -ec 'mv disabled-ws.php ws.php; mv disabled-gallery.php gallery.php'
 detail | web php -r '
 $d=json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR);
 exit(($d["back"]??"")==="rear/TeSt00000001B.JPG" ? 0 : 1);'
@@ -593,7 +536,6 @@ for mode in local remote forwarded; do
         } elseif (array_key_exists("notes",$f) || array_intersect(["location","slot"],array_keys($f["discs"][0]))) exit(1);
         exit(is_array($f) && ($argv[1]==="local" ? $f["purchaseprice"]==="12.50 EUR" : !array_key_exists("purchaseprice",$f)) ? 0 : 1);' "$mode"
 done
-web mv includes/classic.php classic-disabled.php
 web cp localsiteconfig.php before-notes
 echo '$AlwaysRemoveFromNotes="Test "; $DisplayNotesAsHTML=false;' | web sh -c 'cat >> localsiteconfig.php'
 check_legacy_notes() {
@@ -620,7 +562,6 @@ check_legacy_notes yes
 echo '$hideowned=true;' | web sh -c 'cat >> localsiteconfig.php'
 check_legacy_notes no
 web mv before-notes localsiteconfig.php
-web mv classic-disabled.php includes/classic.php
 echo 'PASS isolated notes, hidden profiles, proxy denial and private headers'
 sql <<< "UPDATE DVDPROFILER_dvd_properties SET value='1100221' WHERE property='CataloguePrivacyV1'"
 web php -r '$_SERVER["REMOTE_ADDR"]="127.0.0.1"; $_GET["film"]="TEST00000001"; include "cineteca.php";' | web php -r '
@@ -688,11 +629,11 @@ check_feed() {
 check_feed 203.0.113.1 0 'index.php?shelf=owned&profile=' 0
 check_feed 127.0.0.1 1 'index.php?shelf=owned&profile=' 1
 echo '$rss_classic_links=true;' | web sh -c 'cat >> localsiteconfig.php'
-check_feed 203.0.113.1 0 'index.php?classic=1&lastmedia=' 0
-check_feed 203.0.113.1 1 'index.php?classic=1&action=show&mediaid=' 0
+check_feed 203.0.113.1 0 'index.php?shelf=owned&profile=' 0
+check_feed 203.0.113.1 1 'index.php?shelf=owned&profile=' 0
 sql <<< "DELETE FROM DVDPROFILER_dvd_properties WHERE property='CataloguePrivacyV1'"
 web mv before-feed localsiteconfig.php
-echo 'PASS RSS profile links, classic fallback and private dates'
+echo 'PASS RSS profile links, obsolete switch ignored and private dates'
 web cp localsiteconfig.php before-filters
 echo '$displayplace=1;' | web sh -c 'cat >> localsiteconfig.php'
 web php -r '$_SERVER["REMOTE_ADDR"]="203.0.113.1"; $_SERVER["SERVER_ADDR"]="192.0.2.1";

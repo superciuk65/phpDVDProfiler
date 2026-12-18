@@ -14,9 +14,9 @@ The year filters distinguish production, disc release and purchase. They can be 
 
 I filtri per anno di produzione, uscita del disco e acquisto si possono combinare. La data di acquisto è riservata alla rete privata e richiede il prezzo di acquisto abilitato. Le date mancanti compaiono in fondo in entrambi i versi. La lista desideri si può ordinare per priorità.
 
-Preferences control the modern layout, cover size, sort order and theme. Legacy frame, column and skin options apply only to the classic interface. If `$allowlocale` is enabled, selecting a language by its native name and flag reloads the current list.
+Preferences control the modern layout, cover size, sort order and theme. Legacy frames and skins are retired. If `$allowlocale` is enabled, selecting a language by its native name and flag reloads the current list.
 
-Update is available when `$allowupdate` is enabled. Confirm the import in the dialog. Choose a local XML export or the configured server source. The form uses catalogue-update.php with a session CSRF token and update credentials, then calls the existing importer. See [upload requirements](installation-en.md#import-from-a-device-in-the-modern-catalogue). The classic handler retains its existing access controls. Complete import and removal of missing profiles start unchecked. Keep the dialog open until the report appears. After the database commit, the summary shows processed, added, changed and removed profile counts. Invalid production years and missing export sections are flagged above the expandable import log. If final processing is interrupted after saving, inspect the log before taking further action. Select Reload catalogue to see saved changes. Protect the handler itself and use HTTPS outside localhost. Optional Upload requires an installed upload.php with a standard HTML form. Verify custom upload modules locally before deployment.
+Update is available when `$allowupdate` is enabled. Confirm the import in the dialog. Choose a local XML export or the configured server source. The form uses catalogue-update.php with a session CSRF token and update credentials, then calls the existing importer. See [upload requirements](installation-en.md#import-from-a-device-in-the-modern-catalogue). The separate import endpoint retains its existing access controls. Complete import and removal of missing profiles start unchecked. Keep the dialog open until the report appears. After the database commit, the summary shows processed, added, changed and removed profile counts. Invalid production years and missing export sections are flagged above the expandable import log. If final processing is interrupted after saving, inspect the log before taking further action. Select Reload catalogue to see saved changes. Protect the handler itself and use HTTPS outside localhost. Optional Upload requires an installed upload.php with a standard HTML form. Verify custom upload modules locally before deployment.
 
 The grid and detail view prefer the original front cover and fall back to the thumbnail. List view prefers thumbnails. If only small images are available, install the original covers in the configured image directory for sharper cards.
 
@@ -36,13 +36,13 @@ General search covers titles, original titles and primary directors. Titles acce
 
 ### Privacy settings
 
-Open Menu → Administration → Privacy with the existing update administrator credentials. The option requires browser updates to be enabled and configured. Access the panel over HTTPS or on localhost. Opening it does not change settings. Save and reload applies the seven choices to the film details and filters in both interfaces. Purchase price, notes, disc location and slot can only be private or hidden. Cineteca shows personal notes as plain text in a separate expandable section and lists storage details by disc under Technical details. A slot of zero is valid. Missing fields are omitted.
+Open Menu → Administration → Privacy with the existing update administrator credentials. The option requires browser updates to be enabled and configured. Access the panel over HTTPS or on localhost. Opening it does not change settings. Save and reload applies the seven choices to the film details and filters. Purchase price, notes, disc location and slot can only be private or hidden. Cineteca shows personal notes as plain text in a separate expandable section and lists storage details by disc under Technical details. A slot of zero is valid. Missing fields are omitted.
 
-The first four settings from earlier RC3 patches are preserved. Cineteca initially restricts the three new fields to direct private connections. Save once to apply those choices to the classic film page too. Until then (or after restoring defaults), classic inline notes still follow the original configuration, which may allow public display. The separate raw notes endpoint requires private access even before saving. These controls do not disable independent statistics, exports or third-party plugins.
+The first four settings from earlier RC3 patches are preserved. Cineteca initially restricts the three new fields to direct private connections. The separate raw notes endpoint requires private access even before saving. These controls do not disable independent statistics, exports or third-party plugins.
 
 Settings are stored as one CataloguePrivacyV1 row in the existing dvd_properties table, shared by sites using the same database and table prefix. Restore configuration file defaults removes this override. No PHP file is rewritten. Restore defaults before rolling back to a build without these controls and verify your original settings before allowing public access.
 
-**Italiano** — Apri Menu → Amministrazione → Riservatezza e usa le credenziali di aggiornamento su localhost o HTTPS. Le scelte si applicano alle schede e ai filtri di entrambe le interfacce dopo il salvataggio. Non coprono statistiche autonome, esportazioni o componenti esterni. In Cineteca Note, Collocazione e Posizione sono inizialmente riservate alla rete privata. Salva le scelte per applicarle anche alla scheda classica. Prima del salvataggio o dopo il ripristino, la configurazione originale potrebbe rendere pubbliche le note nella scheda classica. Per nascondere completamente i Tag seleziona Nessuno sia nei filtri sia nella scheda. Il ripristino elimina solo le preferenze salvate nel database e torna ai valori dei file. I siti che condividono database e prefisso condividono anche queste scelte.
+**Italiano** — Apri Menu → Amministrazione → Riservatezza e usa le credenziali di aggiornamento su localhost o HTTPS. Le scelte si applicano alle schede e ai filtri dopo il salvataggio. Non coprono statistiche autonome, esportazioni o componenti esterni. In Cineteca Note, Collocazione e Posizione sono inizialmente riservate alla rete privata. Per nascondere completamente i Tag seleziona Nessuno sia nei filtri sia nella scheda. Il ripristino elimina solo le preferenze salvate nel database e torna ai valori dei file. I siti che condividono database e prefisso condividono anche queste scelte.
 
 Edition shows tag paths according to `$displaytags`. The filter independently follows `$searchtags`. Set both to 2 to hide tags completely, 1 for direct private connections or 0 for public access. Disc Easter eggs use a separate expandable section when available.
 
@@ -94,7 +94,7 @@ In Statistiche → Cinema seleziona un record per vedere tutti i titoli a pari m
 
 ### Purchases
 
-Statistics → Purchases is available in Owned and All for direct private connections when purchase price is enabled. Both views use visible owned profiles only. Totals and averages count each positive price once per profile, independently of CountAs and box-set grouping. Spending and the ten highest purchases exclude gifts. Recommended prices include gifts with a positive list price and follow `$displaySRP`. Each currency is separate. Entries without a currency code share an Unknown group, so check the source data before relying on that subtotal. No exchange rates are applied. The classic reports retain their original settings.
+Statistics → Purchases is available in Owned and All for direct private connections when purchase price is enabled. Both views use visible owned profiles only. Totals and averages count each positive price once per profile, independently of CountAs and box-set grouping. Spending and the ten highest purchases exclude gifts. Recommended prices include gifts with a positive list price and follow `$displaySRP`. Each currency is separate. Entries without a currency code share an Unknown group, so check the source data before relying on that subtotal. No exchange rates are applied.
 
 **Italiano** — Statistiche → Acquisti è disponibile in Posseduti e Tutti sulla rete privata, se il prezzo di acquisto è abilitato. Include solo i profili posseduti visibili con importi positivi. Conta ogni prezzo una volta, anche per i cofanetti, senza moltiplicarlo per CountAs. I regali sono esclusi dalla spesa e dalla classifica. I prezzi consigliati possono includerli. Le valute sono separate. Verifica gli importi senza valuta prima di usare il loro subtotale.
 
@@ -116,11 +116,11 @@ Each `languages/xx.php` file supplies CATALOGUE messages alongside the shared cl
 
 ## RSS film links
 
-Set `$collectionurl = 'https://example.invalid/collection/';` in `localsiteconfig.php`, replacing the example with your installation URL. RSS items open the corresponding Cineteca shelf and profile. Set `$rss_classic_links = true;` to restore classic links. Purchase dates appear only for owned titles on direct private connections with private purchase prices enabled. Feed order can still reflect purchase order.
+Set `$collectionurl = 'https://example.invalid/collection/';` in `localsiteconfig.php`, replacing the example with your installation URL. RSS items open the corresponding Cineteca shelf and profile. Purchase dates appear only for owned titles on direct private connections with private purchase prices enabled. Feed order can still reflect purchase order.
 
 ## Collegamenti RSS ai film
 
-In `localsiteconfig.php` imposta `$collectionurl = 'https://example.invalid/collection/';` sostituendo l’esempio con l’indirizzo dell’installazione. I link RSS aprono la scheda nella raccolta corrispondente di Cineteca. Per ripristinare i link classici imposta `$rss_classic_links = true;`. La data di acquisto appare solo per i titoli posseduti su connessioni private dirette con i prezzi di acquisto abilitati in privato. L’ordine del feed può comunque riflettere quello degli acquisti.
+In `localsiteconfig.php` imposta `$collectionurl = 'https://example.invalid/collection/';` sostituendo l’esempio con l’indirizzo dell’installazione. I link RSS aprono la scheda nella raccolta corrispondente di Cineteca. La data di acquisto appare solo per i titoli posseduti su connessioni private dirette con i prezzi di acquisto abilitati in privato. L’ordine del feed può comunque riflettere quello degli acquisti.
 
 ## Optional upload plug-in
 
@@ -132,14 +132,14 @@ La voce di caricamento richiede un file `upload.php` installato separatamente. L
 
 ## Viewing statistics and galleries
 
-Cineteca no longer checks for ws.php or gallery.php. Keep these files for the classic interface. If you previously removed them to hide features, set the corresponding options in localsiteconfig.php before upgrading.
+Viewing history and galleries are controlled by the following options in localsiteconfig.php.
 
 - `$handlewatched = 1;` (default) limits history to direct private connections. Requests carrying Client-IP or X-Forwarded-For are excluded. Use 0 for public access or 2 to disable history.
 - `$catalogueGallery = false;` hides both gallery entries and disables the rear gallery feed. Individual cover images remain accessible. Galleries are enabled by default when `$getimages > 0`. The rear gallery additionally requires `$BackGallery = true;`.
 
 ## Statistiche di visione e gallerie
 
-Cineteca funziona anche senza ws.php e gallery.php. Conservali per l’interfaccia classica. Se li avevi rimossi per nascondere le funzioni, imposta le opzioni corrispondenti in localsiteconfig.php prima di aggiornare.
+Le opzioni seguenti in localsiteconfig.php controllano le visioni e le gallerie.
 
 - `$handlewatched = 1;` (predefinito) limita la cronologia alle connessioni private dirette. Sono escluse le richieste con intestazioni Client-IP o X-Forwarded-For. Usa 0 per consentire l’accesso pubblico o 2 per disattivare la cronologia.
 - `$catalogueGallery = false;` nasconde entrambe le gallerie e disattiva l’elenco dei retro. Le singole copertine restano accessibili. Le gallerie sono abilitate di default con `$getimages > 0`. Per quella posteriore serve anche `$BackGallery = true;`.
@@ -192,9 +192,9 @@ Quando ordini per un campo diverso dal titolo, usa **A parità, ordina per** per
 
 ## Previous film URLs / Vecchi collegamenti ai film
 
-Standalone links such as `index.php?lastmedia=TEST1` and `index.php?action=show&mediaid=TEST1` now open the profile in All. The catalogue applies its normal visibility rules. Missing and hidden IDs receive the same redirect. Links with extra parameters, classic frames and installations using `$classic_homepage = true;` retain classic routing. Explicit classic RSS links include `classic=1`.
+Old links using `index.php?lastmedia=TEST1` or `index.php?action=show&mediaid=TEST1`, including the optional `classic=1`, open the film in All under normal visibility rules.
 
-I vecchi collegamenti diretti nei due formati indicati sopra aprono la scheda in Tutti. Il catalogo applica le normali regole di visibilità. Un profilo nascosto e uno inesistente ricevono lo stesso reindirizzamento. I link con parametri aggiuntivi, i riquadri classici e i siti con `$classic_homepage = true;` mantengono il comportamento precedente. I link RSS esplicitamente classici includono `classic=1`.
+I vecchi link ai film, anche con `classic=1`, aprono la scheda in Tutti rispettando le regole di visibilità.
 
 ## Cover banners and flags / Banner e bandiere
 

@@ -2,6 +2,12 @@
 
 This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](https://github.com/superciuk65/phpDVDProfiler/blob/58e8e5c/CHANGES) for earlier releases.
 
+## Unreleased
+
+- Retire the classic catalogue, frames, skin renderer, picker pages, JPGraph pages and Lightbox assets. Use a clean application directory when upgrading.
+- Keep existing film bookmarks, including classic RSS URLs, and always generate current catalogue links. Retain the Cineteca alias, authenticated imports, cover and note endpoints and viewing signature images.
+- Preserve the last dual-interface release under `legacy-final`. Classic startup and RSS switches no longer select a different interface.
+
 ## 1.0.0-rc.7
 
 This candidate consolidates all five RC6 artwork patches. No schema migration is required. Older imports that recorded automatic banners as disabled may need a full reimport.
