@@ -1,12 +1,12 @@
-# phpDVDProfiler TEST | Installazione (italiano)
+# phpDVDProfiler | Installazione (italiano)
 
 [English](installation-en.md) · [Changelog](../CHANGELOG.md)
 
-Usa un computer e il browser dello stesso computer. Su iPad, 127.0.0.1 indica l’iPad stesso. Evita di esporre questa anteprima su reti pubbliche e usa solo dati inventati.
+Installa prima in locale. Evita di rendere accessibili da reti pubbliche il programma di installazione e i file privati.
 
-## 1.0.0-rc.9 | Aggiornamento dalla RC8
+## 1.0.0 | Aggiornamento dalla RC9
 
-Per una nuova installazione usa phpDVDProfiler-WAMP.zip e un database vuoto. Per aggiornare una RC8 standard (anche con la patch zoom), ferma Apache e salva una copia del sito e del database fuori da www. Estrai phpDVDProfiler-RC8-to-RC9.zip nella cartella che contiene index.php, sostituendo i file inclusi. Sposta fuori da www eventuali file ERROR_LOG. Riavvia Apache e svuota la cache del browser. Conserva la configurazione e il database. Non occorre eseguire l’installer o reimportare la collezione.
+Per una nuova installazione usa phpDVDProfiler-WAMP.zip e un database vuoto. Salva una copia dei file e del database fuori da www. Ferma Apache ed estrai phpDVDProfiler-RC9-to-1.0.0.zip accanto a index.php, sostituendo i file inclusi. Riavvia Apache. Conserva configurazione e database. Non occorre eseguire l’installer o reimportare la collezione. Dalla RC8 passa prima alla [RC9](https://github.com/superciuk65/phpDVDProfiler/releases/tag/1.0.0-rc.9).
 
 **Aggiornamento dalla RC7** — Usa il pacchetto completo. Lo script sperimentale di aggiornamento è escluso. Dalla RC7 non occorrono migrazioni o reimportazioni.
 
@@ -19,11 +19,11 @@ Per versioni precedenti segui prima la [guida RC7](https://github.com/superciuk6
 
 ## Installer web locale per WAMP
 
-Il pacchetto web è destinato alle nuove installazioni di prova, con PHP 8.2 o successivo. Usa il browser sul computer che esegue il server, senza proxy. I kit Docker e manuale contengono già una configurazione e seguono le istruzioni successive.
+Il pacchetto web è destinato alle nuove installazioni, con PHP 8.2 o successivo. Usa il browser sul computer che esegue il server, senza proxy. I kit Docker e manuale contengono già una configurazione e seguono le istruzioni successive.
 
-1. Estrai la cartella `phpdvdprofiler-rc9` in `D:\wamp64\www`. Usa una cartella nuova. Non copiare sopra un sito esistente.
+1. Estrai la cartella `phpdvdprofiler-1.0.0` in `D:\wamp64\www`. Usa una cartella nuova. Non copiare sopra un sito esistente.
 2. In phpMyAdmin crea un database vuoto e un utente dedicato con privilegi sul solo database di prova, inclusi creazione di tabelle e tabelle temporanee. Serve InnoDB con `utf8mb4_unicode_520_ci`. Non eseguire manualmente `schema.sql`.
-3. Apri `http://localhost/phpdvdprofiler-rc9/install.php`. Verifica i requisiti e i permessi di scrittura. Inserisci host, porta effettiva di MySQL o MariaDB, nome del database e credenziali. La verifica non crea tabelle.
+3. Apri `http://localhost/phpdvdprofiler-1.0.0/install.php`. Verifica i requisiti e i permessi di scrittura. Inserisci host, porta effettiva di MySQL o MariaDB, nome del database e credenziali. La verifica non crea tabelle.
 4. Scegli un nome amministratore con lettere latine, cifre, punto, trattino o trattino basso e una password di 12–72 byte distinta da quella del database. Servono per aggiornare la collezione. Il sito salva un hash della password amministrativa. Il file PHP deve contenere la password del database, quindi proteggilo e non condividerlo.
 5. Scegli titolo e lingua. Per il logo, copia un file affidabile nel sito e indica il percorso relativo, ad esempio `images/logo.svg`. Verifica il database indicato prima di confermare. Si creano 20 tabelle con prefisso `DVDPROFILER_`, `localsiteconfig.php` e `.install.lock`.
 6. Apri il catalogo o scegli **Importa XML**. Puoi importare in seguito da **Menu → Aggiorna**. Dopo l'installazione limita i permessi di scrittura nella cartella principale e proteggi le credenziali locali.

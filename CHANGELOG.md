@@ -2,6 +2,12 @@
 
 This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](https://github.com/superciuk65/phpDVDProfiler/blob/58e8e5c/CHANGES) for earlier releases.
 
+## 1.0.0
+
+- Promote RC9 after successful WAMP and remote testing. Application behavior and database schema are unchanged.
+- Use the RC9 update archive for an existing RC9 installation. No reimport is needed. The full WAMP archive includes the installer for a new database.
+- See the release candidate entries below for the catalogue, import, administration and compatibility changes.
+
 ## 1.0.0-rc.9
 
 No database migration or reimport is required from RC8. See the installation guides for backup and log handling.
