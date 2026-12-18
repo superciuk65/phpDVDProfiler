@@ -622,7 +622,7 @@ EOT;
         ."WHERE stattype='LongTime$ADULT' LIMIT $TopX";
     $result = $db->sql_query($sql) or die($db->sql_error());
     while ($dvd = $db->sql_fetchrow($result)) {
-        $dvd['title'] = "<a href=\"$PHP_SELF?mediaid=$dvd[id]&amp;action=show\" "
+        $dvd['title'] = "<a href=\"$PHP_SELF?classic=1&amp;mediaid=$dvd[id]&amp;action=show\" "
                 ."title=\"$dvd[sorttitle]\">$dvd[title]</a>";
         printf("<tr><td class=f3np>%s</td>"
             ."<td class=f2np align=right>%d&nbsp;$lang[MINUTES]</td></tr>\n",
@@ -638,7 +638,7 @@ EOT;
         ."WHERE stattype='ShortTime$ADULT' LIMIT $TopX";
     $result = $db->sql_query($sql) or die($db->sql_error());
     while ($dvd = $db->sql_fetchrow($result)) {
-        $dvd['title'] = "<a href=\"$PHP_SELF?mediaid=$dvd[id]&amp;action=show\" "
+        $dvd['title'] = "<a href=\"$PHP_SELF?classic=1&amp;mediaid=$dvd[id]&amp;action=show\" "
                 ."title=\"$dvd[sorttitle]\">$dvd[title]</a>";
         printf("<tr><td class=f3np>%s</td>"
             ."<td class=f2np align=right>%d&nbsp;$lang[MINUTES]</td></tr>\n",
@@ -654,7 +654,7 @@ EOT;
         ."WHERE stattype='LongTimeNOTV$ADULT' LIMIT $TopX";
     $result = $db->sql_query($sql) or die($db->sql_error());
     while ($dvd = $db->sql_fetchrow($result)) {
-        $dvd['title'] = "<a href=\"$PHP_SELF?mediaid=$dvd[id]&amp;action=show\" "
+        $dvd['title'] = "<a href=\"$PHP_SELF?classic=1&amp;mediaid=$dvd[id]&amp;action=show\" "
                 ."title=\"$dvd[sorttitle]\">$dvd[title]</a>";
         printf("<tr><td class=f3np>%s</td>"
             ."<td class=f2np align=right>%d&nbsp;$lang[MINUTES]</td></tr>\n",
@@ -670,7 +670,7 @@ EOT;
         ."WHERE stattype='ShortTimeNOTV$ADULT' LIMIT $TopX";
     $result = $db->sql_query($sql) or die($db->sql_error());
     while ($dvd = $db->sql_fetchrow($result)) {
-        $dvd['title'] = "<a href=\"$PHP_SELF?mediaid=$dvd[id]&amp;action=show\" "
+        $dvd['title'] = "<a href=\"$PHP_SELF?classic=1&amp;mediaid=$dvd[id]&amp;action=show\" "
                 ."title=\"$dvd[sorttitle]\">$dvd[title]</a>";
         printf("<tr><td class=f3np>%s</td>"
             ."<td class=f2np align=right>%d&nbsp;$lang[MINUTES]</td></tr>\n",
@@ -1132,7 +1132,7 @@ EOT;
             }
             $countppci++;
             if ($countppci <= $TopX) {
-                $dvd['title'] = "<a href=\"$PHP_SELF?mediaid=$dvd[id]&action=show\">$dvd[title]</a>";
+                $dvd['title'] = "<a href=\"$PHP_SELF?classic=1&mediaid=$dvd[id]&action=show\">$dvd[title]</a>";
                 printf("<tr><td class=f3np>%s</td>"
                     ."<td class=f2np align=right>%s&nbsp;%s</td></tr>\n",
                     $dvd['title'],
@@ -1154,7 +1154,7 @@ if (0) {  // ********** not being executed *********
         ."ORDER BY title";
     $result = $db->sql_query($sql) or die($db->sql_error());
     while ($dvd = $db->sql_fetchrow($result)) {
-        $dvd['title'] = "<a href=\"$PHP_SELF?mediaid=$dvd[id]&action=show\" "
+        $dvd['title'] = "<a href=\"$PHP_SELF?classic=1&mediaid=$dvd[id]&action=show\" "
                 ."title=\"$dvd[sorttitle]\">$dvd[title]</a>";
         if ($dvd['compression'] == 'DTS (Digital Theater Systems)') {
             if (strpos('Matrix', $dvd['featureother']) !== false)
@@ -1178,7 +1178,7 @@ if (0) {  // ********** not being executed *********
         ."ORDER BY title";
     $result = $db->sql_query($sql) or die($db->sql_error());
     while ($dvd = $db->sql_fetchrow($result)) {
-        $dvd['title'] = "<a href=\"$PHP_SELF?mediaid=$dvd[id]&action=show\" "
+        $dvd['title'] = "<a href=\"$PHP_SELF?classic=1&mediaid=$dvd[id]&action=show\" "
                 ."title=\"$dvd[sorttitle]\">$dvd[title]</a>";
         if ($dvd['compression'] == 'DTS (Digital Theater Systems)') {
             if (strpos('Matrix', $dvd['featureother']) !== false) {

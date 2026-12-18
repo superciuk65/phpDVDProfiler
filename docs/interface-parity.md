@@ -13,6 +13,17 @@ Use `index.php?classic=1` for one classic visit, or set `$classic_homepage = tru
 in localsiteconfig.php to restore the classic homepage. Explicit catalogue URLs
 such as `index.php?shelf=owned` still work with this setting.
 
+## RC6 readiness review at 096abf9
+
+Keep the classic handler until these dependencies have replacements.
+
+- Collections (C2). Custom types and TABS groups are listed dynamically for visible profiles. The homepage falls back to All when Owned is hidden. Explicit hidden shelf requests remain inaccessible.
+- Random selection (C12). Compare Chooser.php with choose() in cineteca/menu.js. The latter uses catalogue text and select filters. Box relationships, video options, extras and viewer-specific inclusion and exclusion require separate coverage. Respect viewing privacy.
+- Compatibility (A4). Standalone film links now open All. Embedded requests, explicit classic links, POST, CLI and special actions still depend on includes/classic.php.
+- Preferences (C9, S6, S7). List metadata and secondary ordering are configurable. Classic score combinations and skin settings remain separate. Lending remains retired.
+
+Regression run at 096abf9 covered 39 checks each on PHP 8.2 and 8.4 with MariaDB. Chromium fixture checks covered company navigation, profile links, statistics and sorting at 390, 768 and 1280 CSS pixels. Windows WAMP and physical iPad Safari remain unverified for this revision.
+
 ## How to read this inventory
 
 Each row describes one observable capability. **Verified** means the specific
@@ -33,7 +44,7 @@ the revision when changing a status. Line numbers refer to the baseline.
 | A1 | Server XML and browser file imports | Verified | `catalogue-update.php` → `admin/catalogue-update.php` → `import/run.php` → `import/incupdate.php`. The modern endpoint authenticates and validates CSRF before running the shared importer. Server import and device rollback tests run without index.php. |
 | A2 | Upload validation and rollback | Verified | The HTTP and importer tests cover multipart upload, invalid input, unchanged server XML, a five-digit year and rollback on a truncated file. Repeat after A1. |
 | A3 | Optional upload plug-in | Partial | Cineteca uses `catalogue-update.php` with the upload header. Synthetic form and multipart tests pass without index.php. Check an actual third-party plug-in before retiring the classic route. |
-| A4 | Permanent film links and RSS | Partial | RSS now uses Cineteca shelf and profile links. Both classic link formats remain optional. Check browser Back and old bookmarks before switching the homepage. |
+| A4 | Permanent film links and RSS | Partial | RSS now uses Cineteca shelf and profile links. Both classic link formats remain optional. Chromium verified both bookmark formats and Back with a synthetic film. |
 | A5 | Installer handoff | Code only | `installer/form.php:70–71` links to Cineteca and `#import`. Verify first launch, cancelled import and retry under a subdirectory. |
 | A6 | Optional menu dependencies | Verified | Cineteca uses handlewatched and direct private access for history, and catalogueGallery, getimages and BackGallery for galleries. Tests exercise menus, viewing data and cover paths without either classic file. Keep both files for classic users until retirement. |
 | A7 | Maintenance tools | Review | `tests/import/run.sh` checks HTTP denial and explicit CLI write confirmation. Keep these operational tools separate from public browsing. The proposed admin privacy panel in `TODO` is a new feature. |
@@ -48,14 +59,14 @@ search dispatch around line 1296 and menu around line 1656. Modern references:
 | ID | Capability | Status | Evidence and next check |
 |---|---|---|---|
 | C1 | Owned, wishlist, all and hidden shelves | Verified | Tests move one profile to wishlist, compare credit matches by shelf, hide wishlist and reject invalid and hidden selections. |
-| C2 | Ordered and custom collections | Partial | Owned, ordered, wishlist and all are supported. Verify auxiliary collections and the initial view when Owned is hidden. |
+| C2 | Ordered and custom collections | Verified | Owned, ordered, wishlist and all are supported. See the RC6 review above for confirmed differences. |
 | C3 | Title, original title and edition description | Code only | Dedicated Titles supports a leading caret. General search also matches the primary director. Compare accents, punctuation and literal wildcard characters with classic SQL matching. |
 | C4 | Actor, character, director and crew | Verified | Tests exercise actor aliases, repeated roles, a character name, actor plus crew, combined director search and literal percent and underscore. |
 | C5 | Genre, audio and subtitles | Verified | Synthetic catalogue JSON contains both genres, the audio language and subtitle language. Check translated dropdowns and combined UI selection separately. |
 | C6 | Locality, origin, classification, media type | Partial | The catalogue builds edition, multiple countries and classification. Exact format and component media are separate selectors. Compare combo discs, custom formats and identical ratings in different systems. Modern media splitting can include more combo editions than the classic switch. |
 | C7 | Purchase place, tags and locks | Verified | Tests check presence and omission in JSON, local and remote controls, and a synthetic supplier. Restricted purchase place is disabled. Verify tag display separately from tag search. |
 | C8 | Clear text and retain focus | Verified | Chromium cleared a nonempty query and returned focus to the input. Verify combined filter persistence after routing changes. |
-| C9 | Sort order and columns | Partial | Cineteca sorts titles, years, runtime, collection numbers, release and private purchase dates, classification, film score, genre, director and wishlist priority. Classic multi-score ordering and configurable columns remain separate. |
+| C9 | Sort order and columns | Partial | Cineteca sorts titles, years, runtime, collection numbers, release and private purchase dates, classification, film score, genre, director and wishlist priority. List fields are selectable and a secondary sort breaks ties. Classic multi-score ordering remains separate. |
 | C10 | Navigation and state | Partial | Classic alphabet links, separators, pages and last selection differ from the modern grid/list and batches of 48. Shelf links reload the page. Test returning from details, long lists, reload and browser history. |
 | C11 | Box sets and totals | Partial | `render` promotes matching children to visible parents. `summary` separates CountAs, cards, sets and profiles. Test nested sets, shared children, standalone sets weighted 2 or 3, zero-weight parents, hidden children and duplicate runtime. |
 | C12 | Random chooser | Partial | Title and edition now share the catalogue predicate. `Chooser.php` also offers box relationships, video flags, extras and viewing criteria. Decide which include/exclude controls to port. |
@@ -66,7 +77,7 @@ search dispatch around line 1296 and menu around line 1656. Modern references:
 |---|---|---|---|
 | F1 | Film and edition metadata | Partial | app.js sections and openFilm show original title, edition description, genres, origins, locality, release date, classification, regions, UPC/EAN and collection number. Tests verify the release year, regions A/B and UPC. Check rendering with long or missing fields. |
 | F2 | Overview, reviews, discs and extras | Code only | The modal renders formatted overview, review categories, video, audio, subtitles, extras and disc sides. Test supported emphasis, unsafe markup, zero reviews, multiple sides and missing tracks. |
-| F3 | Studios and distributors | Verified | cineteca.php returns ordered studios and distributors separately. app.js renders both. The synthetic detail test checks two studios and one distributor. Browser layout remains to be checked. |
+| F3 | Studios and distributors | Verified | cineteca.php returns ordered studios and distributors separately. app.js renders both. The synthetic detail test checks two studios and one distributor. Chromium checks cover opening each role, returning to the current film and selecting another film. |
 | F3a | External film links | Verified | Imported HTTP(S) links and IMDb/Wikipedia fallbacks. Tests reject local files, scripts and URL credentials. Browser tests check IMDb note tags and fallback links. |
 | F4 | Notes, Easter eggs and per-film tags | Partial | Tags and Easter eggs are available. Private plain-text notes are available. Compare classic blocks near lines 2677, 3169 and 3403. Respect separate display policies. Search permission alone must never expose private notes. |
 | F5 | Financial and storage details | Verified | Private purchase date, paid and list prices use the existing privacy controls. Tests cover private versus public detail responses, notes, location and slot. Gift attribution remains private. |

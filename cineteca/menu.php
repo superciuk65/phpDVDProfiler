@@ -7,7 +7,7 @@ foreach ($lists as $key=>$condition) {
 $counts = libraryRows("SELECT ".implode(', ', $countFields)." FROM $DVD_TABLE WHERE $commonScope")[0];
 $basicLogin = !$force_formlogin && preg_match('/Apache/i', $_SERVER['SERVER_SOFTWARE'] ?? '');
 ?>
-<dialog id="menu" aria-labelledby="menuTitle" data-shelf="<?= catalogueHtml(isset($lists[$shelf]) ? $shelf : 'owned') ?>">
+<dialog id="menu" aria-labelledby="menuTitle" data-shelf="<?= catalogueHtml(isset($lists[$shelf]) || isset($customShelves[$shelf]) ? $shelf : 'invalid') ?>">
 <div class="menuHead">
 <button id="menuBack" hidden aria-label="<?= $t('MENU') ?>">‹</button>
 <h2 id="menuTitle"><?= $t('MENU') ?></h2>
@@ -20,6 +20,9 @@ $basicLogin = !$force_formlogin && preg_match('/Apache/i', $_SERVER['SERVER_SOFT
 <?php foreach (['owned','ordered','wishlist','all'] as $key):
     if ($key !== 'all' && empty($counts[$key])) continue; ?>
 <a href="?shelf=<?= $key ?>" <?= $shelf === $key ? 'aria-current="page"' : '' ?>><?= $t(strtoupper($key)) ?><small><?= (int)$counts[$key] ?></small></a>
+<?php endforeach; ?>
+<?php foreach ($customShelves as $key=>$item): ?>
+<a href="?shelf=<?= $key ?>" <?= $shelf === $key ? 'aria-current="page"' : '' ?>><?= catalogueHtml($item['name']) ?><small><?= $item['count'] ?></small></a>
 <?php endforeach; ?>
 </section>
 <?php require dirname(__DIR__).'/admin/catalogue-menu.php'; ?>

@@ -4,23 +4,23 @@
 
 Use a computer with a local browser. On an iPad, 127.0.0.1 points to the iPad itself. Keep this preview offline from public networks and use only synthetic data.
 
-## Getting to 1.0.0-rc.5
+## Getting to 1.0.0-rc.6
 
-**1.0.0-rc.5** opens Cineteca by default and adds interactive rankings, monthly viewing history and more film details.
+**1.0.0-rc.6** serves Cineteca directly from index.php and adds custom collections, list preferences and support for old film bookmarks.
 
-**Fresh installation** — extract `phpDVDProfiler-WAMP.zip` from the RC5 kit into www. Use an empty database and follow the local web installer instructions.
+**Fresh installation** — extract `phpDVDProfiler-WAMP.zip` from the RC6 kit into www. Use an empty database and follow the local web installer instructions.
 
-**Existing RC1–RC4 installation, including temporary patches** — stop Apache and back up your files and database outside www. Extract `phpDVDProfiler-RC4-to-RC5.zip` into the folder containing index.php, replacing RC4 in the filename with your installed version. Preserve subfolders. The update excludes siteconfig.php, localsiteconfig.php and schema.sql. Compare custom language files before replacing them. Do not rerun the installer. Restart Apache and refresh with Ctrl+F5.
+**Existing RC1–RC5 installation, including temporary patches** — stop Apache and back up your files and database outside www. Extract `phpDVDProfiler-RC5-to-RC6.zip` into the folder containing index.php, replacing RC5 in the filename with your installed version. Preserve subfolders. The update excludes siteconfig.php, localsiteconfig.php and schema.sql. Compare custom language files before replacing them. Do not rerun the installer. Restart Apache and refresh with Ctrl+F5.
 
 Disable any scheduled handleloans.php reminder. Review My Links before sharing your catalogue. If you hid features by removing ws.php or gallery.php, set `$handlewatched = 2;` or `$catalogueGallery = false;` in localsiteconfig.php before upgrading.
 
 **Check and restore** — verify the About version, film details, rankings and privacy settings. Check the classic interface via `index.php?classic=1`. To roll back, stop Apache, restore the complete previous directory and restart Apache. Restore the database only if you changed its contents.
 
-Automated tests cover Linux with PHP 8.2 and 8.4 and MariaDB 10.11. RC5 still needs manual WAMP verification. The full MySQL suite and third-party upload plug-in remain unverified.
+Automated tests cover Linux with PHP 8.2 and 8.4 and MariaDB 10.11. RC6 still needs manual WAMP verification. The full MySQL suite and third-party upload plug-in remain unverified.
 
 Open Administration → Privacy and save to apply notes and storage restrictions to classic details too. Until then, classic inline notes may be public.
 
-For older versions follow the table through 0.9.0, then apply `phpDVDProfiler-RC1-to-RC5.zip`. Never run schema.sql on an existing database.
+For older versions follow the table through 0.9.0, then apply `phpDVDProfiler-RC1-to-RC6.zip`. Never run schema.sql on an existing database.
 
 | From | To | Package |
 |---|---|---|
@@ -216,7 +216,7 @@ The `import/` directory contains PHP code. Keep `collection.xml` at its configur
 2. Keep `localsiteconfig.php`, `siteconfig.php`, `.install.lock`, images and custom files. Locale codes and `$language_override` paths remain unchanged. Compare any directly edited translations with the new files and transfer your changes before archiving the originals.
 3. Check Italian and English in both the modern and classic interfaces. Move only the old top-level `lang_xx.php` files for de, dk, en, fi, fr, it, nl, no, ru and sv outside `www`. Keep the files in `languages/`. Restore the site backup to roll back.
 
-## Direct homepage after RC5
+## Direct homepage in RC6
 
 Extract the entire patch beside index.php with Apache stopped. Keep includes/classic.php for older links, POST requests and CLI imports. The site root serves the catalogue directly. Existing cineteca.php bookmarks still work.
 

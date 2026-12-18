@@ -378,7 +378,7 @@ global $getimages, $img_webpathf, $thumbnails;
         if ($InMenu == '0')
             $results .= "<td valign=top align=center width=\"20%\"><a href='index.php?lastmedia=$row[id]' target='phpdvd'>$thumbs<br>$row[title]</a></td>";
         else
-            $results .= "<td valign=top align=center width=\"20%\"><a href='index.php?mediaid=$row[id]&amp;action=show' target='entry'>$thumbs<br>$row[title]</a></td>";
+            $results .= "<td valign=top align=center width=\"20%\"><a href='index.php?classic=1&amp;mediaid=$row[id]&amp;action=show' target='entry'>$thumbs<br>$row[title]</a></td>";
     }
     $db->sql_freeresult($res);
     if ($results == '<table><tr>')

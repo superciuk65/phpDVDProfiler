@@ -3,6 +3,23 @@ defined('IN_SCRIPT') || define('IN_SCRIPT', 1);
 include_once __DIR__.'/includes/version.php';
 include_once('global.php');
 
+// Standalone bookmarks and old RSS entries. Never resolve a profile before
+// applying the catalogue's visibility rules or reveal its actual shelf.
+if (!defined('DVD_CATALOGUE_ALIAS') && empty($classic_homepage) && empty($WeCannotContinue)
+    && in_array($_SERVER['REQUEST_METHOD'] ?? '', ['GET','HEAD'], true)
+    && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__
+    && !in_array($_SERVER['HTTP_SEC_FETCH_DEST'] ?? '', ['frame','iframe'], true)) {
+    $bookmark = null;
+    if (count($_GET) === 1) $bookmark = $_GET['lastmedia'] ?? null;
+    if (count($_GET) === 2 && ($_GET['action'] ?? '') === 'show') $bookmark = $_GET['mediaid'] ?? null;
+    if (is_string($bookmark) && preg_match('/^[a-zA-Z0-9._+-]{1,128}$/D', $bookmark)
+        && !in_array($bookmark, ['Chooser','Statistics','WatchedStatistics','Gallery','GalleryB'], true)) {
+        header('Cache-Control: private, no-store');
+        header('Location: index.php?shelf=all&profile='.rawurlencode($bookmark), true, 302);
+        exit;
+    }
+}
+
 // Keep bookmarked catalogue URLs and JSON calls independent of the homepage preference.
 $catalogueKeys = ['shelf','profile','catalogo','film','person','credits','rankings',
     'technical','costs','viewings','backs','company'];
@@ -22,13 +39,20 @@ header('Cache-Control: private, no-store');
 header('X-Content-Type-Options: nosniff');
 
 [$lists, $commonScope] = catalogueVisibility();
-$shelf = is_string($_GET['shelf'] ?? null) ? $_GET['shelf'] : 'owned';
-$whereVisible = ($lists[$shelf] ?? '1=0').' AND '.$commonScope;
+$defaultShelf = isset($lists['owned']) ? 'owned' : 'all';
+$shelf = is_string($_GET['shelf'] ?? null) ? $_GET['shelf'] : $defaultShelf;
 $canWatch = in_array($handlewatched, [0, '0'], true)
     || ($directPrivate && in_array($handlewatched, [1, '1'], true));
 $canFilterLocks = DisplayIfIsPrivateOrAlways($searchlocks);
 $canFilterTags = $searchtags == 0 || ($searchtags == 1 && $directPrivate);
 $canDisplayTags = $displaytags == 0 || ($displaytags == 1 && $directPrivate);
+$customShelves = [];
+// Only HTML and custom shelf requests need the imported names and counts.
+if (!array_intersect(array_diff($catalogueKeys, ['shelf','profile']), array_keys($_GET))
+    || preg_match('/^(custom|tab)-[a-f0-9]{64}$/D', $shelf)) {
+    $customShelves = catalogueShelves($commonScope, $canFilterTags || $canDisplayTags);
+}
+$whereVisible = $customShelves[$shelf]['where'] ?? (($lists[$shelf] ?? '1=0').' AND '.$commonScope);
 $canSeeCosts = $directPrivate && $privacySettings[1] === 1 && !$hideowned
     && in_array($shelf, ['owned','all'], true);
 $canSortReview = str_contains($reviewgraph,'F');
@@ -50,6 +74,43 @@ function libraryRows($query) {
     while ($row = $db->sql_fetchrow($result)) $rows[] = $row;
     $db->sql_freeresult($result);
     return $rows;
+}
+// Stable URL keys keep imported labels out of URLs and SQL identifiers.
+function catalogueShelves($scope, $allowTabs) {
+    global $DVD_TABLE, $db, $hideowned, $hideordered, $hidewishlist, $removetabbed, $handleadult;
+    $visible = '1=1';
+    foreach (['owned'=>$hideowned, 'ordered'=>$hideordered, 'wishlist'=>$hidewishlist] as $type=>$hidden) {
+        if ($hidden) $visible .= " AND collectiontype<>'$type'";
+    }
+    if (!DisplayIfIsPrivateOrAlways($handleadult)) $visible .= ' AND isadulttitle=0';
+    $rows = libraryRows("SELECT realcollectiontype, auxcolltype, COUNT(*) AS total FROM $DVD_TABLE
+        WHERE $visible AND (realcollectiontype<>'' OR auxcolltype<>'')
+        GROUP BY realcollectiontype, auxcolltype ORDER BY realcollectiontype, auxcolltype");
+    $items = [];
+    foreach ($rows as $row) {
+        $names = [];
+        $name = $row['realcollectiontype'] ?? '';
+        if ((!$removetabbed || $row['auxcolltype']==='') && trim($name)!==''
+            && !in_array(strtolower(str_replace(' ', '', $name)), ['owned','ordered','wishlist'], true)) {
+            $names['custom-'.hash('sha256', $name)] = $name;
+        }
+        if ($allowTabs) {
+            foreach (explode('/', $row['auxcolltype'] ?? '') as $tab) {
+                if (trim($tab)!=='') $names['tab-'.hash('sha256', $tab)] = $tab;
+            }
+        }
+        foreach ($names as $key=>$label) {
+            if (!isset($items[$key])) {
+                $value = $db->sql_escape($label);
+                $condition = str_starts_with($key, 'tab-')
+                    ? "LOCATE('/$value/',auxcolltype)>0"
+                    : "realcollectiontype='$value' AND $scope";
+                $items[$key] = ['name'=>$label, 'count'=>0, 'where'=>"$visible AND $condition"];
+            }
+            $items[$key]['count'] += (int)$row['total'];
+        }
+    }
+    return $items;
 }
 // Use the classic naming rules, including profile-specific portraits.
 function cataloguePortrait($person, $dir, $dirs, $filmId) {
@@ -533,6 +594,14 @@ foreach ($alang_translation as $name=>$html) {
     $code = $name === 'Bulgarian' ? 'bg' : $match[1];
     if (is_file("gfx/$code.png")) $labels['languageFlags'][$name] = $code;
 }
+$sortFields = ['title'=>'TITLE','productionyear'=>'productionYear','runningtime'=>'RUNTIME',
+    'collectionnumber'=>'NUMBER','released'=>'RELEASEDATE','primedirector'=>'DIRECTOR',
+    'primegenre'=>'GENRE','classification'=>'RATINGS'];
+if ($canSortReview) $sortFields['reviewfilm']='REVIEWFILM';
+if ($canSeeCosts) $sortFields['purchasedate']='PURCHASEDATE';
+if ($shelf === 'wishlist') $sortFields['wishpriority']='PRIORITY';
+$labels['listFields'] = array_diff_key($sortFields, ['title'=>true]);
+$labels['thenSort'] = ['it'=>'A parità, ordina per', 'en'=>'Then sort by'][$pageLanguage] ?? ($labels['sort'].' (2)');
 $labels['languages'] = array_map('catalogueText', $alang_translation);
 $labels['genreNames'] = array_map('catalogueText', $genre_translation);
 $t = static fn($key) => catalogueHtml($labels[$key]);
@@ -541,13 +610,13 @@ $t = static fn($key) => catalogueHtml($labels[$key]);
 <html lang="<?= catalogueHtml($pageLanguage) ?>"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= $siteHeading ?> · phpDVDProfiler</title>
-<link rel="stylesheet" href="cineteca/stile.css?v=companies1">
+<link rel="stylesheet" href="cineteca/stile.css?v=list1">
 <script type="application/json" id="catalogueLabels"><?= json_encode($labels, JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE) ?></script>
-<script defer src="cineteca/app.js?v=companies1"></script>
-<script defer src="cineteca/menu.js?v=stats2"></script>
+<script defer src="cineteca/app.js?v=list1"></script>
+<script defer src="cineteca/menu.js?v=list1"></script>
 </head><body>
 <header><div class="wrap bar">
-<a class="brand" href="index.php?shelf=owned">
+<a class="brand" href="index.php?shelf=<?= $defaultShelf ?>">
 <?php if ($logoUrl !== ''): ?>
 <img id="siteLogo" hidden alt="" src="<?= catalogueHtml($logoUrl) ?>">
 <?php endif; ?>
@@ -559,7 +628,7 @@ $t = static fn($key) => catalogueHtml($labels[$key]);
 </div></header>
 <main class="wrap">
 <section id="catalog">
-<div class="heading"><h1><?= $siteHeading ?><?php if ($shelf !== 'owned' && isset($lists[$shelf])): ?> · <?= $t(strtoupper($shelf)) ?><?php endif; ?></h1><span id="count" aria-live="polite"></span>
+<div class="heading"><h1><?= $siteHeading ?><?php if ($shelf !== 'owned' && (isset($lists[$shelf]) || isset($customShelves[$shelf]))): ?> · <?= isset($customShelves[$shelf]) ? catalogueHtml($customShelves[$shelf]['name']) : $t(strtoupper($shelf)) ?><?php endif; ?></h1><span id="count" aria-live="polite"></span>
 <?php if (isset($lists['owned'])): ?>
 <div class="shelves" role="group" aria-label="<?= $t('LISTS') ?>">
 <?php foreach (['owned','all'] as $key): ?>
@@ -574,12 +643,6 @@ $t = static fn($key) => catalogueHtml($labels[$key]);
 <button id="filters" aria-expanded="false" aria-controls="panel"><i data-i="filter"></i><?= $t('filters') ?><span id="badge"></span></button>
 <label class="order"><i data-i="sort"></i><select aria-label="<?= $t('sort') ?>" id="sort">
 <?php
-$sortFields = ['title'=>'TITLE','productionyear'=>'productionYear','runningtime'=>'RUNTIME',
-    'collectionnumber'=>'NUMBER','released'=>'RELEASEDATE','primedirector'=>'DIRECTOR',
-    'primegenre'=>'GENRE','classification'=>'RATINGS'];
-if ($canSortReview) $sortFields['reviewfilm']='REVIEWFILM';
-if ($canSeeCosts) $sortFields['purchasedate']='PURCHASEDATE';
-if ($shelf === 'wishlist') $sortFields['wishpriority']='PRIORITY';
 foreach ($sortFields as $field=>$label):
     $textSort = in_array($field, ['title','primedirector','primegenre','classification'], true);
     foreach ($textSort ? ['asc'=>'A–Z','desc'=>'Z–A'] : ['desc'=>'↓','asc'=>'↑'] as $direction=>$suffix):

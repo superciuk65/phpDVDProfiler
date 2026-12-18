@@ -638,7 +638,7 @@ if ($rss_report_leafs) {
         $shelf = strtolower($dvd['collectiontype']);
         if ($rss_classic_links) {
             $filmUrl = $rssBase.((isset($_GET['direct']) || $iPhone !== '')
-                ? 'index.php?action=show&mediaid=' : 'index.php?lastmedia=').$id;
+                ? 'index.php?classic=1&action=show&mediaid=' : 'index.php?classic=1&lastmedia=').$id;
         } else {
             $filmUrl = $rssBase.'index.php?shelf='.rawurlencode($shelf).'&profile='.$id;
         }

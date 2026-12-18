@@ -310,7 +310,7 @@ EOT;
             if ($j < 10) $j = '0'.$j;
             $runtime = floor($actor['runningtime']/60) . ":$j";
 ////////        $thisurl = "$mobilepage?mediaid=$actor[mediaid]&amp;action=show";
-            $thisurl = "index.php?mediaid=$actor[mediaid]&amp;action=show";
+            $thisurl = "index.php?classic=1&amp;mediaid=$actor[mediaid]&amp;action=show";
 
             FormatTheTitle($actor);
             if ($getimages > 0) {

@@ -167,3 +167,31 @@ In Edizione, seleziona uno studio o un distributore per vedere i suoi titoli nel
 In Edizione la data segue la privacy degli acquisti. Il prezzo consigliato richiede anche il permesso displaySRP. In «I miei collegamenti» trovi «Collaboratori del profilo» e «Collegamenti al profilo Invelos». Entrambi si aprono in una nuova scheda e usano l’identificativo completo del profilo, compreso il suffisso di località. I link importati sono visibili a chi può consultare il profilo. Verifica gli indirizzi prima di pubblicare una collezione. In assenza di collegamenti specifici sono disponibili le ricerche IMDb e Wikipedia. Gli identificativi IMDb nelle note sono usati solo quando le note sono già visibili.
 
 La gestione dei prestiti è stata ritirata. I vecchi script di richiesta e promemoria rispondono con HTTP 410 e non inviano email. Disattiva eventuali promemoria pianificati. I campi XML e i dati esistenti nel database restano invariati.
+
+## Custom collections / Raccolte personalizzate
+
+The lists menu automatically shows imported collection types with visible titles. Groups from `TABS/` tags appear when tag search or display is allowed. A title can belong to several groups and counts once per group. With `$removetabbed` enabled, these titles remain accessible through permitted groups. The homepage opens All when Owned is hidden. No new configuration is required.
+
+Nel menu degli elenchi compaiono automaticamente le raccolte importate che contengono titoli visibili. I gruppi derivati dai tag `TABS/` compaiono quando è consentita la ricerca o la visualizzazione dei tag. Un titolo può appartenere a più gruppi e conta una sola volta per gruppo. Con `$removetabbed` attivo questi titoli rimangono accessibili tramite i gruppi consentiti. Se Posseduti è nascosto, la pagina iniziale apre Tutti. Non occorrono nuove impostazioni.
+
+## List details and sorting / Dettagli della lista e ordinamento
+
+In Menu → Preferences, select the fields shown below each title in list view. The default fields are production year, genre, director and running time. Title, artwork and format stay visible. The grid retains its own captions. Available choices follow the active collection and privacy settings.
+
+When sorting by a field other than title, use **Then sort by** to break ties in either view. Choose the dash to return to the DVD Profiler title order for ties. Missing values come last. Preferences are stored in the current browser.
+
+In Menu → Preferenze, scegli i dati da mostrare sotto il titolo nella vista a lista. Le impostazioni iniziali mostrano anno, genere, regista e durata. Titolo, copertina e formato restano visibili. Le schede nella griglia mantengono le proprie didascalie. Le opzioni disponibili dipendono dalla raccolta attiva e dalle impostazioni di privacy.
+
+Quando ordini per un campo diverso dal titolo, usa **A parità, ordina per** per scegliere un secondo criterio valido in entrambe le viste. Seleziona il trattino per tornare all’ordine dei titoli di DVD Profiler in caso di parità. I valori mancanti finiscono in fondo. Il browser memorizza le preferenze.
+
+### Regression check
+
+1. Use three synthetic films with the same production year, different directors and one missing director. Sort by year, then director ascending. Confirm that the missing director comes last.
+2. In list view hide directors, enable release dates and reload. Confirm the ordering persists and the grid captions remain unchanged.
+3. Check that purchase dates are unavailable when private. Switch to title order and check that the secondary selector disappears.
+
+## Previous film URLs / Vecchi collegamenti ai film
+
+Standalone links such as `index.php?lastmedia=TEST1` and `index.php?action=show&mediaid=TEST1` now open the profile in All. The catalogue applies its normal visibility rules. Missing and hidden IDs receive the same redirect. Links with extra parameters, classic frames and installations using `$classic_homepage = true;` retain classic routing. Explicit classic RSS links include `classic=1`.
+
+I vecchi collegamenti diretti nei due formati indicati sopra aprono la scheda in Tutti. Il catalogo applica le normali regole di visibilità. Un profilo nascosto e uno inesistente ricevono lo stesso reindirizzamento. I link con parametri aggiuntivi, i riquadri classici e i siti con `$classic_homepage = true;` mantengono il comportamento precedente. I link RSS esplicitamente classici includono `classic=1`.

@@ -989,7 +989,7 @@ global $db, $DVD_TABLE, $DVD_EVENTS_TABLE, $DVD_USERS_TABLE, $lang, $watched, $h
     else
         $thumbname = PhyspathToWebpath(resize_jpg($id, "f", 60, 100));
 
-    $mouse = "<a href=\"index.php?mediaid=$id&amp;action=show\"";
+    $mouse = "<a href=\"index.php?classic=1&amp;mediaid=$id&amp;action=show\"";
     $mouse .= " onmouseover=\"";
     $title = preg_replace("/&/", "&amp;", $title);
     $mousetitle = preg_replace("/\'/", "'", $title);

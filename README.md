@@ -4,11 +4,11 @@ The phpDVDProfiler project allows you to display on the web your DVD collection 
 
 ## Getting Started
 
-**1.0.0-rc.5** opens Cineteca by default and adds interactive rankings, monthly viewing history and more film details.
+**1.0.0-rc.6** serves Cineteca directly from index.php and adds custom collections, list preferences and support for old film bookmarks.
 
 [Installation in English](docs/installation-en.md) · [Installazione in italiano](docs/installation-it.md) · [Changelog](CHANGELOG.md) · [Published releases](https://github.com/superciuk65/phpDVDProfiler/releases)
 
-Use PHP 8.2 or later for the local web installer. Choose the WAMP archive for a fresh installation or the RC5 update matching your installed version. No database migration or reimport is required from RC4. Manual WAMP verification of RC5 is pending.
+Use PHP 8.2 or later for the local web installer. Choose the WAMP archive for a fresh installation or the RC6 update matching your installed version. No database migration or reimport is required from RC5. Manual WAMP verification of RC6 is pending.
 
 Open Administration → Privacy and save to apply notes and storage restrictions to classic details too. Until then, classic inline notes may be public.
 

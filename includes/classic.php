@@ -1421,7 +1421,7 @@ if ($action == 'main') {
     <frame src="$PHP_SELF?sort=$sort&amp;order=$order&amp;collection=$collection&amp;searchby=$searchby&amp;searchtext=$searchurl&amp;action=nav" name="nav" scrolling=no framespacing=0 marginheight=2 marginwidth=2>
     <frame src="$PHP_SELF?sort=$sort&amp;order=$order&amp;collection=$collection&amp;searchby=$searchby&amp;searchtext=$searchurl&amp;action=menu" name="menu" scrolling=yes framespacing=0 marginheight=0 marginwidth=0>
   </frameset>
-  <frame src="$mobilepage?mediaid=$lastmedia&amp;action=show" framespacing=0 marginheight=0 marginwidth=0 name="entry">
+  <frame src="$mobilepage?classic=1&amp;mediaid=$lastmedia&amp;action=show" framespacing=0 marginheight=0 marginwidth=0 name="entry">
 </frameset>
 </html>
 
@@ -1672,7 +1672,7 @@ global $db, $PHP_SELF, $mobilepage;
             $boximg = '<img src="'.$plusgif.'" onclick="dh(\'bs'. str_replace(".", "_", $dvd['id']) .'\',this)" style="vertical-align:middle" alt=""/><span style="width:2px"></span>';
             $dd -= 15;
             $boxchildren .= "<tr $thisclass><td style=\"padding-left:{$dd}px\">"
-                ."$boximg<a href=\"$mobilepage?mediaid=$dvd[id]&amp;action=show\" "
+                ."$boximg<a href=\"$mobilepage?classic=1&amp;mediaid=$dvd[id]&amp;action=show\" "
                 ."title=\"$stitle\">$ttitle</a></td>"
                 ."$secnum$cnum</tr><tr class=line><td colspan=$numcols></td></tr>\n"
                 ."<tr id=\"bs" . str_replace('.', '_', $dvd['id']) . "\" $plusdisplay><td colspan=$numcols><table width=\"100%\" cellpadding=0 cellspacing=0>\n";
@@ -1681,7 +1681,7 @@ global $db, $PHP_SELF, $mobilepage;
         }
         else {
             $boxchildren .= "<tr $thisclass><td style=\"padding-left:{$dd}px\">"
-                ."<a href=\"$mobilepage?mediaid=$dvd[id]&amp;action=show\" "
+                ."<a href=\"$mobilepage?classic=1&amp;mediaid=$dvd[id]&amp;action=show\" "
                 ."title=\"$stitle\">$ttitle</a></td>"
                 ."$secnum$cnum</tr><tr class=line><td colspan=$numcols></td></tr>\n";
         }
@@ -1724,7 +1724,7 @@ global $db, $PHP_SELF, $mobilepage;
 
         $boximg = '<img src="'.$plusgif.'" onclick="dh(\'bs'. str_replace(".", "_", $dvd['id']) .'\',this)" style="vertical-align:middle" alt=""/><span style="width:2px"></span>';
         echo "<tr $thisclass><td style=\"padding-left:10px\">";
-        $theboxparent = "<a href=\"$mobilepage?mediaid=$dvd[id]&amp;action=show\" "
+        $theboxparent = "<a href=\"$mobilepage?classic=1&amp;mediaid=$dvd[id]&amp;action=show\" "
                 ."title=\"$stitle\">$ttitle</a></td>$secnum"
                 ."$cnum</tr><tr class=line><td colspan=$numcols></td></tr>\n";
         $oldsepa = $sepa;

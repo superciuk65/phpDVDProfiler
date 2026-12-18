@@ -144,18 +144,18 @@ function show_profile(&$dvd, $bs = 'DVDs') {
         $boximg = '<img src="'.$plusgif.'" onclick="dh(\''.$nbs.'\',this)" alt = "">';
         $boxcode = "   <div class = \"plusbox\">\n"
                 ."   ".$boximg."\n"
-                ."    <a href=\"".$img."\" rel=\"lightbox[".$nbs."]\" dvdlink=\"&lt;a href=&quot;$PHP_SELF?mediaid={$dvd['id']}&amp;action=show&quot;&gt;{$dvd['title']}{$dvd['addinfo']}&lt;/a&gt;\"></a>\n"
+                ."    <a href=\"".$img."\" rel=\"lightbox[".$nbs."]\" dvdlink=\"&lt;a href=&quot;$PHP_SELF?classic=1&amp;mediaid={$dvd['id']}&amp;action=show&quot;&gt;{$dvd['title']}{$dvd['addinfo']}&lt;/a&gt;\"></a>\n"
                 ."   </div>\n";
     }
 
     echo "   <div class = \"gallery\">\n".
          "    <div class = \"picbox\">\n".
          "     <div class = \"bigbox\">\n".
-         "      <a href=\"".$img."\" rel=\"lightbox[".$bs."]\" dvdlink=\"&lt;a href=&quot;$PHP_SELF?mediaid={$dvd['id']}&amp;action=show&quot;&gt;{$dvd['title']}{$dvd['addinfo']}&lt;/a&gt;\">\n".
+         "      <a href=\"".$img."\" rel=\"lightbox[".$bs."]\" dvdlink=\"&lt;a href=&quot;$PHP_SELF?classic=1&amp;mediaid={$dvd['id']}&amp;action=show&quot;&gt;{$dvd['title']}{$dvd['addinfo']}&lt;/a&gt;\">\n".
          "       <img src=\"gfx/big.gif\" style=\"border:0 none;width:13px;height:13px\" alt = \"\">\n".
          "      </a>\n".
          "     </div>\n".
-         "     <a href=\"".$PHP_SELF."?mediaid=".$dvd['id']."&amp;action=show\" title=\"".$dvd['title']."\">\n".
+         "     <a href=\"".$PHP_SELF."?classic=1&amp;mediaid=".$dvd['id']."&amp;action=show\" title=\"".$dvd['title']."\">\n".
          "     <img src=\"".$tn."\" alt = \"".$dvd['title']."\"><br />\n".
          "     <span class=\"print\">".$dvd['title'].$dvd['addinfo']."</span></a>\n";
     echo $boxcode;

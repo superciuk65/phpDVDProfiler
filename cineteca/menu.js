@@ -37,8 +37,37 @@
   choice(root,labels.sort,[...$('sort').options].map(o=>[o.value,o.text]),$('sort').value,v=>{
    $('sort').value=v;
    setting('sort',v);
+   updateSecondary();
    render();
   });
+  const second=choice(root,labels.thenSort,[],'',v=>{setting('thenSort',v);render()});
+  function updateSecondary(){
+   const key=$('sort').value.split('-')[0];
+   second.parentNode.hidden=key==='title';
+   second.replaceChildren(new Option('—',''));
+   for(const option of $('sort').options){
+    if(!['title',key].includes(option.value.split('-')[0]))second.add(new Option(option.text,option.value));
+   }
+   second.value=secondarySort();
+  }
+  updateSecondary();
+  const fields=node('fieldset',null,'listFields');
+  fields.append(node('legend',labels.list));
+  for(const [key,name] of Object.entries(labels.listFields)){
+   const label=node('label',labels[name]),box=node('input');
+   box.type='checkbox';
+   box.value=key;
+   box.checked=listFields.has(key);
+   box.onchange=()=>{
+    if(box.checked)listFields.add(key);
+    else listFields.delete(key);
+    setting('listFields',[...listFields].join(','));
+    if(layout==='list')render();
+   };
+   label.prepend(box);
+   fields.append(label);
+  }
+  root.append(fields);
   const toggle=action($('theme').title,()=>{$('theme').click();toggle.textContent=$('theme').title});
   root.append(toggle);
  }

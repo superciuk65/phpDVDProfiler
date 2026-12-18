@@ -121,13 +121,25 @@ foreach (['GET'=>'', 'HEAD'=>'index.php', 'POST'=>'index.php'] as $method=>$path
         throw new Exception("Unexpected homepage response for $method ".$headers[0]);
 }
 $ctx = stream_context_create(['http'=>['follow_location'=>0,'ignore_errors'=>true]]);
-foreach (['index.php?classic=1','index.php?action=main','index.php?lastmedia=TEST00000001',
+foreach (['index.php?classic=1','index.php?action=main','index.php?classic=1&lastmedia=TEST00000001',
           'index.php','index.php?shelf=owned&profile=TEST00000001','cineteca.php'] as $path) {
     [$body,$headers] = testHttpResponse('http://127.0.0.1:8127/'.$path, $ctx);
     $modern = !str_contains($path,'?') || str_contains($path,'?shelf');
     if (!str_contains($headers[0],' 200 ') || !$body || (str_contains($body,'id="grid"') !== $modern))
         throw new Exception("Unexpected route $path ".$headers[0]);
 }
+foreach (['lastmedia=','action=show&mediaid=','mediaid='] as $prefix) {
+    $suffix = $prefix === 'mediaid=' ? '&action=show' : '';
+    foreach (['TEST00000001','TEST%2B2.5','UNKNOWN'] as $id) {
+        [$body,$headers] = testHttpResponse('http://127.0.0.1:8127/index.php?'.$prefix.$id.$suffix, $ctx);
+        if (!str_contains($headers[0],' 302 ') || !in_array('Location: index.php?shelf=all&profile='.$id,$headers,true)
+            || $body !== '') throw new Exception('Legacy film bookmark failed');
+    }
+}
+$frame = stream_context_create(['http'=>['header'=>'Sec-Fetch-Dest: frame','follow_location'=>0]]);
+[$body,$headers] = testHttpResponse('http://127.0.0.1:8127/index.php?mediaid=TEST00000001&action=show', $frame);
+if (!str_contains($headers[0],' 200 ') || str_contains($body,'id="grid"')) throw new Exception('Classic frame redirected');
+echo "PASS old RSS and film bookmarks, encoded profile IDs and classic frames\n";
 foreach (['catalogo=1','film=TEST00000001','rankings=people','technical=1'] as $query) {
     [$data] = testHttpResponse('http://127.0.0.1:8127/index.php?'.$query, $ctx);
     [$alias] = testHttpResponse('http://127.0.0.1:8127/cineteca.php?'.$query, $ctx);
@@ -575,8 +587,8 @@ check_feed() {
 check_feed 203.0.113.1 0 'index.php?shelf=owned&profile=' 0
 check_feed 127.0.0.1 1 'index.php?shelf=owned&profile=' 1
 echo '$rss_classic_links=true;' | web sh -c 'cat >> localsiteconfig.php'
-check_feed 203.0.113.1 0 'index.php?lastmedia=' 0
-check_feed 203.0.113.1 1 'index.php?action=show&mediaid=' 0
+check_feed 203.0.113.1 0 'index.php?classic=1&lastmedia=' 0
+check_feed 203.0.113.1 1 'index.php?classic=1&action=show&mediaid=' 0
 sql <<< "DELETE FROM DVDPROFILER_dvd_properties WHERE property='CataloguePrivacyV1'"
 web mv before-feed localsiteconfig.php
 echo 'PASS RSS profile links, classic fallback and private dates'
@@ -629,6 +641,25 @@ web php -r '$_GET=["credits"=>1,"shelf"=>"all","actor"=>"Ada Luna"]; include "ci
     web php -r 'exit(count(json_decode(stream_get_contents(STDIN),true))===3 ? 0 : 1);'
 shelf wishlist | web php -r 'exit(array_column(json_decode(stream_get_contents(STDIN),true),"id")===["TEST00000002"] ? 0 : 1);'
 test "$(shelf invalid)" = '[]'
+sql <<< "UPDATE DVDPROFILER_dvd SET realcollectiontype='L''Arte & Co', auxcolltype='/100%/100%/' WHERE id='TEST00000001'"
+custom="custom-$(printf %s "L'Arte & Co" | sha256sum | cut -d' ' -f1)"
+tab="tab-$(printf %s '100%' | sha256sum | cut -d' ' -f1)"
+web php -r '$_GET=["shelf"=>$argv[1]]; ob_start(); include "cineteca.php"; $html=ob_get_clean();
+    exit(str_contains($html,"data-shelf=\"".$argv[1]."\"") && str_contains($html,"L&#039;Arte &amp; Co<small>1</small>") && str_contains($html,"100%<small>1</small>") ? 0 : 1);' -- "$custom"
+for key in "$custom" "$tab"; do
+    shelf "$key" | web php -r 'exit(array_column(json_decode(stream_get_contents(STDIN),true),"id")===["TEST00000001"] ? 0 : 1);'
+done
+echo '$searchtags=2; $displaytags=2; $hideowned=true;' | web sh -c 'cat >> localsiteconfig.php'
+test "$(shelf "$custom")" = '[]'
+test "$(shelf "$tab")" = '[]'
+web php -r 'ob_start(); include "cineteca.php"; $html=ob_get_clean();
+    exit(str_contains($html,"data-shelf=\"all\"") && !str_contains($html,"?shelf=custom-") && !str_contains($html,"?shelf=tab-") ? 0 : 1);'
+echo '$hideowned=false;' | web sh -c 'cat >> localsiteconfig.php'
+test "$(shelf "$tab")" = '[]'
+echo '$searchtags=0;' | web sh -c 'cat >> localsiteconfig.php'
+sql <<< "UPDATE DVDPROFILER_dvd SET realcollectiontype='Owned',auxcolltype='' WHERE id='TEST00000001'"
+test "$(shelf "$custom")" = '[]'
+echo 'PASS dynamic custom collections, tab counts, hidden shelves and tag privacy'
 echo '$hidewishlist=true;' | web sh -c 'cat >> localsiteconfig.php'
 test "$(shelf wishlist)" = '[]'
 shelf all | web php -r 'exit(count(json_decode(stream_get_contents(STDIN),true))===2 ? 0 : 1);'

@@ -4,23 +4,23 @@
 
 Usa un computer e il browser dello stesso computer. Su iPad, 127.0.0.1 indica l’iPad stesso. Evita di esporre questa anteprima su reti pubbliche e usa solo dati inventati.
 
-## Come arrivare alla 1.0.0-rc.5
+## Come arrivare alla 1.0.0-rc.6
 
-**1.0.0-rc.5** apre Cineteca per impostazione predefinita e aggiunge classifiche interattive, cronologia mensile e nuovi dettagli nelle schede.
+**1.0.0-rc.6** apre Cineteca direttamente da index.php e aggiunge raccolte personalizzate, preferenze della lista e compatibilità con i vecchi collegamenti ai film.
 
-**Nuova installazione** — estrai `phpDVDProfiler-WAMP.zip` della RC5 in www. Usa un database vuoto e segui la sezione Installer web locale.
+**Nuova installazione** — estrai `phpDVDProfiler-WAMP.zip` della RC6 in www. Usa un database vuoto e segui la sezione Installer web locale.
 
-**Installazione RC1–RC4, anche con patch temporanee** — ferma Apache e salva una copia dei file e del database fuori da www. Estrai `phpDVDProfiler-RC4-to-RC5.zip` nella cartella che contiene index.php, scegliendo al posto di RC4 la versione installata. Conserva le sottocartelle. L’aggiornamento esclude siteconfig.php, localsiteconfig.php e schema.sql. Confronta eventuali traduzioni personalizzate prima di sovrascriverle. Non rilanciare l’installer. Riavvia Apache e aggiorna con Ctrl+F5.
+**Installazione RC1–RC5, anche con patch temporanee** — ferma Apache e salva una copia dei file e del database fuori da www. Estrai `phpDVDProfiler-RC5-to-RC6.zip` nella cartella che contiene index.php, scegliendo al posto di RC5 la versione installata. Conserva le sottocartelle. L’aggiornamento esclude siteconfig.php, localsiteconfig.php e schema.sql. Confronta eventuali traduzioni personalizzate prima di sovrascriverle. Non rilanciare l’installer. Riavvia Apache e aggiorna con Ctrl+F5.
 
 Disattiva eventuali promemoria pianificati con handleloans.php. Controlla I miei collegamenti prima di condividere il catalogo. Se nascondevi funzioni rimuovendo ws.php o gallery.php, imposta `$handlewatched = 2;` o `$catalogueGallery = false;` in localsiteconfig.php prima di aggiornare.
 
 **Verifica e ripristino** — controlla la versione nelle informazioni sul programma, le schede, le classifiche e la privacy. Prova la versione classica con `index.php?classic=1`. Per tornare indietro, ferma Apache, ripristina la cartella precedente completa e riavvia Apache. Ripristina il database solo se ne hai modificato il contenuto.
 
-Test automatici su Linux con PHP 8.2 e 8.4 e MariaDB 10.11. Restano da verificare la RC5 su WAMP, la suite completa con MySQL e il plug-in di caricamento di terze parti.
+Test automatici su Linux con PHP 8.2 e 8.4 e MariaDB 10.11. Restano da verificare la RC6 su WAMP, la suite completa con MySQL e il plug-in di caricamento di terze parti.
 
 Apri Amministrazione → Riservatezza e salva le impostazioni per applicare le restrizioni su note e collocazione anche alle schede classiche. Prima del salvataggio le note nella scheda classica potrebbero essere pubbliche.
 
-Per le versioni precedenti arriva alla 0.9.0 seguendo la tabella, poi applica `phpDVDProfiler-RC1-to-RC5.zip`. Non eseguire schema.sql su un database esistente.
+Per le versioni precedenti arriva alla 0.9.0 seguendo la tabella, poi applica `phpDVDProfiler-RC1-to-RC6.zip`. Non eseguire schema.sql su un database esistente.
 
 | Da | A | Pacchetto |
 |---|---|---|
@@ -222,7 +222,7 @@ La cartella `import/` contiene codice PHP. Lascia `collection.xml` nella posizio
 2. Mantieni `localsiteconfig.php`, `siteconfig.php`, `.install.lock`, immagini e personalizzazioni. I codici lingua e i percorsi di `$language_override` restano invariati. Se avevi modificato direttamente un file di lingua, confrontalo con la nuova traduzione e trasferisci le personalizzazioni prima di archiviarlo.
 3. Controlla italiano e inglese in Cineteca e nell’interfaccia classica. Sposta fuori da `www` solo i vecchi file `lang_xx.php` nella cartella principale con codici de, dk, en, fi, fr, it, nl, no, ru e sv. Lascia al loro posto i file in `languages/`. Per tornare indietro ripristina la copia del sito.
 
-## Pagina iniziale diretta dopo la RC5
+## Pagina iniziale diretta nella RC6
 
 Ferma Apache ed estrai tutta la patch accanto a index.php. Conserva includes/classic.php per i vecchi link, le richieste POST e gli import da riga di comando. La cartella del sito apre direttamente il catalogo. I preferiti che puntano a cineteca.php restano validi.
 

@@ -86,13 +86,39 @@ function duration(n) {
  return +n ? [Math.floor(n/60)?hours.format(Math.floor(n/60)):'',n%60?minutes.format(n%60):''].filter(Boolean).join(' ') : '';
 }
 function group(...parts){return parts.filter(Boolean).join('  ·  ')}
+const listDefaults=['productionyear','primegenre','primedirector','runningtime'];
+const listFields=new Set(setting('listFields')?.split(',')??listDefaults);
+const listDate=new Intl.DateTimeFormat(locale,{timeZone:'UTC'});
+function listValue(f,key){
+ const value=f[key];
+ if(!listFields.has(key)||value==null||value==='')return '';
+ if(key==='runningtime')return duration(value);
+ if(key==='released'||key==='purchasedate'){
+  if(!/^\d{8}$/.test(value))return '';
+  const date=new Date(value.slice(0,4)+'-'+value.slice(4,6)+'-'+value.slice(6));
+  return isNaN(date)?'':labels[labels.listFields[key]]+' '+listDate.format(date);
+ }
+ if(key==='collectionnumber')return +value?'#'+value:'';
+ if(key==='reviewfilm')return +value?value+'/10':labels.unrated;
+ if(key==='wishpriority')return labels.PRIORITY+' '+value;
+ return value;
+}
 function tile(f) {
  const b=node('button',null,'tile');
  const p=poster(f,layout==='grid'?f.fullCover||f.cover:f.cover);
  const body=node('span',null,'caption');
- body.append(node('strong',f.title),node('span',group(f.productionyear,f.primegenre),'meta'));
+ body.append(node('strong',f.title));
+ const meta=(...keys)=>{
+  const text=group(...keys.map(k=>listValue(f,k)));
+  if(text)body.append(node('span',text,'meta'));
+ };
+ if(layout==='list')meta('productionyear','primegenre');
+ else body.append(node('span',group(f.productionyear,f.primegenre),'meta'));
  if(f.hasVisibleChildren)body.append(node('span',labels.BOXSET+' ›','boxLink'));
- if(layout==='list') body.append(node('span',group(f.primedirector,duration(f.runningtime)),'meta'));
+ if(layout==='list'){
+  meta('primedirector','runningtime');
+  meta(...Object.keys(labels.listFields).filter(k=>!listDefaults.includes(k)));
+ }
  b.append(p,body);
  if(f.format) b.append(node('span',f.format,'format'));
  b.onclick=()=>openFilm(f);
@@ -144,6 +170,22 @@ function textFilter() {
   &&(!title||f.titles.some(v=>title.startsWith('^')?v.startsWith(title.slice(1)):v.includes(title)))
   &&f.editionSearch.includes(edition);
 }
+const sortCollator=new Intl.Collator(locale,{sensitivity:'base',numeric:true});
+function secondarySort(){
+ const value=setting('thenSort')||'';
+ const key=value.split('-')[0];
+ return key!=='title'&&key!==$('sort').value.split('-')[0]&&[...$('sort').options].some(o=>o.value===value)?value:'';
+}
+function sortComparator(key,direction){
+ const text=['primedirector','primegenre','classification'].includes(key);
+ const missing=v=>v==null||v===''||(!text&&key!=='reviewfilm'&&Number(v)===0);
+ return (a,b)=>{
+  const x=a[key],y=b[key];
+  if(missing(x)||missing(y))return Number(missing(x))-Number(missing(y));
+  const delta=text?sortCollator.compare(x,y):Number(x)-Number(y);
+  return direction==='asc'?delta:-delta;
+ };
+}
 function render(reset=true) {
  if(reset) limit=48;
  const keys=Object.keys(types).filter(k=>$(k).value);
@@ -166,15 +208,10 @@ function render(reset=true) {
   // Keep the DVD Profiler sort title supplied by the server.
   if(direction==='desc')items.reverse();
  }else{
-  const text=['primedirector','primegenre','classification'].includes(key);
-  const collator=new Intl.Collator(locale,{sensitivity:'base',numeric:true});
-  const missing=v=>v==null||v===''||(!text&&key!=='reviewfilm'&&Number(v)===0);
-  items.sort((a,b)=>{
-   const x=a[key],y=b[key];
-   if(missing(x)||missing(y))return Number(missing(x))-Number(missing(y));
-   const delta=text?collator.compare(x,y):Number(x)-Number(y);
-   return direction==='asc'?delta:-delta;
-  });
+  const primary=sortComparator(key,direction);
+  const secondary=secondarySort().split('-');
+  const tie=secondary[0]?sortComparator(...secondary):null;
+  items.sort((a,b)=>primary(a,b)||(tie?tie(a,b):0));
  }
  galleryFilms=items;
  $('films').className=layout+' size'+coverSize;
