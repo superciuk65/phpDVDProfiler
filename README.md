@@ -10,6 +10,8 @@ The installer requires PHP 8.2 or newer. The test suite runs on PHP 8.2, with ad
 
 [Installation in English](docs/installation-en.md) · [Installazione in italiano](docs/installation-it.md) · [Changelog](CHANGELOG.md) · [Published releases](https://github.com/superciuk65/phpDVDProfiler/releases)
 
+**Remote hosting** — Follow the [English instructions](docs/installation-en.md#remote-hosting) or [guida italiana](docs/installation-it.md#hosting-remoto). Published 1.0.1 supports manual installation. The development wizard requires HTTPS and a temporary file created through the hosting panel. Existing sites should skip setup.
+
 Use a clean application directory to upgrade from RC7. Extracting over an old tree leaves retired PHP pages accessible. Preserve private configuration and user artwork as described in the installation guide.
 
 For older releases, see [the original installation guide](phpdvdprofiler-install.txt).

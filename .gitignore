@@ -15,3 +15,6 @@ localsiteconfig.php*
 
 # Local web installation marker
 .install.lock
+
+# Temporary remote installation proof
+/installer/authorize.txt

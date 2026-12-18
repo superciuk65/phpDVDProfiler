@@ -18,10 +18,14 @@ function stopSetup($status, $message) {
     header('Content-Type: text/plain; charset=UTF-8');
     exit($message);
 }
-if (!in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1','::1'], true)
-    || !preg_match('/^(localhost|127\.0\.0\.1|\[::1\])(:[0-9]+)?$/iD', $_SERVER['HTTP_HOST'] ?? '')
-    || isset($_SERVER['HTTP_X_FORWARDED_FOR']) || isset($_SERVER['HTTP_FORWARDED']))
-    stopSetup(403, 'Local installation only.');
+$local = in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1','::1'], true)
+    && preg_match('/^(localhost|127\.0\.0\.1|\[::1\])(:[0-9]+)?$/iD', $_SERVER['HTTP_HOST'] ?? '')
+    && !isset($_SERVER['HTTP_X_FORWARDED_FOR']) && !isset($_SERVER['HTTP_FORWARDED'])
+    && !isset($_SERVER['HTTP_CLIENT_IP']) && !isset($_SERVER['HTTP_X_REAL_IP']);
+$remote = !$local;
+if ($remote && (($_GET['remote'] ?? '') !== '1' || !in_array(strtolower($_SERVER['HTTPS'] ?? ''), ['on','1'], true)))
+    stopSetup(403, tr('Installazione remota riservata. Usa HTTPS e la guida di installazione.',
+        'Remote installation is restricted. Use HTTPS and the installation guide.'));
 if (setupLocked()) stopSetup(409, tr('Installazione bloccata. Configurazione o blocco già presente.', 'Installation locked. Existing configuration or lock.'));
 $checks = [
     'PHP 8.2+' => PHP_VERSION_ID >= 80200,
@@ -32,9 +36,31 @@ $checks = [
     tr('Caricamento file','File uploads') => (bool)ini_get('file_uploads')
 ];
 $ready = !in_array(false, $checks, true);
-if ($ready) {
-    session_name('dvdSetup');
-    $ready = session_start(['use_strict_mode'=>true,'use_only_cookies'=>true,'cookie_httponly'=>true,'cookie_samesite'=>'Strict']);
+if ($ready || $remote) {
+    session_name($remote ? '__Host-dvdRemoteSetup' : 'dvdSetup');
+    $started = session_start(['use_strict_mode'=>true,'use_only_cookies'=>true,'cookie_httponly'=>true,
+        'cookie_samesite'=>'Strict','cookie_secure'=>$remote,'cookie_path'=>'/','cookie_domain'=>'']);
+    if ($remote) {
+        if (!$started) stopSetup(503, tr('Verifica le sessioni PHP.', 'Check PHP sessions.'));
+        // Bind the file proof to this site and browser. A public copy of the file cannot unlock another session.
+        $scope = hash('sha256', __DIR__);
+        $proof = $_SESSION['proof'][$scope] ?? null;
+        if (!$proof || $proof['expires'] <= time()) {
+            $proof = ['code'=>bin2hex(random_bytes(32)), 'expires'=>time()+900];
+            $_SESSION['proof'][$scope] = $proof;
+            unset($_SESSION['csrf']);
+        }
+        $marker = __DIR__.'/installer/authorize.txt';
+        if (!setupProofMatches($marker, $proof['code'])) {
+            if ($_SERVER['REQUEST_METHOD'] !== 'GET')
+                stopSetup(403, tr('Autorizzazione assente o scaduta. Ricarica la pagina.',
+                    'Authorization missing or expired. Reload the page.'));
+            $authorize = true;
+            require 'installer/form.php';
+            exit;
+        }
+    }
+    $ready = $ready && $started;
     if ($ready) $_SESSION['csrf'] ??= bin2hex(random_bytes(32));
 }
 $languages = ['it'=>'Italiano','en'=>'English','fr'=>'Français','de'=>'Deutsch',
@@ -70,6 +96,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'update_pass'=>password_hash($password,PASSWORD_DEFAULT)];
         $installing = true;
         setupInstall($db, $config, $code_schema_version);
+        if ($remote) {
+            unset($_SESSION['proof'][$scope]);
+            if (setupProofMatches($marker, $proof['code'])) @unlink($marker);
+        }
         unset($_SESSION['csrf']);
         setcookie('locale',$locale,['samesite'=>'Lax']);
         exit('OK');

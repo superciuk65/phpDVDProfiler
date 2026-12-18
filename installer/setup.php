@@ -6,6 +6,12 @@ function setupInput(string $key): string {
     return is_string($value) && !str_contains($value, "\0") ? $value : '';
 }
 
+function setupProofMatches(string $marker, string $code): bool {
+    return !is_link($marker) && is_file($marker) && is_readable($marker)
+        && filesize($marker) <= 128
+        && hash_equals($code, trim((string)@file_get_contents($marker, false, null, 0, 128)));
+}
+
 function setupLocked(): bool {
     foreach (['localsiteconfig.php','multisite.php','.install.lock'] as $name) {
         if (file_exists($name) || is_link($name)) return true;

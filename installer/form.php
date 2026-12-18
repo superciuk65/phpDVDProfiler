@@ -7,15 +7,30 @@
 <title>phpDVDProfiler · <?= tr('Installazione','Installation') ?></title>
 <link rel="stylesheet" href="cineteca/stile.css">
 <link rel="stylesheet" href="installer/setup.css">
-<script defer src="installer/setup.js"></script>
+<?php if (empty($authorize)): ?><script defer src="installer/setup.js"></script><?php endif; ?>
 </head>
 <body>
 <main>
 <header>
 <strong><span aria-hidden="true">▶</span> phpDVDProfiler</strong>
-<nav aria-label="Language"><a href="?lang=it" lang="it" <?= $it?'aria-current="page"':'' ?>>Italiano</a>
-<a href="?lang=en" lang="en" <?= !$it?'aria-current="page"':'' ?>>English</a></nav>
+<nav aria-label="Language"><a href="?<?= $remote ? 'remote=1&amp;' : '' ?>lang=it" lang="it" <?= $it?'aria-current="page"':'' ?>>Italiano</a>
+<a href="?<?= $remote ? 'remote=1&amp;' : '' ?>lang=en" lang="en" <?= !$it?'aria-current="page"':'' ?>>English</a></nav>
 </header>
+<?php if (!empty($authorize)): ?>
+<form method="get">
+<h1><?= tr('Autorizza questo browser','Authorize this browser') ?></h1>
+<p><?= tr('Dal pannello del tuo hosting crea questo file accanto a setup.php nella cartella installer.',
+    'In your hosting file manager, create this file next to setup.php in the installer directory.') ?></p>
+<p><code>installer/authorize.txt</code></p>
+<label><?= tr('Incolla nel file solo il codice qui sotto e salva.', 'Paste only the code below into the file and save it.') ?>
+<input readonly id="proof" value="<?= $proof['code'] ?>"></label>
+<p><?= tr('Il codice vale 15 minuti in questo browser. Usa solo il codice mostrato qui.',
+    'The code is valid for 15 minutes in this browser. Only use the code shown here.') ?></p>
+<input type="hidden" name="remote" value="1">
+<input type="hidden" name="lang" value="<?= $it?'it':'en' ?>">
+<button type="submit" class="primary"><?= tr('Verifica file','Verify file') ?></button>
+</form>
+<?php else: ?>
 <form method="post" autocomplete="off">
 <input type="hidden" name="csrf" value="<?= $ready ? $_SESSION['csrf'] : '' ?>">
 <progress max="4" value="1" aria-label="<?= tr('Installazione','Installation') ?>"></progress>
@@ -67,6 +82,8 @@
 <small>phpDVDProfiler</small>
 <h1><?= tr('Installazione completata','Installation complete') ?></h1>
 <p><?= tr('Installer disattivato. Puoi importare il tuo XML ora o farlo in seguito dal menu Aggiorna.', 'Installer disabled. Import your XML now or use Update later.') ?></p>
+<?php if ($remote): ?><p><?= tr('Se installer/authorize.txt è ancora presente, eliminalo dal pannello.',
+    'If installer/authorize.txt is still present, remove it in the hosting panel.') ?></p><?php endif; ?>
 <a class="primary" href="index.php?shelf=owned#import"><?= tr('Importa XML','Import XML') ?></a>
 <a href="index.php"><?= tr('Apri il catalogo','Open catalogue') ?></a>
 </section>
@@ -77,5 +94,6 @@
  data-next="<?= tr('Continua','Continue') ?>" data-check="<?= tr('Verifica connessione','Check connection') ?>" data-install="<?= tr('Installa','Install') ?>"><?= tr('Continua','Continue') ?></button>
 </footer>
 </form>
+<?php endif; ?>
 </main>
 </body></html>

@@ -386,7 +386,9 @@ async function filmography(a,kind){
  $('person').showModal();
  $('person').scrollTop=0;
  try {
-  const rows=await get('?'+new URLSearchParams({person:a.caid,kind,...a.exclusions}));
+  const rows=kind==='director'&&!a.caid
+   ?films.filter(f=>f.primedirector===a.actorname).map(f=>({id:f.id,creditsubtype:'Director'}))
+   :await get('?'+new URLSearchParams({person:a.caid,kind,...a.exclusions}));
   // Update only this dialog instance, even if another person was opened meanwhile.
   if(!a.photo && rows[0]?.photo)avatar.replaceWith(portrait({...a,photo:rows[0].photo}));
   const byId=new Map(films.map(f=>[f.id,f]));
@@ -413,7 +415,7 @@ function people(parent,rows,kind){
   text.append(node('small',job(a,kind)));
   item.append(portrait(a),text);
   item.setAttribute('aria-haspopup','dialog');
-  item.onclick=()=>filmography(a,kind);
+  item.onclick=()=>filmography(a,kind==='crew'&&a.creditsubtype==='Director'?'director':kind);
   grid.append(item);
  }
 }
@@ -517,9 +519,22 @@ function sections(f,d,extra){
    extra.append(link);
   }
  }
- const directors=d.crew.filter(a=>a.creditsubtype==='Director').map(a=>a.actorname);
- const direction=[...new Set(directors)].join(', ')||f.primedirector;
- if(direction)extra.append(node('p',labels.DIRECTION+' · '+direction,'filmDirection'));
+ const directors=new Map();
+ for(const a of d.crew){
+  if(a.creditsubtype==='Director'&&a.actorname&&!directors.has(a.caid))directors.set(a.caid,a);
+ }
+ if(!directors.size&&f.primedirector)directors.set(null,{actorname:f.primedirector});
+ if(directors.size){
+  const line=node('p',labels.DIRECTION+' · ','filmDirection');
+  for(const a of directors.values()){
+   if(line.childElementCount)line.append(', ');
+   const button=node('button',a.actorname,'companyLink');
+   button.setAttribute('aria-haspopup','dialog');
+   button.onclick=()=>filmography(a,'director');
+   line.append(button);
+  }
+  extra.append(line);
+ }
  if(d.overview)extra.append(node('h3',labels.OVERVIEW),overview(d.overview));
  facts(labels.edition,[
   [labels.ORIGINALTITLE,f.originaltitle!==f.title?f.originaltitle:''],

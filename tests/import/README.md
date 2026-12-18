@@ -54,3 +54,5 @@ Run from the repository root with Docker Compose v2. The suite uses the committe
   bash tests/import/run.sh
 )
 ```
+
+The remote setup test uses a separate database and a loopback PHP server on port 8126. A test-only PHP prepend file simulates HTTPS server metadata outside the web root. The test checks HTTP rejection, session isolation, proof expiry and revocation, CSRF, successful installation and lockout. Real TLS termination and hosting permissions require a deployment check.
