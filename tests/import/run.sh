@@ -13,7 +13,7 @@ web() {
 }
 admin <<< "CREATE DATABASE $name;"
 cleanup() {
-    admin <<< "DROP DATABASE IF EXISTS ${name}setup; DROP DATABASE $name;"
+    admin <<< "DROP DATABASE IF EXISTS ${name}remote; DROP DATABASE IF EXISTS ${name}setup; DROP DATABASE $name;"
     admin <<< "DROP USER IF EXISTS '$name'@'%';"
     compose exec -T web php -r '
         $dir = "/tmp/".$argv[1];
@@ -38,6 +38,15 @@ web sh -ec 'mkdir setup-test; cp -R *.php schema.sql installer cineteca gfx lang
     trap "kill $pid" EXIT
     sleep 1
     php ../tests/import/installer.php'
+admin <<< "CREATE DATABASE ${name}remote; GRANT ALL ON ${name}remote.* TO '$name'@'%';"
+# Simulate TLS metadata only in the isolated test server, outside the document root.
+web sh -ec 'mkdir remote-test; cp -R install.php schema.sql installer includes remote-test/
+    echo "<?php if (!isset(\$_GET[\"plain\"])) \$_SERVER[\"HTTPS\"]=\"on\";" > tls-test.php
+    cd remote-test
+    php -d auto_prepend_file=../tls-test.php -S 127.0.0.1:8126 >server.log 2>&1 & pid=$!
+    trap "kill $pid" EXIT
+    sleep 1
+    php ../tests/import/remote-setup.php'
 web php tests/import/italian.php
 web php tests/import/direct-client.php
 web sh -ec 'test ! -e lang_en.php
@@ -405,6 +414,33 @@ exit(array_map("intval",array_column($r["cast"],"titles"))===[2,1] &&
 people_rankings() {
     web php -r '$_GET["rankings"]="people"; include "cineteca.php";'
 }
+previous_overview=$(sql <<< "SELECT HEX(overview) FROM DVDPROFILER_dvd WHERE id='TEST00000003'")
+# The actor is credited on a child. The container mentions her only in the overview.
+sql <<'SQL'
+INSERT INTO DVDPROFILER_dvd_common_actor (caid,fullname) VALUES (43,'Iris Nova');
+INSERT INTO DVDPROFILER_dvd_actor (id,lineno,caid,role) VALUES
+ ('TEST00000002',2,43,'Pilot'),('TEST00000001',3,41,'Iris Nova');
+UPDATE DVDPROFILER_dvd SET overview='Documentary about Iris Nova' WHERE id='TEST00000003';
+SQL
+for source in rankings people_rankings; do
+    actor_id=$("$source" | web php -r '
+        $rows=json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR)["cast"];
+        foreach ($rows as $row) if ($row["actorname"]==="Iris Nova" && (int)$row["titles"]===1) {echo $row["caid"];exit;}
+        exit(1);')
+    test "$actor_id" = 43
+    person "$actor_id" cast | web php -r '
+        $rows=json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR);
+        exit(array_column($rows,"id")===["TEST00000002"] && $rows[0]["role"]==="Pilot" ? 0 : 1);'
+done
+web php -r '$_GET=["credits"=>1,"actor"=>"Iris Nova"];include "cineteca.php";' | web php -r '
+    $ids=json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR);
+    sort($ids); exit($ids===["TEST00000001","TEST00000002"] ? 0 : 1);'
+sql <<'SQL'
+DELETE FROM DVDPROFILER_dvd_actor WHERE caid=43 OR (id='TEST00000001' AND lineno=3);
+DELETE FROM DVDPROFILER_dvd_common_actor WHERE caid=43;
+SQL
+sql <<< "UPDATE DVDPROFILER_dvd SET overview=UNHEX('$previous_overview') WHERE id='TEST00000003'"
+echo 'PASS actor filmography excludes plot mentions, character names and uncredited containers'
 people_rankings | web php -r '
 $r=json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR);
 foreach (["cast"=>2,"director"=>2,"writer"=>1,"producer"=>1,"composer"=>1,"camera"=>2] as $kind=>$expected)

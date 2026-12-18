@@ -2,6 +2,14 @@
 
 This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](https://github.com/superciuk65/phpDVDProfiler/blob/58e8e5c/CHANGES) for earlier releases.
 
+## Unreleased
+
+- Add opt-in remote setup over HTTPS with a 15-minute, browser-specific file check. Document manual installation on shared hosting.
+
+- Separate fresh WAMP installation, XML import and upgrades from optional test kits in both installation guides.
+- Set film titles to medium weight (500) in the gallery, list and film details.
+- Open a director-only filmography from each director name in the film details and Credits.
+
 ## 1.0.1
 
 - Restrict local-only catalogue data to direct connections. Reject forwarded requests and empty network entries for local access. Match complete IP addresses exactly.

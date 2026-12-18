@@ -34,6 +34,8 @@ When hideowned is enabled the default owned list is empty and direct detail requ
 
 ## Film details
 
+Selecting an actor in Cast or Statistics opens the filmography for that cast ID on the active shelf. Each credited profile appears once with its roles. A box-set child stays separate from its container. The Actor / Roles filter also matches aliases and character names and can show a matching child under its box. Neither lookup searches the overview.
+
 General search covers titles, original titles and primary directors. Titles accepts a leading `^` for prefix matching. Edition searches the edition description separately. The random chooser applies these text filters too.
 
 ### Privacy settings
@@ -54,7 +56,7 @@ Front and back zoom buttons use magnifying glass icons and share one row. A sing
 
 Usa **Copia link** sotto la copertina per condividere una scheda. Se il browser blocca gli appunti, copia manualmente il testo selezionato. Un indirizzo localhost funziona solo sul computer che ospita la collezione.
 
-Open a card to read the overview and see the director and related box sets. Expand Edition, Technical details, Cast or Credits individually with a click, tap, Enter or Space. Empty sections are omitted. Edition includes the original title, genres, origins, studios, distributors, locality, release date, rating, regions, UPC/EAN and collection number when available. The card and gallery titles use a regular-weight sans-serif font installed on the device. No font download is required.
+Open a card to read the overview and see the director and related box sets. Select a director in the heading or Credits to list only the visible films they directed. Each co-director has a separate button. If the profile has only a primary director name, the list uses an exact name match within the current shelf. Expand Edition, Technical details, Cast or Credits individually with a click, tap, Enter or Space. Empty sections are omitted. Edition includes the original title, genres, origins, studios, distributors, locality, release date, rating, regions, UPC/EAN and collection number when available. The card and gallery titles use a medium-weight (500) sans-serif font installed on the device. No font download is required.
 
 ## Scheda film
 

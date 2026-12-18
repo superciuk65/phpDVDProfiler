@@ -1,3 +1,14 @@
+phpDVDProfiler 1.x
+==================
+English          docs/installation-en.md
+Italiano         docs/installation-it.md
+
+The instructions below are for the classic version only.
+For a new WAMP installation use the web installer in the WAMP package.
+Do not run schema.sql on an existing collection.
+
+-----------------------------------------------------------------------
+
 phpDVDprofiler
 
 The original implementation of phpDVDprofiler was written by Soenke J. Peters
