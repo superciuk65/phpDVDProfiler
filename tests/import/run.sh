@@ -39,6 +39,7 @@ web sh -ec 'mkdir setup-test; cp -R *.php schema.sql installer cineteca gfx lang
     sleep 1
     php ../tests/import/installer.php'
 web php tests/import/italian.php
+web php tests/import/direct-client.php
 web sh -ec 'test ! -e lang_en.php
     for code in de dk en fi fr it nl no ru sv; do
         php -l "languages/$code.php" >/dev/null

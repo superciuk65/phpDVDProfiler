@@ -548,6 +548,23 @@ function catalogueVisibility() {
     return [$lists, $commonScope];
 }
 
+// Only a direct peer may qualify for local-only catalogue data.
+function isDirectCatalogueClient(array $server, array $networks): bool {
+    foreach (['HTTP_CLIENT_IP', 'HTTP_X_FORWARDED_FOR', 'HTTP_FORWARDED', 'HTTP_X_REAL_IP'] as $header) {
+        if (isset($server[$header])) return false;
+    }
+    $peer = $server['REMOTE_ADDR'] ?? '';
+    if (!filter_var($peer, FILTER_VALIDATE_IP)) return false;
+    if ($peer === ($server['SERVER_ADDR'] ?? '')) return true;
+    foreach ($networks as $network) {
+        if (!is_string($network) || $network === '') continue;
+        if ($peer === $network) return true;
+        if ((str_ends_with($network, '.') || str_ends_with($network, ':'))
+            && str_starts_with($peer, $network)) return true;
+    }
+    return false;
+}
+
 function DisplayIfIsPrivateOrAlways($var) {
 global $IsPrivate;
     return(($var==0) || ($IsPrivate&&$var==1));

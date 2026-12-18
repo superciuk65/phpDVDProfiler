@@ -4,9 +4,13 @@
 
 Install locally first. Keep the installer and private files inaccessible from public networks.
 
-## 1.0.0 | Upgrading from RC9
+phpDVDProfiler introduces a new responsive interface and targets current PHP versions while aiming to preserve the original features. Loan management and classic skins have been retired. PHP 8.2 is the minimum. Checks include PHP 8.2 and 8.4. See the [settings inventory](legacy-settings.md).
 
-For a fresh install use phpDVDProfiler-WAMP.zip and an empty database. Back up the files and database outside the web root. Stop Apache and extract phpDVDProfiler-RC9-to-1.0.0.zip beside index.php, replacing the included files. Restart Apache. Keep your configuration and database. No installer or XML reimport is needed. For RC8, first follow the [RC9 upgrade guide](https://github.com/superciuk65/phpDVDProfiler/releases/tag/1.0.0-rc.9).
+## 1.0.1 | Upgrading from 1.0.0
+
+Back up the site and database outside the web root. Stop Apache and extract phpDVDProfiler-1.0.0-to-1.0.1.zip beside index.php. Merge any local changes to siteconfig.php first. Remove TestFonts.php, showcolors.php and Colours.txt from the site if present. Restart Apache. Skip the installer and reimport. From RC8, first upgrade to [RC9](https://github.com/superciuk65/phpDVDProfiler/releases/tag/1.0.0-rc.9). From RC9, first apply the [1.0.0 update](https://github.com/superciuk65/phpDVDProfiler/releases/tag/1.0.0).
+
+Use exact IP addresses in `$local_lan` or end a network prefix with a dot or colon. Requests with forwarding headers lose local privileges. Behind a proxy, keep its address outside trusted ranges and verify privacy from an external client. Use HTTPS and keep XML exports, logs and backups outside the web root. Prefer the device picker for XML imports.
 
 **Upgrading from RC7** — Use the full package. The experimental upgrade script is excluded. No schema change or reimport is required from RC7.
 
@@ -21,9 +25,9 @@ For older installations, follow the [RC7 guide](https://github.com/superciuk65/p
 
 The web kit supports new installations on PHP 8.2 or later. Use a browser on the server computer without a proxy. The Docker and manual kits already have configuration files and use the separate instructions below.
 
-1. Extract the new `phpdvdprofiler-1.0.0` folder into `D:\wamp64\www`. Never unpack over an existing site.
+1. Extract the new `phpdvdprofiler-1.0.1` folder into `D:\wamp64\www`. Never unpack over an existing site.
 2. Create an empty database in phpMyAdmin and grant a dedicated user privileges on that database only, including table and temporary table creation. Use InnoDB with `utf8mb4_unicode_520_ci`. Do not run `schema.sql` manually.
-3. Open `http://localhost/phpdvdprofiler-1.0.0/install.php?lang=en`. Check PHP requirements and write access. Enter the MySQL or MariaDB host, port, database name and credentials. The connection check creates no tables.
+3. Open `http://localhost/phpdvdprofiler-1.0.1/install.php?lang=en`. Check PHP requirements and write access. Enter the MySQL or MariaDB host, port, database name and credentials. The connection check creates no tables.
 4. Choose an administrator name using ASCII letters, digits, dots, underscores or hyphens and a separate 12–72 byte password for collection updates. The installer stores a password hash for the administrator. The PHP configuration contains the database password, so restrict access and keep it private.
 5. Choose the title and language. Optionally copy a trusted logo to the site and enter a relative path such as `images/logo.svg`. Verify the database before confirming creation of 20 tables with prefix `DVDPROFILER_`, `localsiteconfig.php` and `.install.lock`.
 6. Open the catalogue or select **Import XML**. You can also import later from **Menu → Update**. Restrict write access to the site root after installation.

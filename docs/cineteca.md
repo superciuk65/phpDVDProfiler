@@ -1,5 +1,7 @@
 # phpDVDProfiler modern catalogue
 
+phpDVDProfiler gives the original project a new, responsive web interface for browsing DVD, Blu-ray and 4K collections managed with Invelos DVD Profiler. The modernization targets current PHP releases and aims to preserve the original features and configuration wherever practical. Loan management and classic skins have been retired. See the [feature checklist](interface-parity.md) and [settings inventory](legacy-settings.md) for exceptions and remaining work.
+
 Open the site root or index.php in a browser with JavaScript enabled. Old cineteca.php links remain valid. The catalogue uses the existing database and site configuration. Apply the UTF-8 changes first. Keep the same server access restrictions as index.php, including the JSON endpoints. Verify visibility and review settings before enabling public access.
 
 Menu → About phpDVDProfiler shows the installed build, contributors and external project links. Update `PHPDVDPROFILER_RELEASE` in `includes/version.php` when packaging a release. The classic version number and schema version are independent.
