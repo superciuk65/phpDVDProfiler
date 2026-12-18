@@ -5,7 +5,7 @@ name="dvdtest$(openssl rand -hex 8)"
 export DVD_TEST_SECRET="$(openssl rand -hex 24)"
 compose() { docker compose -f "${DVD_TEST_COMPOSE:-tests/import/compose.yaml}" "$@"; }
 admin() {
-    compose exec -T db sh -c 'if [ -n "$MARIADB_ROOT_PASSWORD" ]; then MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb -N -uroot; else MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -N -uroot; fi'
+    compose exec -T db sh -c 'if [ -n "$MARIADB_ROOT_PASSWORD" ]; then MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --default-character-set=utf8mb4 -N -uroot; else MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql --default-character-set=utf8mb4 -N -uroot; fi'
 }
 sql() { admin <<< "USE $name; $(cat)"; }
 web() {
@@ -26,7 +26,7 @@ cleanup() {
 }
 trap cleanup EXIT
 admin <<< "CREATE USER '$name'@'%' IDENTIFIED BY '$DVD_TEST_SECRET'; GRANT ALL ON $name.* TO '$name'@'%';"
-sql <<< "SELECT VERSION(), @@SESSION.sql_mode"
+sql <<< "SELECT VERSION(), @@SESSION.sql_mode, @@character_set_client"
 git show HEAD:schema.sql | sql
 compose exec -T web mkdir "/tmp/$name"
 git archive HEAD | web tar -xf -
@@ -508,8 +508,12 @@ exit(count($r)===3 && $f["regions"]===["A","B"] && $f["video"]==="PAL" &&
     $f["aspect"]==="1.85" && !empty($f["colors"]) && $f["discs"]===2 &&
     $f["codecs"]===["DTS"] && $f["channels"]===["5.1 Surround"] &&
     !isset($r["TEST00000002"]["discs"]) ? 0 : 1);'
+echo 'PASS technical metadata, audio and discs'
 sql <<< "UPDATE DVDPROFILER_dvd_actor SET creditedas='Ada Lúna Blu' WHERE id='TEST00000001' AND caid=41"
+test "$(sql <<< "SELECT DISTINCT HEX(creditedas) FROM DVDPROFILER_dvd_actor WHERE id='TEST00000001' AND caid=41")" = '416461204CC3BA6E6120426C75'
+echo 'PASS UTF-8 credit alias fixture'
 test "$(credits 'Ada Luna Blu' '')" = '["TEST00000001"]'
+echo 'PASS accent-insensitive alias lookup'
 test "$(credits 'Ada Luna' 'Mori' | web php -r '$ids=json_decode(stream_get_contents(STDIN),true); sort($ids); echo implode(",",$ids);')" = 'TEST00000001,TEST00000003'
 echo 'PASS repeated actor aliases and combined director search'
 test "$(credits 'Eva' '')" = '["TEST00000001"]'
