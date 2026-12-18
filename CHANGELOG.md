@@ -2,7 +2,9 @@
 
 This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](https://github.com/superciuk65/phpDVDProfiler/blob/58e8e5c/CHANGES) for earlier releases.
 
-## Unreleased
+## 1.0.0-rc.8
+
+The single-interface build passed a fresh WAMP installation test. Use the complete package in a clean directory. The experimental migration tool is excluded. No database migration is required from RC7.
 
 - Retire the classic catalogue, frames, skin renderer, picker pages, JPGraph pages and Lightbox assets. Use a clean application directory when upgrading.
 - Keep existing film bookmarks, including classic RSS URLs, and always generate current catalogue links. Retain the Cineteca alias, authenticated imports, cover and note endpoints and viewing signature images.

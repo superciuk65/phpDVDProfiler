@@ -2,7 +2,7 @@
 
 See the [classic settings index](legacy-settings.md) for individual options and historical lookup instructions.
 
-## RC8 development
+## 1.0.0-rc.8
 
 Cineteca is the only catalogue. Existing classic film links resolve through the same visibility checks as other bookmarks. The former pages and their dedicated assets are absent from clean installations. See [legacy-final](https://github.com/superciuk65/phpDVDProfiler/tree/legacy-final) for the RC7 implementation. The review below records historical behaviour and outstanding differences, not current installation instructions.
 
