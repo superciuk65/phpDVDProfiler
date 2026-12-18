@@ -640,7 +640,7 @@ if ($rss_report_leafs) {
             $filmUrl = $rssBase.((isset($_GET['direct']) || $iPhone !== '')
                 ? 'index.php?action=show&mediaid=' : 'index.php?lastmedia=').$id;
         } else {
-            $filmUrl = $rssBase.'cineteca.php?shelf='.rawurlencode($shelf).'&profile='.$id;
+            $filmUrl = $rssBase.'index.php?shelf='.rawurlencode($shelf).'&profile='.$id;
         }
         $showPurchaseDate = $directPrivate && $privacySettings[1] === 1 && $shelf === 'owned'
             && !empty($dvd['purchasedate']);

@@ -151,7 +151,7 @@ php -S 127.0.0.1:8123
 ## Verify and stop
 
 1. Expect three imported profiles. The warning for year 20245 is intentional. The second year stays blank and the third profile imports normally.
-2. Open the [classic interface](http://127.0.0.1:8123/) and [modern catalogue](http://127.0.0.1:8123/cineteca.php) with JavaScript enabled. Check the three titles and open a film detail page.
+2. Open the [classic interface](http://127.0.0.1:8123/index.php?classic=1) and [modern catalogue](http://127.0.0.1:8123/) with JavaScript enabled. Check the three titles and open a film detail page.
 3. **Manual only.** Press Ctrl+C. From app in the same shell, run the commands below. The second year should now be 2024. The collection should still contain three profiles.
 
 ```bash
@@ -216,6 +216,8 @@ The `import/` directory contains PHP code. Keep `collection.xml` at its configur
 2. Keep `localsiteconfig.php`, `siteconfig.php`, `.install.lock`, images and custom files. Locale codes and `$language_override` paths remain unchanged. Compare any directly edited translations with the new files and transfer your changes before archiving the originals.
 3. Check Italian and English in both the modern and classic interfaces. Move only the old top-level `lang_xx.php` files for de, dk, en, fi, fr, it, nl, no, ru and sv outside `www`. Keep the files in `languages/`. Restore the site backup to roll back.
 
-## Homepage trial after RC4
+## Direct homepage after RC5
+
+Extract the entire patch beside index.php with Apache stopped. Keep includes/classic.php for older links, POST requests and CLI imports. The site root serves the catalogue directly. Existing cineteca.php bookmarks still work.
 
 Open the installation folder to start Cineteca. Use `index.php?classic=1` for one classic visit. To restore the classic homepage, add `$classic_homepage = true;` inside the PHP block of `localsiteconfig.php`. Remove that line to switch back. Existing query links and POST requests keep their original handlers. Restart Apache after configuration changes to clear cached PHP files.

@@ -2,14 +2,16 @@
 
 Baseline: `test` at `f146c42f0963` (RC2 plus package naming updates).
 
-**Final target.** Move the Cineteca implementation into `index.php`, update
-internal URLs and remove the classic UI and its assets. Preserve supported
-bookmarks through route handling. The redirect and classic switch are temporary.
+**After RC5.** The site root and `index.php` serve Cineteca directly.
+`cineteca.php` is a compatibility entry for saved URLs. The temporary
+`includes/classic.php` handler supports classic query links, POST and CLI
+commands. Direct HTTP access to the handler returns 404. Keep it until the
+remaining classic routes have been migrated. Earlier file and line references
+below refer to the layout before this move.
 
-**Homepage trial.** Only direct GET and HEAD requests without query parameters
-redirect to Cineteca. Keep index.php for classic links and administration.
-Use index.php?classic=1 for a single visit or set $classic_homepage = true
-in localsiteconfig.php to restore the classic homepage.
+Use `index.php?classic=1` for one classic visit, or set `$classic_homepage = true;`
+in localsiteconfig.php to restore the classic homepage. Explicit catalogue URLs
+such as `index.php?shelf=owned` still work with this setting.
 
 ## How to read this inventory
 

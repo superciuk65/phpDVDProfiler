@@ -45,13 +45,13 @@ for kit in Docker Manuale; do
     test ! -e "$tmp/$kit/.env"
 done
 compose up --build -d
-# Cineteca loads the profiles separately after the homepage redirect.
+# Cineteca loads the profiles separately from the main entry point.
 base=http://127.0.0.1:8123
 target=$(curl -fsSL --max-redirs 1 --retry 15 --retry-delay 2 --retry-all-errors \
     "$base/" -o "$tmp/home" -w '%{url_effective}')
-test "$target" = "$base/cineteca.php"
+test "$target" = "$base/"
 grep -q 'id="grid"' "$tmp/home"
-curl -fsS "$base/cineteca.php?catalogo=1" -o "$tmp/catalogue"
+curl -fsS "$base/index.php?catalogo=1" -o "$tmp/catalogue"
 grep -q 'TEST0000000' "$tmp/catalogue"
 curl -fsS "$base/index.php?classic=1" -o "$tmp/classic"
 grep -q 'TEST0000000' "$tmp/classic"

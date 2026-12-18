@@ -1,6 +1,6 @@
 # phpDVDProfiler modern catalogue
 
-Open cineteca.php in a modern browser with JavaScript enabled. This optional view uses the existing database and site configuration. Apply the UTF-8 changes first. Keep the same server access restrictions as index.php, including the JSON endpoints. Verify visibility and review settings before enabling public access.
+Open the site root or index.php in a browser with JavaScript enabled. Old cineteca.php links remain valid. The catalogue uses the existing database and site configuration. Apply the UTF-8 changes first. Keep the same server access restrictions as index.php, including the JSON endpoints. Verify visibility and review settings before enabling public access.
 
 Menu → About phpDVDProfiler shows the installed build, contributors and external project links. Update `PHPDVDPROFILER_RELEASE` in `includes/version.php` when packaging a release. The classic version number and schema version are independent.
 
@@ -80,13 +80,13 @@ Seleziona una barra per vedere i profili corrispondenti. Le percentuali usano tu
 
 Selezionare un nome nella scheda per vedere i titoli visibili della collezione, dal più recente. I ruoli della stessa persona nello stesso titolo sono raggruppati. La foto proviene dalla scheda di partenza. In sua assenza compaiono le iniziali. Il titolo evidenziato riporta alla scheda corrente, gli altri aprono la scheda corrispondente. I filtri della libreria restano invariati.
 
-La richiesta a cineteca.php con person (caid positivo) e kind (cast o crew) usa gli identificativi distinti di DVD Profiler. Le partecipazioni come interprete e come membro della troupe restano separate. La distinzione degli omonimi dipende dagli identificativi assegnati all'importazione.
+La richiesta a index.php con person (caid positivo) e kind (cast o crew) usa gli identificativi distinti di DVD Profiler. Le partecipazioni come interprete e come membro della troupe restano separate. La distinzione degli omonimi dipende dagli identificativi assegnati all'importazione.
 
 ## Ricerca avanzata
 
 Aprire Filtri e combinare genere, formato, anno, interprete, regista, lingua audio e sottotitoli. Tutte le condizioni attive devono essere soddisfatte. Il genere comprende anche quelli secondari. I campi per le persone accettano parti del nome, inclusi i nomi accreditati. La ricerca principale continua a cercare titolo, titolo originale e regista principale. Azzera filtri mantiene il testo della ricerca principale.
 
-Le lingue e i generi vengono caricati con il catalogo. Dopo 300 ms di pausa i campi per le persone richiedono a cineteca.php gli ID visibili con i parametri credits, actor e director. La ricerca usa le regole di confronto del database. Con utf8mb4_unicode_520_ci ignora maiuscole e accenti.
+Le lingue e i generi vengono caricati con il catalogo. Dopo 300 ms di pausa i campi per le persone richiedono a index.php gli ID visibili con i parametri credits, actor e director. La ricerca usa le regole di confronto del database. Con utf8mb4_unicode_520_ci ignora maiuscole e accenti.
 
 ## Statistiche interattive
 
@@ -150,7 +150,9 @@ Rankings includes studios and distributors. Each row opens the matching visible 
 
 Viewing history filters by viewer, year and month. Recent and title order show individual events. Most watched groups repeats by profile. Best and worst use the film review, excluding unrated titles, and are hidden if no positive ratings are available. Totals reflect all events in the selected period.
 
-The edition panel follows private purchase settings for dates and additionally checks displaySRP for list prices. My Links opens HTTP(S) links in a new tab. Imported links are visible to visitors who can see the profile. Review URLs before publishing a collection. IMDb and Wikipedia searches are offered if the profile lacks those links. IMDb IDs in notes are used only when notes are already visible.
+Select a studio or distributor in Edition to see its titles on the active shelf, newest first. Each visible profile appears once, even when the company has both roles. Select a title to open it or return to the original profile.
+
+The edition panel follows private purchase settings for dates and additionally checks displaySRP for list prices. My Links includes Profile Contributors and Invelos Profile Links. Both open in a new tab and use the full profile ID, including the locality suffix. Imported links are visible to visitors who can see the profile. Review URLs before publishing a collection. IMDb and Wikipedia searches are offered if the profile lacks those links. IMDb IDs in notes are used only when notes are already visible.
 
 Loan management is retired. Old request and reminder scripts return HTTP 410 and send no mail. Disable any scheduled reminder job. Existing XML and database fields are preserved.
 
@@ -160,6 +162,8 @@ In Classifiche trovi anche studi e distributori. Ogni riga apre i profili corris
 
 La cronologia si filtra per spettatore, anno e mese. Le viste per data e titolo mostrano le singole visioni. Più visti raggruppa le ripetizioni per profilo. Le classifiche migliori e peggiori usano il voto del film ed escludono i titoli senza voto. Se mancano voti positivi, queste due opzioni restano nascoste. I totali riguardano tutte le visioni del periodo selezionato.
 
-In Edizione la data segue la privacy degli acquisti. Il prezzo consigliato richiede anche il permesso displaySRP. I miei collegamenti apre link HTTP(S) in nuove schede. I link importati sono visibili a chi può consultare il profilo. Verifica gli indirizzi prima di pubblicare una collezione. In assenza di collegamenti specifici sono disponibili le ricerche IMDb e Wikipedia. Gli identificativi IMDb nelle note sono usati solo quando le note sono già visibili.
+In Edizione, seleziona uno studio o un distributore per vedere i suoi titoli nella raccolta attiva, dai più recenti. Ogni profilo visibile compare una sola volta, anche quando l’azienda ricopre entrambi i ruoli. Puoi aprire un titolo o tornare alla scheda di partenza.
+
+In Edizione la data segue la privacy degli acquisti. Il prezzo consigliato richiede anche il permesso displaySRP. In «I miei collegamenti» trovi «Collaboratori del profilo» e «Collegamenti al profilo Invelos». Entrambi si aprono in una nuova scheda e usano l’identificativo completo del profilo, compreso il suffisso di località. I link importati sono visibili a chi può consultare il profilo. Verifica gli indirizzi prima di pubblicare una collezione. In assenza di collegamenti specifici sono disponibili le ricerche IMDb e Wikipedia. Gli identificativi IMDb nelle note sono usati solo quando le note sono già visibili.
 
 La gestione dei prestiti è stata ritirata. I vecchi script di richiesta e promemoria rispondono con HTTP 410 e non inviano email. Disattiva eventuali promemoria pianificati. I campi XML e i dati esistenti nel database restano invariati.

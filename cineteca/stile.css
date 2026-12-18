@@ -331,3 +331,5 @@ h1{font-size:clamp(27px,8.4vw,36px)}.heading{gap:10px;justify-content:space-betw
 @media(max-width:480px){.filmPanel dl{display:block}.filmPanel dd{margin:2px 0 12px}}
 .filmPanel .filmUrl{display:block;color:var(--accent);padding:10px 0;overflow-wrap:anywhere}
 .related[aria-pressed=true]{color:white;background:var(--accent)}
+.filmPanel .companyLink{display:inline;min-height:0;max-width:100%;font:inherit;text-align:start;color:var(--accent);overflow-wrap:anywhere;vertical-align:baseline}
+.filmPanel .companyLink:hover,.filmPanel .companyLink:focus-visible{text-decoration:underline;text-underline-offset:3px}

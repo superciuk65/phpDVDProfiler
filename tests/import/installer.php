@@ -42,7 +42,7 @@ if (!is_file('.install.lock')) throw new Exception('Missing install lock');
 requestSetup(409);
 if (str_contains($before,$password) || $before!==file_get_contents('localsiteconfig.php'))
     throw new Exception('Config changed or contains raw admin password');
-if (!str_contains(requestSetup(200,null,'cineteca.php'),'Test DVD')) throw new Exception('Missing title');
+if (!str_contains(requestSetup(200,null,'index.php'),'Test DVD')) throw new Exception('Missing title');
 $update = ['auth_login'=>'testuser','auth_pass'=>$password,'action'=>'update'];
 requestSetup(401,['auth_pass'=>'bad']+$update,'index.php');
 $headers = "X-Catalogue: update\r\n";

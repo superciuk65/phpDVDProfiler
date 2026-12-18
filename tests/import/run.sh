@@ -74,12 +74,12 @@ test "$(sql <<< "SELECT COUNT(*) FROM DVDPROFILER_dvd WHERE id='TEST00000002' AN
 web sh -ec 'php -d upload_max_filesize=1M -S 127.0.0.1:8124 >server.log 2>&1 & pid=$!; trap "kill $pid" EXIT; sleep 1; php tests/import/device.php'
 test "$(years)" = '1998,,2023'
 # The modern endpoint must work without the classic front controller.
-web mv index.php classic-disabled.php
+web mv includes/classic.php classic-disabled.php
 web sh -ec 'php -S 127.0.0.1:8124 >server.log 2>&1 & pid=$!; trap "kill $pid" EXIT; sleep 1; php tests/import/device.php plugin'
 web sh -ec 'php -S 127.0.0.1:8124 >server.log 2>&1 & pid=$!; trap "kill $pid" EXIT; sleep 1; php tests/import/device.php rollback'
 test "$(years)" = '1998,,2023'
 web sh -ec 'php -S 127.0.0.1:8124 >server.log 2>&1 & pid=$!; trap "kill $pid" EXIT; sleep 1; php tests/import/device.php server'
-web mv classic-disabled.php index.php
+web mv classic-disabled.php includes/classic.php
 test "$(years)" = '2020,,2023'
 # Verify classic links and relative JPGraph loading without requiring the optional library.
 web sh -ec 'php -d opcache.enable=0 -S 127.0.0.1:8126 >graphs.log 2>&1 & pid=$!; trap "kill $pid" EXIT; sleep 1; php' <<'PHP'
@@ -116,15 +116,25 @@ require 'tests/import/http.php';
 foreach (['GET'=>'', 'HEAD'=>'index.php', 'POST'=>'index.php'] as $method=>$path) {
     $ctx = stream_context_create(['http'=>['method'=>$method,'follow_location'=>0,'ignore_errors'=>true]]);
     [$body,$headers] = testHttpResponse('http://127.0.0.1:8127/'.$path, $ctx);
-    $redirect = in_array('Location: cineteca.php', $headers, true);
-    if ($redirect !== ($method !== 'POST') || !str_contains($headers[0], $redirect ? ' 302 ' : ' 200 '))
+    if (!str_contains($headers[0], ' 200 ') || ($method === 'GET' && !str_contains($body,'id="grid"'))
+        || ($method === 'POST' && str_contains($body,'id="grid"')))
         throw new Exception("Unexpected homepage response for $method ".$headers[0]);
 }
-foreach (['index.php?classic=1','index.php?action=main','index.php?lastmedia=TEST00000001','cineteca.php'] as $path) {
-    [$body,$headers] = testHttpResponse('http://127.0.0.1:8127/'.$path, stream_context_create(['http'=>['follow_location'=>0,'ignore_errors'=>true]]));
-    if (!str_contains($headers[0],' 200 ') || !$body || (str_contains($body,'id="count"') !== ($path === 'cineteca.php')))
+$ctx = stream_context_create(['http'=>['follow_location'=>0,'ignore_errors'=>true]]);
+foreach (['index.php?classic=1','index.php?action=main','index.php?lastmedia=TEST00000001',
+          'index.php','index.php?shelf=owned&profile=TEST00000001','cineteca.php'] as $path) {
+    [$body,$headers] = testHttpResponse('http://127.0.0.1:8127/'.$path, $ctx);
+    $modern = !str_contains($path,'?') || str_contains($path,'?shelf');
+    if (!str_contains($headers[0],' 200 ') || !$body || (str_contains($body,'id="grid"') !== $modern))
         throw new Exception("Unexpected route $path ".$headers[0]);
 }
+foreach (['catalogo=1','film=TEST00000001','rankings=people','technical=1'] as $query) {
+    [$data] = testHttpResponse('http://127.0.0.1:8127/index.php?'.$query, $ctx);
+    [$alias] = testHttpResponse('http://127.0.0.1:8127/cineteca.php?'.$query, $ctx);
+    if ($data !== $alias || !json_decode($data,true,512,JSON_THROW_ON_ERROR)) throw new Exception($query);
+}
+[$body,$headers] = testHttpResponse('http://127.0.0.1:8127/includes/classic.php', $ctx);
+if ($body !== '' || !str_contains($headers[0],' 404 ')) throw new Exception('Classic include exposed');
 echo "PASS Cineteca homepage and classic routes\n";
 foreach (['BorrowADVD.php','handleloans.php','rss.php?type=loaned','rss.php?filter=Loaned','index.php?collection=loaned'] as $path) {
     $ctx=stream_context_create(['http'=>['ignore_errors'=>true,'follow_location'=>0]]);
@@ -448,6 +458,18 @@ for skip in noTV noVoice; do
 done
 sql <<< "DELETE FROM DVDPROFILER_dvd_genres WHERE id='TEST00000001' AND genre='Television'; UPDATE DVDPROFILER_dvd_actor SET voice=0 WHERE id='TEST00000001' AND caid=41"
 echo 'PASS film links, companies and matching TV and voice exclusions'
+sql <<'SQL'
+INSERT INTO DVDPROFILER_dvd_studio (id,ismediacompany,dborder,studio) VALUES
+ ('TEST00000001',0,4,'L''Arte & Co.'),('TEST00000001',1,5,'L''Arte & Co.'),
+ ('TEST00000002',1,1,'L''Arte & Co.'),('TEST00000003',0,1,'L''Arte & Co. Extra');
+SQL
+web php -r '$_GET=["company"=>"L\x27Arte & Co."]; $_SERVER["REQUEST_METHOD"]="GET"; include "index.php";' | web php -r '
+    $ids=json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR);
+    sort($ids);
+    exit($ids===["TEST00000001","TEST00000002"] ? 0 : 1);'
+web php -r '$_GET=["company"=>"L\x27Arte & Co.","shelf"=>"wishlist"]; $_SERVER["REQUEST_METHOD"]="GET"; include "index.php";' | web php -r 'exit(stream_get_contents(STDIN)==="[]" ? 0 : 1);'
+sql <<< "DELETE FROM DVDPROFILER_dvd_studio WHERE studio IN ('L''Arte & Co.','L''Arte & Co. Extra')"
+echo 'PASS studio and distributor links, exact names, distinct profiles and shelf scope'
 technical() {
     web php -r '$_GET["technical"]=1; include "cineteca.php";'
 }
@@ -550,8 +572,8 @@ check_feed() {
         if (!$item || (string)$item->link !== "https://example.invalid/subdir/".$argv[1]."TEST00000001"
             || isset($item->pubDate) !== (bool)$argv[2]) exit(1);' "$3" "$4"
 }
-check_feed 203.0.113.1 0 'cineteca.php?shelf=owned&profile=' 0
-check_feed 127.0.0.1 1 'cineteca.php?shelf=owned&profile=' 1
+check_feed 203.0.113.1 0 'index.php?shelf=owned&profile=' 0
+check_feed 127.0.0.1 1 'index.php?shelf=owned&profile=' 1
 echo '$rss_classic_links=true;' | web sh -c 'cat >> localsiteconfig.php'
 check_feed 203.0.113.1 0 'index.php?lastmedia=' 0
 check_feed 203.0.113.1 1 'index.php?action=show&mediaid=' 0

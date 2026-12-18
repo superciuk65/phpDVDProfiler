@@ -67,8 +67,8 @@
 <small>phpDVDProfiler</small>
 <h1><?= tr('Installazione completata','Installation complete') ?></h1>
 <p><?= tr('Installer disattivato. Puoi importare il tuo XML ora o farlo in seguito dal menu Aggiorna.', 'Installer disabled. Import your XML now or use Update later.') ?></p>
-<a class="primary" href="cineteca.php#import"><?= tr('Importa XML','Import XML') ?></a>
-<a href="cineteca.php"><?= tr('Apri il catalogo','Open catalogue') ?></a>
+<a class="primary" href="index.php?shelf=owned#import"><?= tr('Importa XML','Import XML') ?></a>
+<a href="index.php"><?= tr('Apri il catalogo','Open catalogue') ?></a>
 </section>
 <p id="error" role="alert"></p>
 <footer hidden>

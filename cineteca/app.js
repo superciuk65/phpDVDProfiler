@@ -217,7 +217,7 @@ $('shrink').onclick=()=>$('zoom').close();
 $('zoom').onclick=e=>{if(e.target===$('zoom')) $('zoom').close()};
 function filmLink(f){
  // Share only the current shelf and profile, never unrelated URL parameters.
- const url=new URL(location.pathname,location.origin);
+ const url=new URL('index.php',location.href);
  url.searchParams.set('shelf',$('menu').dataset.shelf);
  url.searchParams.set('profile',f.id);
  return url;
@@ -377,6 +377,28 @@ function overview(text){
  }
  return paragraph;
 }
+function companyLinks(names,current){
+ const links=document.createDocumentFragment();
+ for(const name of new Set(names.map(n=>n.trim()).filter(Boolean))){
+  if(links.childNodes.length)links.append(', ');
+  const button=node('button',name,'companyLink');
+  button.setAttribute('aria-haspopup','dialog');
+  button.onclick=async()=>{
+   const loading=node('p',labels.LOADING);
+   openGroup(name,labels.backFilm);
+   $('works').replaceChildren(loading);
+   try{
+    const ids=await get('?'+new URLSearchParams({company:name}));
+    if(!loading.isConnected||!$('person').open)return;
+    const items=ids.map(id=>filmsById.get(id)).filter(Boolean);
+    fillGroup(items,current);
+    $('works').prepend(node('h3',titleCount(items.length)));
+   }catch{loading.textContent=labels.worksError}
+  };
+  links.append(button);
+ }
+ return links.childNodes.length?links:null;
+}
 function sections(f,d,extra){
  $('info').firstChild.replaceWith(artwork(f,d));
  function panel(label,count){
@@ -391,7 +413,11 @@ function sections(f,d,extra){
   const fields=rows.filter(([,value])=>value);
   if(!fields.length)return;
   const list=node('dl');
-  for(const [key,value] of fields)list.append(node('dt',key),node('dd',value));
+  for(const [key,value] of fields){
+   const dd=node('dd');
+   dd.append(value);
+   list.append(node('dt',key),dd);
+  }
   panel(label).append(list);
  }
  for(const [label,ids] of [[labels.parent,d.parents],[labels.children,d.children]]){
@@ -411,8 +437,8 @@ function sections(f,d,extra){
   [labels.ORIGINALTITLE,f.originaltitle!==f.title?f.originaltitle:''],
   [labels.GENRES,f.genres.join(', ')],
   [labels.COUNTRYOFORIGIN,f.countries.join(', ')||d.countryoforigin],
-  [labels.STUDIOS,d.studios.join(', ')],
-  [labels.MEDIACOMPANIES,d.distributors.join(', ')],
+  [labels.STUDIOS,companyLinks(d.studios,f.id)],
+  [labels.MEDIACOMPANIES,companyLinks(d.distributors,f.id)],
   [labels.LOCALE,f.edition],
   [labels.RELEASEDATE,d.released],
   [labels.RATINGS,f.classification||d.rating],
@@ -453,6 +479,10 @@ function sections(f,d,extra){
   a.rel='noopener noreferrer';
   links.append(a);
  }
+ // Invelos expects the full profile ID, including any locality suffix.
+ const profile=encodeURIComponent(f.id);
+ addLink(labels.CONTRIBUTORS,'https://www.invelos.com/dvdpro/userinfo/ProfileContributors.aspx?UPC='+profile);
+ addLink(labels.PROFILELINKS,'https://www.invelos.com/ProfileLinks.aspx?UPC='+profile);
  for(const link of d.links||[])addLink(link.name,link.url);
  const hasDomain=domain=>[...hosts].some(h=>h===domain||h.endsWith('.'+domain));
  if(!hasDomain('imdb.com')){
@@ -552,18 +582,24 @@ function statRow(panel,label,count,open,color,base=films.length,flag){
  panel.append(button);
 }
 function showGroup(label,items){
- $('returnFilm').textContent='‹ '+labels.backStats;
+ openGroup(label,labels.backStats);
+ fillGroup(items);
+}
+function openGroup(label,back){
+ $('returnFilm').textContent='‹ '+back;
  const heading=node('h2',label);
  heading.id='personName';
  $('personHeader').replaceChildren(heading);
  $('person').showModal();
  $('person').scrollTop=0;
+}
+function fillGroup(items,current=null){
  const more=node('button',labels.more,'related');
  let offset=0;
  $('works').replaceChildren(more);
  more.onclick=()=>{
   for(const f of items.slice(offset,offset+48)){
-   more.before(workButton(f,group(f.productionyear,f.format)));
+   more.before(workButton(f,group(f.productionyear,f.format),current));
   }
   offset+=48;
   more.hidden=offset>=items.length;

@@ -157,7 +157,7 @@ php -S 127.0.0.1:8123
 ## Verifica e arresto
 
 1. Verifica che siano stati importati tre profili. L’avviso per l’anno 20245 è previsto. Il secondo anno resta vuoto e il terzo profilo viene importato regolarmente.
-2. Apri l’[interfaccia classica](http://127.0.0.1:8123/) e [catalogo moderno](http://127.0.0.1:8123/cineteca.php) con JavaScript attivo. Controlla i tre titoli e apri una scheda.
+2. Apri l’[interfaccia classica](http://127.0.0.1:8123/index.php?classic=1) e [catalogo moderno](http://127.0.0.1:8123/) con JavaScript attivo. Controlla i tre titoli e apri una scheda.
 3. **Solo installazione manuale.** Premi Ctrl+C. Dalla cartella app, nella stessa shell, esegui i comandi seguenti. Il secondo anno dovrebbe diventare 2024 e la raccolta dovrebbe mantenere tre profili.
 
 ```bash
@@ -222,6 +222,8 @@ La cartella `import/` contiene codice PHP. Lascia `collection.xml` nella posizio
 2. Mantieni `localsiteconfig.php`, `siteconfig.php`, `.install.lock`, immagini e personalizzazioni. I codici lingua e i percorsi di `$language_override` restano invariati. Se avevi modificato direttamente un file di lingua, confrontalo con la nuova traduzione e trasferisci le personalizzazioni prima di archiviarlo.
 3. Controlla italiano e inglese in Cineteca e nell’interfaccia classica. Sposta fuori da `www` solo i vecchi file `lang_xx.php` nella cartella principale con codici de, dk, en, fi, fr, it, nl, no, ru e sv. Lascia al loro posto i file in `languages/`. Per tornare indietro ripristina la copia del sito.
 
-## Prova della pagina iniziale dopo la RC4
+## Pagina iniziale diretta dopo la RC5
+
+Ferma Apache ed estrai tutta la patch accanto a index.php. Conserva includes/classic.php per i vecchi link, le richieste POST e gli import da riga di comando. La cartella del sito apre direttamente il catalogo. I preferiti che puntano a cineteca.php restano validi.
 
 Apri la cartella del sito per avviare Cineteca. Per una visita alla versione classica usa `index.php?classic=1`. Per ripristinare la pagina iniziale classica aggiungi `$classic_homepage = true;` nel blocco PHP di `localsiteconfig.php`. Rimuovi la riga per tornare a Cineteca. I link con parametri e le richieste POST mantengono il comportamento precedente. Riavvia Apache dopo le modifiche alla configurazione per svuotare la cache PHP.

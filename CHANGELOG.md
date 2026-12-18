@@ -2,6 +2,14 @@
 
 This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](https://github.com/superciuk65/phpDVDProfiler/blob/58e8e5c/CHANGES) for earlier releases.
 
+## Unreleased
+
+- Link studios and distributors in Edition to all visible profiles for that company on the active shelf, counting each profile once across both roles.
+- Restore Profile Contributors and Invelos Profile Links in My Links using the full DVD Profiler profile ID.
+
+- Serve Cineteca directly from index.php without a homepage redirect. Keep existing cineteca.php bookmarks working and isolate classic routes in includes/classic.php.
+- Point new film links, RSS items and installer links to index.php. Keep classic updates, CLI imports and the optional classic homepage available during migration.
+
 ## 1.0.0-rc.5 — Unreleased
 
 This candidate consolidates the five RC4 test patches. No database migration or XML reimport is required from RC4.

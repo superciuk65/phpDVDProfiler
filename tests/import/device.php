@@ -5,7 +5,7 @@ $url = 'http://127.0.0.1:8124/catalogue-update.php';
 $header = "X-Catalogue: update\r\n";
 if ($argc === 1) {
     $base = dirname($url).'/';
-    $catalogue = file_get_contents($base.'cineteca.php');
+    $catalogue = file_get_contents($base.'index.php');
     if (!str_contains($catalogue, 'data-page="update"') ||
         !str_contains($catalogue, 'action="catalogue-update.php"') ||
         !str_contains(file_get_contents($base.'index.php?action=menu'), '?action=update') ||
@@ -90,7 +90,7 @@ postXml(400,null,['source'=>'privacySave','visibility'=>'0000111']);
 if (privacyRequest('privacyRead') !== $initial) throw new Exception('Unauthorized privacy change');
 postXml(400,null,['source'=>'privacySave','visibility'=>'1111000']);
 privacyRequest('privacySave','2222222');
-if (str_contains(file_get_contents($base.'cineteca.php'),'id="supplier"')) throw new Exception('Hidden supplier');
+if (str_contains(file_get_contents($base.'index.php'),'id="supplier"')) throw new Exception('Hidden supplier');
 $original = file_get_contents('collection.xml');
 $xml = str_replace(['2020','20245'],['1998','20246'],file_get_contents('tests/import/invalid.xml'));
 postXml(403,$xml,[],'test.xml',false);
