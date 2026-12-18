@@ -2,11 +2,27 @@
 
 The phpDVDProfiler project allows you to display on the web your DVD collection maintained with Invelos's DVDProfiler software.
 
-Alas, the project seems to have been dead for some time and has stopped working with newer versions of PHP. So for my own needs, I've decided to make it work again with PHP 7.2, and publish it too so that others can benefit if they need it. I have no intention on making more work than basic maintenance to support newer versions of PHP.
-
 ## Getting Started
 
-See the file phpdvdprofiler-install.txt for instructions on installing the application.
+**1.0.0** uses a single catalogue at `index.php`. The [legacy-final snapshot](https://github.com/superciuk65/phpDVDProfiler/tree/legacy-final) preserves the last dual-interface version, RC7. See the [settings inventory](docs/legacy-settings.md) for historical options.
+
+[Installation in English](docs/installation-en.md) · [Installazione in italiano](docs/installation-it.md) · [Changelog](CHANGELOG.md) · [Published releases](https://github.com/superciuk65/phpDVDProfiler/releases)
+
+Use a clean application directory to upgrade from RC7. Extracting over an old tree leaves retired PHP pages accessible. Preserve private configuration and user artwork as described in the installation guide.
+
+For older releases, see [the original installation guide](phpdvdprofiler-install.txt).
+
+## Catalogue filters
+
+Choose Owned or All next to the catalogue heading to switch lists. All includes only visible collections. Switching lists reloads the catalogue and clears temporary search criteria.
+
+Use the × inside the search box to clear the text and keep the active filters. Open **Filters** to combine criteria. General search matches title, original title and primary director. Titles searches either title and accepts a leading `^` for prefix matches. Use Edition for descriptions such as Steelbook. Actor search includes character names. Credits searches all crew roles.
+
+Format selects an exact edition such as Blu-ray + DVD. Media type finds editions containing a particular disc type. Edition locality, country of origin and classification are separate criteria. Cover size is available in Preferences. Purchase place, tags and locks follow the classic visibility settings. When purchase places are restricted, the filter is disabled and the server omits supplier names. With the default `$displayplace = 1`, use localhost on the server or a trusted network configured in `$local_lan`. A matching disc inside a box set brings up its container.
+
+## AI-assisted development
+
+The current modernization of phpDVDProfiler uses a collaborative approach often called *vibe coding*. The maintainer describes the desired behavior, tests changes locally and decides what to merge. AI tools help analyze the existing code, implement features, write and run tests, and update the documentation.
 
 ## Authors
 

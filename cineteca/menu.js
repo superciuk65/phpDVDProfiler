@@ -1,0 +1,451 @@
+'use strict';
+(()=>{
+ const menu=$('menu'),home=$('menuHome'),page=$('menuPage'),back=$('menuBack');
+ let previous,busy=false;
+ function reset(){
+  page.replaceChildren();
+  page.hidden=back.hidden=true;
+  home.hidden=false;
+  $('menuTitle').textContent=labels.MENU;
+  menu.scrollTop=0;
+ }
+ $('admin').onclick=()=>{reset();menu.showModal()};
+ $('menuClose').onclick=()=>menu.close();
+ menu.oncancel=e=>{if(busy)e.preventDefault()};
+ menu.onclose=reset;
+ back.onclick=()=>{reset();previous.focus()};
+ function action(text,fn){
+  const button=node('button',text);
+  button.onclick=fn;
+  return button;
+ }
+ function choice(root,title,pairs,current,change){
+  const label=node('label',title),select=node('select');
+  for(const [value,name] of pairs)select.add(new Option(name,value,false,value===current));
+  select.onchange=()=>change(select.value);
+  label.append(select);
+  root.append(label);
+  return select;
+ }
+ function preferences(root){
+  choice(root,labels.library,[['grid',labels.grid],['list',labels.list]],layout,v=>$(v).click());
+  choice(root,labels.COVERS,[labels.small,labels.medium,labels.large].map((name,i)=>[String(i),name]),String(coverSize),v=>{
+   coverSize=Number(v);
+   setting('size',v);
+   render();
+  });
+  const formatLabel=node('label',labels.MEDIATYPE+' (DVD, Blu-ray, 4K UHD)');
+  const formatBox=node('input');
+  formatBox.type='checkbox';
+  formatBox.id='showFormat';
+  formatBox.checked=showFormat;
+  formatBox.onchange=()=>{
+   showFormat=formatBox.checked;
+   setting('showFormat',showFormat?'1':'0');
+   render();
+  };
+  formatLabel.prepend(formatBox);
+  root.append(formatLabel);
+  choice(root,labels.sort,[...$('sort').options].map(o=>[o.value,o.text]),$('sort').value,v=>{
+   $('sort').value=v;
+   setting('sort',v);
+   updateSecondary();
+   render();
+  });
+  const second=choice(root,labels.thenSort,[],'',v=>{setting('thenSort',v);render()});
+  function updateSecondary(){
+   const key=$('sort').value.split('-')[0];
+   second.parentNode.hidden=key==='title';
+   second.replaceChildren(new Option('—',''));
+   for(const option of $('sort').options){
+    if(!['title',key].includes(option.value.split('-')[0]))second.add(new Option(option.text,option.value));
+   }
+   second.value=secondarySort();
+  }
+  updateSecondary();
+  const fields=node('fieldset',null,'listFields');
+  fields.append(node('legend',labels.list));
+  for(const [key,name] of Object.entries(labels.listFields)){
+   const label=node('label',labels[name]),box=node('input');
+   box.type='checkbox';
+   box.value=key;
+   box.checked=listFields.has(key);
+   box.onchange=()=>{
+    if(box.checked)listFields.add(key);
+    else listFields.delete(key);
+    setting('listFields',[...listFields].join(','));
+    if(layout==='list')render();
+   };
+   label.prepend(box);
+   fields.append(label);
+  }
+  root.append(fields);
+  const toggle=action($('theme').title,()=>{$('theme').click();toggle.textContent=$('theme').title});
+  root.append(toggle);
+ }
+ function languages(root){
+  const names={en:'English',fr:'Français',de:'Deutsch',no:'Norsk',sv:'Svenska',dk:'Dansk',fi:'Suomi',nl:'Nederlands',it:'Italiano',ru:'Русский'};
+  root.className='languageGrid';
+  for(const [key,name] of Object.entries(names)){
+   const button=action(name,()=>{
+    document.cookie='locale='+key+'; Max-Age=315360000; SameSite=Lax';
+    location.reload();
+   });
+   const flag=node('span',null,'flag flag-'+key);
+   flag.setAttribute('aria-hidden','true');
+   button.prepend(flag);
+   button.setAttribute('aria-pressed',String((key==='dk'?'da':key)===locale));
+   root.append(button);
+  }
+ }
+ function titleRow(f,meta){
+  const button=action(f.title,()=>openFilm(f));
+  button.append(node('small',meta));
+  return button;
+ }
+ async function watched(root){
+  const history=await get('?viewings');
+  const results=node('div');
+  const users=new Map(),years=new Set();
+  for(const row of history){
+   users.set(row.uid,[row.firstname,row.lastname].filter(Boolean).join(' ')||labels.UNKNOWN);
+   years.add(row.day?.slice(0,4)||labels.UNKNOWN);
+  }
+  const who=choice(root,labels.VIEWER,[['',labels.ALL],...users],'',draw);
+  const year=choice(root,labels.YEAR,[['',labels.ALL],...[...years].map(y=>[y,y])],'',draw);
+  const monthNames=new Intl.DateTimeFormat(locale,{month:'long'});
+  const months=Array.from({length:12},(_,i)=>[String(i+1).padStart(2,'0'),monthNames.format(new Date(2000,i,1))]);
+  const month=choice(root,labels.MONTH,[['',labels.ALL],...months],'',draw);
+  const modes=[['recent',labels.LAST],['title',labels.TITLE],['most',labels.MOST]];
+  if(history.some(r=>+filmsById.get(r.id)?.reviewfilm>0))modes.push(['best',labels.BEST],['worst',labels.WORST]);
+  const sort=choice(root,labels.sort,modes,'recent',draw);
+  root.append(results);
+  function draw(){
+   const rows=history.filter(r=>(!who.value||String(r.uid)===who.value)
+    &&(!year.value||(r.day?.slice(0,4)||labels.UNKNOWN)===year.value)
+    &&(!month.value||r.day?.slice(5,7)===month.value));
+   const total=rows.reduce((n,r)=>n+Number(filmsById.get(r.id)?.runningtime||0),0);
+   results.replaceChildren();
+   for(const [name,value] of [[labels.TOTAL,rows.length],[labels.UNIQUEW,new Set(rows.map(r=>r.id)).size],[labels.TOTRUN,duration(total)||minutes.format(0)]]){
+    const row=node('p',name);
+    row.append(node('strong',value));
+    results.append(row);
+   }
+   const titleOrder=(a,b)=>a.title.localeCompare(b.title,locale);
+   if(sort.value==='recent'||sort.value==='title'){
+    const events=rows.map(r=>({film:filmsById.get(r.id),r})).filter(e=>e.film);
+    if(sort.value==='title')events.sort((a,b)=>titleOrder(a.film,b.film));
+    for(const {film,r} of events)results.append(titleRow(film,group(r.day,users.get(r.uid))));
+    if(!events.length)results.append(node('p',labels.noTitles,'meta'));
+    return;
+   }
+   const counts=new Map();
+   for(const row of rows)counts.set(row.id,(counts.get(row.id)||0)+1);
+   const most=sort.value==='most';
+   const score=f=>most?counts.get(f.id):Number(f.reviewfilm);
+   const order=sort.value==='worst'?1:-1;
+   const ranked=films.filter(f=>counts.has(f.id)&&score(f)>0)
+    .sort((a,b)=>order*(score(a)-score(b))||titleOrder(a,b));
+   for(const f of ranked)results.append(titleRow(f,most?'× '+score(f):score(f)+'/10'));
+   if(!ranked.length)results.append(node('p',labels.noTitles,'meta'));
+  }
+  draw();
+ }
+ async function gallery(root,rear){
+  const covers=rear?await get('?backs'):{};
+  const grid=node('div',null,'coverGrid');
+  const items=galleryFilms.filter(f=>rear?covers[f.id]:f.cover);
+  if(!items.length){root.append(node('p',labels.noImage));return}
+  let offset=0;
+  const more=action(labels.more,()=>{
+   for(const f of items.slice(offset,offset+48)){
+    const src=rear?covers[f.id]:f.fullCover||f.cover;
+    const b=action('',()=>zoomCover(f,src,rear));
+    const details=filmMetadata(f);
+    b.setAttribute('aria-label',group(f.title,details));
+    b.append(poster(rear?{...f,cover:src}:f,src,rear),node('span',f.title));
+    if(details)b.append(node('small',details,'meta'));
+    grid.append(b);
+   }
+   offset+=48;
+   more.hidden=offset>=items.length;
+  });
+  root.append(grid,more);
+  more.click();
+ }
+ function choose(root){
+  const result=node('div');
+  const filters=[];
+  for(const id of Object.keys(types)){
+   const select=choice(root,$(id).parentNode.firstChild.textContent,[...$(id).options].map(o=>[o.value,o.text]),$(id).value,()=>result.replaceChildren());
+   filters.push([types[id],select]);
+  }
+  const pick=action(labels.CHOOSERPICK,()=>{
+   const matchText=textFilter();
+   const pool=films.filter(f=>matchText(f)&&filters.every(([key,s])=>
+    !s.value||[f[key]].flat().includes(s.value)));
+   const f=pool[Math.floor(Math.random()*pool.length)];
+   result.replaceChildren(f?titleRow(f,group(f.productionyear,duration(f.runningtime))):node('p',labels.empty));
+  });
+  pick.className='primary';
+  root.append(pick,result);
+ }
+ function prepareXml(form){
+  const picker=form.elements.collectionXml,drop=picker.closest('label'),info=drop.querySelector('span');
+  const sync=()=>{
+   drop.hidden=picker.disabled=form.elements.source.value!=='device';
+   const file=picker.files[0];
+   const error=!file?'':!file.size||!/[.]xml$/i.test(file.name)?labels.invalidXml:
+    file.size>256*1024*1024?labels.tooLarge:'';
+   picker.setCustomValidity(error);
+   info.textContent=error||(file?group(file.name,file.size.toLocaleString(locale)+' B'):'');
+  };
+  form.onchange=sync;
+  drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};
+  drop.ondragleave=()=>drop.classList.remove('over');
+  drop.ondrop=e=>{
+   e.preventDefault();
+   drop.classList.remove('over');
+   if(busy)return;
+   picker.value='';
+   if(e.dataTransfer.files.length===1)picker.files=e.dataTransfer.files;
+   sync();
+   picker.reportValidity();
+  };
+  sync();
+  return sync;
+ }
+ async function updateToken(){
+  const endpoint='catalogue-update.php';
+  const token=await fetch(endpoint,{headers:{'X-Catalogue':'update'},redirect:'error',cache:'no-store'});
+  if(!token.ok)throw Error();
+  const csrf=await token.text();
+  if(!/^[a-f0-9]{64}$/.test(csrf))throw Error();
+  return {endpoint,csrf};
+ }
+ async function sendPluginUpload(body){
+  const {endpoint,csrf}=await updateToken();
+  return fetch(endpoint,{method:'POST',body,redirect:'error',headers:{'X-Catalogue':'upload','X-CSRF-Token':csrf}});
+ }
+ async function sendUpdate(body,progress,output){
+  const {endpoint,csrf}=await updateToken();
+  return new Promise((resolve,reject)=>{
+   const xhr=new XMLHttpRequest();
+   xhr.open('POST',endpoint);
+   xhr.setRequestHeader('X-Catalogue','update');
+   xhr.setRequestHeader('X-CSRF-Token',csrf);
+   progress.hidden=false;
+   progress.max=100;
+   progress.value=0;
+   xhr.upload.onprogress=e=>{
+    if(e.lengthComputable){
+     progress.value=Math.floor(100*e.loaded/e.total);
+     output.textContent=labels.UPLOADM+' · '+progress.value+'%';
+    }
+   };
+   xhr.upload.onload=()=>{
+    progress.removeAttribute('value');
+    output.textContent=labels.importing;
+   };
+   xhr.onerror=xhr.onabort=()=>reject(Error());
+   xhr.onload=()=>resolve({ok:xhr.status===200,status:xhr.status,text:()=>xhr.responseText});
+   xhr.send(body);
+  });
+ }
+ function importReport(root,form,output,content,failed,log){
+  const counts=content.querySelector('#importCounts')?.dataset;
+  const complete=counts && !failed && content.querySelector('#theend');
+  const panel=node('div',null,'importReport');
+  const heading=node('h3',complete?labels.UPDATECOMPLETE:counts?labels.savedCheck:labels.importFailed);
+  heading.className=complete?'done':counts?'notice':'problem';
+  heading.tabIndex=-1;
+  panel.append(heading);
+  if(counts){
+   const metrics=node('dl');
+   for(const [key,title] of [['total',labels.processed],['added',labels.added],['changed',labels.changed],['removed',labels.removed]]){
+    const metric=node('div');
+    metric.append(node('dt',title),node('dd',Number(counts[key]).toLocaleString(locale)));
+    metrics.append(metric);
+   }
+   panel.append(metrics);
+   if(+counts.years)panel.append(node('p',group(labels.invalidYears,counts.years),'notice'));
+   if(+counts.missing)panel.append(node('p',labels.missingSections,'notice'));
+   form.reset();
+  }
+  if(log){
+   const details=node('details');
+   const text=node('pre',log);
+   text.tabIndex=0;
+   details.append(node('summary',labels.importDetails),text);
+   panel.append(details);
+  }
+  const button=counts?action(labels.reloadCatalogue,()=>location.reload()):action(labels.backToForm,()=>{
+   panel.remove();
+   form.hidden=false;
+   form.querySelector('input:not([type=hidden])')?.focus();
+  });
+  button.className='primary';
+  panel.append(button);
+  form.hidden=true;
+  output.textContent='';
+  root.append(panel);
+  menu.scrollTop=0;
+  heading.focus({preventScroll:true});
+ }
+ // Reuse the installed handler. Never insert server HTML into the live document.
+ async function administration(root,upload){
+  let form;
+  if(upload){
+   const response=await fetch('catalogue-update.php',{headers:{'X-Catalogue':'upload'},redirect:'error',cache:'no-store'});
+   if(!response.ok)throw Error();
+   const template=node('template');
+   template.innerHTML=await response.text();
+   const source=template.content.querySelector('form');
+   if(!source)throw Error();
+   form=node('form',null,'menuForm');
+   form.method='post';
+   for(const input of source.querySelectorAll('input[name]')){
+    if(!['file','text','password','hidden','checkbox'].includes(input.type))continue;
+    const field=node('input');
+    field.type=input.type;
+    field.name=input.name;
+    if(input.type==='checkbox'){field.checked=input.checked;field.value=input.value}
+    if(input.type==='hidden'){field.value=input.value;form.append(field);continue}
+    const label=node('label',({auth_login:labels.LOGIN,auth_pass:labels.PASSWORD})[input.name]||input.name);
+    label.append(field);
+    form.append(label);
+   }
+   form.append(node('button',labels.UPLOADM,'primary'));
+  }else form=$('updateForm').content.firstElementChild.cloneNode(true);
+  const output=node('pre');
+  output.setAttribute('role','status');
+  const progress=node('progress');
+  progress.hidden=true;
+  progress.setAttribute('aria-label',labels.UPLOADM);
+  const sync=upload?null:prepareXml(form);
+  root.append(form,progress,output);
+  form.onsubmit=async e=>{
+   e.preventDefault();
+   if(busy)return;
+   const body=new FormData(form);
+   if(upload&&!body.has('action'))body.set('action','uploadxml');
+   const prompts=[labels.IMPORTTITLE+'?'];
+   if(!upload)prompts.push(body.get('collectionXml')?.name||labels.serverFile);
+   if(body.has('complete'))prompts.push(labels.COMPLETE);
+   if(body.has('remove_missing_fromui'))prompts.push(labels.REMOVE);
+   if(!upload&&!confirm(prompts.join('\n')))return;
+   if(!upload)for(const input of form.querySelectorAll('input'))input.disabled=true;
+   busy=back.disabled=$('menuClose').disabled=form.querySelector('button').disabled=true;
+   output.textContent=labels.LOADING;
+   try{
+    const response=upload?await sendPluginUpload(body):
+     await sendUpdate(body,progress,output);
+    const message={401:labels.denied,403:labels.denied,409:labels.UPDATEINCOMPLETE,413:labels.tooLarge,422:labels.invalidXml};
+    if(!upload&&message[response.status]){
+     output.textContent=message[response.status];
+     return;
+    }
+    const template=node('template');
+    template.innerHTML=await response.text();
+    const failed=!response.ok||template.content.querySelector('#phpdvd_ErrorExit');
+    template.content.querySelectorAll('script,style,title,#phpdvd_notice,a').forEach(el=>el.remove());
+    template.content.querySelectorAll('br').forEach(el=>el.replaceWith('\n'));
+    const log=template.content.textContent.trim().replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n');
+    if(!upload){
+     importReport(root,form,output,template.content,failed,log);
+     return;
+    }
+    output.textContent=(failed?labels.importFailed+'\n':'')+log;
+    if(!failed&&output.textContent)form.reset();
+    if(!output.textContent)output.textContent=labels.loadError;
+   }catch{output.textContent=upload?labels.loadError:labels.importFailed}
+   finally{
+    progress.hidden=true;
+    for(const input of form.querySelectorAll('input[type=password]'))input.value='';
+    if(!upload)for(const input of form.querySelectorAll('input'))input.disabled=false;
+    sync?.();
+    busy=back.disabled=$('menuClose').disabled=form.querySelector('button').disabled=false;
+   }
+  };
+ }
+ function privacy(root){
+  const form=node('form',null,'menuForm'),status=node('p'),fields=node('div');
+  form.method='post';
+  status.setAttribute('role','status');
+  const login=node('button',labels.privacyOpen,'primary');
+  for(const input of $('updateForm').content.querySelectorAll('input[name^="auth_"]'))
+   form.append(input.parentElement.cloneNode(true));
+  form.append(login,fields,status);
+  root.append(form);
+  let controls=[];
+  async function submit(source){
+   if(busy)return;
+   if(source==='privacyRestore'&&!confirm(labels.privacyRestore+'?'))return;
+   const body=new FormData(form);
+   body.set('source',source);
+   if(source==='privacySave')body.set('visibility',controls.map(s=>s.value).join(''));
+   busy=back.disabled=$('menuClose').disabled=true;
+   form.querySelectorAll('button,input,select').forEach(el=>el.disabled=true);
+   status.textContent=labels.LOADING;
+   try{
+    const {endpoint,csrf}=await updateToken();
+    const res=await fetch(endpoint,{method:'POST',body,redirect:'error',cache:'no-store',
+     headers:{'X-Catalogue':'update','X-CSRF-Token':csrf}});
+    if(!res.ok)throw Error();
+    const data=await res.json();
+    if(source!=='privacyRead'){location.reload();return}
+    login.remove();
+    for(const input of form.querySelectorAll('input'))input.parentElement.hidden=true;
+    fields.replaceChildren(node('p',labels.privacyHelp));
+    const options=[labels.privacyAll,labels.privacyLocal,labels.privacyNone].map((v,i)=>[i,v]);
+    controls=[labels.PURCHASEPLACE,labels.PURCHASEPRICE,labels.privacySearch,labels.privacyTags,
+     labels.NOTES,labels.LOCATION,labels.SLOT].map(
+     (title,i)=>choice(fields,title,i===1||i>=4?options.slice(1):options,data.values[i],()=>{}));
+    fields.append(node('button',labels.privacySave,'primary'));
+    if(data.saved){
+     const restore=action(labels.privacyRestore,()=>submit('privacyRestore'));
+     restore.type='button';
+     fields.append(restore);
+    }
+    status.textContent='';
+    controls[0].focus();
+   }catch{
+    for(const input of form.querySelectorAll('input'))input.parentElement.hidden=false;
+    status.textContent=labels.privacyError;
+   }
+   finally{
+    busy=back.disabled=$('menuClose').disabled=false;
+    form.querySelectorAll('button,input,select').forEach(el=>el.disabled=false);
+   }
+  }
+  form.onsubmit=e=>{e.preventDefault();submit(controls.length?'privacySave':'privacyRead')};
+ }
+ function about(root){
+  const content=$('aboutApp').content.cloneNode(true);
+  content.querySelectorAll('[data-i]').forEach(i=>i.innerHTML=icon(i.dataset.i));
+  root.append(content);
+ }
+ const pages={about,privacy,preferences,languages,watched,choose,front:r=>gallery(r,false),back:r=>gallery(r,true),
+  update:r=>administration(r,false),upload:r=>administration(r,true)};
+ for(const button of home.querySelectorAll('[data-page]'))button.onclick=async()=>{
+  const key=button.dataset.page;
+  if(key==='stats'){menu.close();$('stats').click();return}
+  previous=button;
+  home.hidden=true;
+  page.hidden=back.hidden=false;
+  $('menuTitle').textContent=button.textContent;
+  menu.scrollTop=0;
+  back.focus();
+  const root=node('div');
+  page.replaceChildren(root);
+  const loading=node('p',labels.LOADING);
+  root.append(loading);
+  try{await pages[key](root)}catch{root.replaceChildren(node('p',labels.loadError))}
+  loading.remove();
+ };
+ if(location.hash==='#import' && home.querySelector('[data-page="update"]')){
+  history.replaceState(null,'',location.pathname+location.search);
+  $('admin').click();
+  home.querySelector('[data-page="update"]').click();
+ }
+})();

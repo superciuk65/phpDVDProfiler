@@ -2,15 +2,26 @@ name: XML import regression
 
 on:
   push:
-    branches: [codex/import-tests, main]
+    branches: [codex/import-tests, test, main]
   pull_request:
-    branches: [main]
+    branches: [test, main]
 
 permissions:
   contents: read
 
 jobs:
   import:
+    name: import (${{ matrix.database }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - database: MariaDB 10.11
+            compose: tests/import/compose.yaml
+          - database: MySQL 8.4
+            compose: tests/import/compose.mysql.yaml
+    env:
+      DVD_TEST_COMPOSE: ${{ matrix.compose }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -21,6 +32,6 @@ jobs:
         shell: bash
         run: |
           export DVD_TEST_ROOT="$(openssl rand -hex 24)"
-          trap 'docker compose -f tests/import/compose.yaml down' EXIT
-          docker compose -f tests/import/compose.yaml up --build --wait --wait-timeout 120
+          trap 'docker compose -f "$DVD_TEST_COMPOSE" down' EXIT
+          docker compose -f "$DVD_TEST_COMPOSE" up --build --wait --wait-timeout 180
           bash tests/import/run.sh

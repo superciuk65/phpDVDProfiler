@@ -2,9 +2,9 @@
 
 defined('IN_SCRIPT') || define('IN_SCRIPT', 1);
 
-include_once('version.php');
-include_once('functions.php');
-include_once('globalinits.php');
+include_once __DIR__.'/includes/version.php';
+include_once __DIR__.'/includes/functions.php';
+include_once __DIR__.'/includes/globalinits.php';
 if (is_readable('multisite.php'))
     include_once('multisite.php');
 
@@ -12,7 +12,7 @@ include_once('siteconfig.php');
 if (is_readable($localsiteconfig))
     include_once($localsiteconfig);
 
-include_once('locale.php');
+include_once __DIR__.'/includes/locale.php';
 
 $Deb = "//\t";
 if ($UpdateDebug)
@@ -113,7 +113,8 @@ var DO, ST, STO;
     if (Reset) {
         var tmplogin = document.getElementById("auth_login").value;
         var tmppass = document.getElementById("auth_pass").value;
-        ST = 'HealthCheck&auth_login=' + tmplogin + '&auth_pass=' + tmppass;
+        ST = 'HealthCheck';
+        var credentials = 'auth_login=' + encodeURIComponent(tmplogin) + '&auth_pass=' + encodeURIComponent(tmppass);
         DO = '(Reset) ';
         STO = Math.round(ResetTimeout);
         Initialized = false;
@@ -123,9 +124,9 @@ var DO, ST, STO;
         DO = '';
         STO = Math.round(SocketTimeout);
     }
-    xmlstatus.open('GET', URL + '?action=' + ST + '&QueryNumber=' + StatusQueryNumber, true);
+    xmlstatus.open(Reset ? 'POST' : 'GET', URL + '?action=' + ST + '&QueryNumber=' + StatusQueryNumber, true);
     xmlstatus.onreadystatechange = ProcessStatusResponse;
-    xmlstatus.setRequestHeader("Connection", "close");
+    if (Reset) xmlstatus.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
     if (HTTPTimer != -1) {
 DebugOutput(true, "AskForStatus canceling timer #" + HTTPTimer);
         clearTimeout(HTTPTimer);
@@ -138,7 +139,7 @@ DebugOutput(true, "AskForStatus " + DO + "sending request #" + StatusQueryNumber
     if (Reset) {
         StatusLine.innerHTML = "$lang[UPDATEWAITINGFORRESET]";
     }
-    xmlstatus.send();
+    xmlstatus.send(Reset ? credentials : null);
 }
 
 function StatusTimeout(SQN) {

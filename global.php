@@ -5,14 +5,15 @@ error_reporting(E_ALL);
 //ini_set('mysql.trace_mode','on');
 ini_set('error_reporting', E_ALL);
 ini_set('log_errors', 1);
-ini_set('error_log', 'ERROR_LOG');
+// Respect the server's private log destination, including on WAMP.
+if (PHP_SAPI !== 'cli') ini_set('display_errors', '0');
 
 if (!defined('IN_SCRIPT')) {
     die('This script should not be manually executed ... Possible Hacking attempt');
 }
 
-include_once('functions.php');
-include_once('version.php');
+include_once __DIR__.'/includes/functions.php';
+include_once __DIR__.'/includes/version.php';
 
 // Force GET/POST,etc. arguments to _not_ be quoted, and push GET and POST into the namespace
 // Ensure that we can find superglobals
@@ -33,10 +34,13 @@ $EGPCS = array(
         '_GET'
         );
 
-@extract($_POST);
-@extract($_GET);
+// Request variables must not replace the connection metadata used for privacy.
+$reservedRequestKeys = array_fill_keys([...$EGPCS, '_REQUEST', '_SESSION', 'GLOBALS',
+    'PHP_SELF', 'PHP_AUTH_USER', 'PHP_AUTH_PW', 'reservedRequestKeys', 'EGPCS'], true);
+extract(array_diff_key($_POST, $reservedRequestKeys));
+extract(array_diff_key($_GET, $reservedRequestKeys));
 
-include_once('globalinits.php');
+include_once __DIR__.'/includes/globalinits.php';
 if (is_readable('multisite.php'))
     include_once('multisite.php');
 
@@ -222,25 +226,7 @@ if ($allowpopupimages && isset($_COOKIE['popupimages'])) {
     else
         $popupimages = true;
 }
-if ($allowskins && isset($_COOKIE['skinfile'])) {
-    $tmp = rawurldecode($_COOKIE['skinfile']);
-    if ($tmp != 'internal') {
-        list($skinloc, $skinfile) = explode('/', $tmp);
-        $skinloc = "skins/$skinloc";
-    }
-    else {
-        $skinfile = 'internal';
-        $skinloc = '';
-    }
-}
-if ($skinfile != 'internal') {
-    if (!is_readable("$skinloc/$skinfile")) {
-        $skinfile = 'internal';
-        $skinloc = '';
-    }
-}
-
-include_once('locale.php');
+include_once __DIR__.'/includes/locale.php';
 
 $CurrentSiteTitle = $sitetitle;
 if (isset($sitetitle_translation[$locale]))
@@ -691,14 +677,29 @@ if (!isset($PHP_SELF)) {
         $PHP_SELF = 'index.php';
 }
 $mobilepage = $PHP_SELF;
-if ($mobileshow)
-    $mobilepage = 'smallshow.php';
-
 $db_schema_version = 'Unknown';
 
-$db = new sql_db($dbhost, $dbuser, $dbpasswd, $dbname, $dbport, false, $debugSQL, true);
+// Keep uncaught database exceptions out of PHP's default stack trace.
+if (PHP_SAPI !== 'cli') {
+    set_exception_handler(static function (Throwable $error): void {
+        if ($error instanceof mysqli_sql_exception) databaseFailure((int)$error->getCode());
+        error_log('phpDVDProfiler: unhandled error in '.basename($error->getFile()).' line '.$error->getLine());
+        if (!headers_sent()) {
+            http_response_code(500);
+            header('Cache-Control: no-store');
+        }
+        exit(1);
+    });
+}
+$db = new sql_db($dbhost, $dbuser, $dbpasswd, $dbname, $dbport, false, $debugSQL && !$inbrowser, true);
 $db_Errors = $db->GetErrorState();
+if ($inbrowser && $db_Errors['code']) databaseFailure((int)$db_Errors['code']);
 
+// Capture configuration before the empty-tag check disables unused controls.
+$privacyDefaults = [(int)$displayplace, 1, (int)$searchtags, (int)$displaytags, 1, 1, 1];
+$personalPrivacySaved = false;
+$privacySettings = $privacyDefaults;
+$privacySaved = false;
 $collectiontypelist = array();
 if ($db_Errors['code'] == 0) {
     $result = $db->sql_query("SELECT * FROM $DVD_PROPERTIES_TABLE WHERE property NOT LIKE 'Rating%' ORDER BY property", 0, true);
@@ -710,6 +711,15 @@ if ($db_Errors['code'] == 0) {
     else {
         while ($item = $db->sql_fetchrow($result)) {
             switch ($item['property']) {
+            case 'CataloguePrivacyV1':
+                $privacySaved = true;
+                // RC3 initially stored four choices. Extend them only in memory until saved.
+                $storedPrivacy = (string)$item['value'];
+                $personalPrivacySaved = strlen($storedPrivacy) !== 4;
+                $privacySettings = preg_match('/^[012][12][012][012](?:[12]{3})?$/D', $storedPrivacy)
+                    ? array_map('intval', str_split($storedPrivacy)) + $privacyDefaults
+                    : array_fill(0, 7, 2);
+                break;
             case 'db_schema_version':
                 $db_schema_version = $item['value'];
                 break;
@@ -750,15 +760,20 @@ $WeCannotContinue = false;
 if ($db_schema_version != $code_schema_version)
     $WeCannotContinue = true;
 
-if (!$WeCannotContinue && DisplayIfIsPrivateOrAlways($displayloaned)) {
-    $sql = "SELECT COUNT(*) AS num FROM $DVD_TABLE WHERE loaninfo!=''";
-    $result = $db->sql_query($sql) or die($db->sql_error());
-    $item = $db->sql_fetchrow($result);
-    $db->sql_freeresult($result);
-    if ($item['num'] == 0)
-        $displayloaned = 2;
-}
+$displayloaned = 2;
+$hideloaned = true;
 
+$directPrivate = $IsPrivate && !empty($_SERVER['REMOTE_ADDR'])
+    && !isset($_SERVER['HTTP_CLIENT_IP']) && !isset($_SERVER['HTTP_X_FORWARDED_FOR']);
+$showPersonalNotes = $directPrivate && $privacySettings[4] === 1;
+$showDiscLocation = $directPrivate && $privacySettings[5] === 1;
+$showDiscSlot = $directPrivate && $privacySettings[6] === 1;
+if ($privacySaved) {
+    // Apply the same restrictions to both catalogues without trusting proxy headers.
+    [$displayplace, , $searchtags, $displaytags] = array_map(
+        static fn($mode) => $mode === 1 && !$directPrivate ? 2 : $mode, $privacySettings
+    );
+}
 if (!$WeCannotContinue && (DisplayIfIsPrivateOrAlways($searchtags) || DisplayIfIsPrivateOrAlways($displaytags))) {
     $sql = "SELECT COUNT(*) AS num FROM $DVD_TAGS_TABLE";
     $result = $db->sql_query($sql) or die($db->sql_error());

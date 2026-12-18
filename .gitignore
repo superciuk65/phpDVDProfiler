@@ -12,3 +12,6 @@ sonar-project.properties
 localsiteconfig.php*
 *.xml
 *.xml.gz
+
+# Local web installation marker
+.install.lock

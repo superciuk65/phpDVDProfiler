@@ -112,6 +112,7 @@ CREATE TABLE DVDPROFILER_dvd (
   boxchild tinyint unsigned default NULL,
   PRIMARY KEY (id),
   KEY sorttitle (sorttitle),
+  KEY idx_boxparent (boxparent),
   KEY collectiontype (collectiontype)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 # --------------------------------------------------------
@@ -262,6 +263,7 @@ DROP TABLE IF EXISTS DVDPROFILER_dvd_boxset;
 CREATE TABLE DVDPROFILER_dvd_boxset (
   id char(20) NOT NULL,
   child varchar(20) default NULL,
+  KEY idx_boxset_child (child,id),
   KEY id (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 # --------------------------------------------------------

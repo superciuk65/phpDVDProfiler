@@ -219,6 +219,8 @@ $thumbqual      = 80;
 // Title for webpages
 //$sitetitle        = "Fred's DVD Collection";
 $sitetitle      = "My DVD Collection";
+// Optional modern catalogue icon, relative to cineteca.php. Use trusted local files only.
+$sitelogo       = '';
 // If you want different text for your site's title depending on the translation you are using, you
 // can create additional variables, eg.
 // $sitetitle_translation['ru'] = "My Russian title string";
@@ -560,12 +562,13 @@ $DisplayNotesAsHTML = true;
 //  English  == 'en'
 //  French == 'fr'
 //  German == 'de'
+//  Italian == 'it'
 //  Norwegian  == 'no'
 //  Swedish  == 'sv'
 //  Finnish == 'fi'
 //  Danish == 'dk'
 //  Russian == 'ru'
-// This requires language files such as lang_de.php. In there there are DATEFORMAT and SHORTDATEFORMAT
+// This requires language files such as languages/de.php. In there there are DATEFORMAT and SHORTDATEFORMAT
 // strings. The format of these strings follows the format of the strftime() functions, see www.php.net
 // NOTE: if month names appear in English when you have chosen another language, please see the
 // notes in global.php. Look for '***** LOCALE Settings ****' for details
@@ -575,8 +578,8 @@ $allowlocale        = true;
 
 // Language Support
 // The language of the user interface is controlled by the $locale variable mentioned above. This is
-// done by reading a file named "lang_xx.php" where xx is the value of the $locale variable. In these
-// lang_xx.php files are the text strings that are used in the user interface.
+// done by reading a file named "languages/xx.php" where xx is the value of the $locale variable. In these
+// languages/xx.php files are the text strings that are used in the user interface.
 // The values of the strings so loaded can be overridden by providing setting a variable in localsiteconfig.php
 // eg. $language_override = 'CoinCollection'; where $language_override is the name of the variable used to
 // signal that the builtin values should be modified, and 'CoinCollection' is the filename part of the file

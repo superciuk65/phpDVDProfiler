@@ -79,7 +79,13 @@ $rss_thumbnail_width = 60;
 $rss_report_leafs = true;
 ################ RSS DEFAULT VALUES ################
 
+if (($_GET['type'] ?? '') === 'loaned' || ($_GET['filter'] ?? '') === 'Loaned') {
+    http_response_code(410);
+    exit;
+}
+
 include_once('global.php');
+header('Cache-Control: private, no-store');
 
 if ($rss_allow_rss != 1) exit("Sorry, the RSS feed is not activated.");
 
@@ -138,7 +144,7 @@ if ($filter <> "NA" && $filter <> "") {
 
     switch ($filter) {
     case 'list':
-        $tmp=array('Rating','Genre','Cast','Crew','Features','Audio Content','Audio Format','Subtitles','Studios','Loaned');
+        $tmp=array('Rating','Genre','Cast','Crew','Features','Audio Content','Audio Format','Subtitles','Studios');
         $count=count($tmp);
         echo "<description>Filters</description>";
         for ($loop = 0; $loop < $count; $loop++) {
@@ -346,18 +352,6 @@ if ($filter <> "NA" && $filter <> "") {
         }
         break;
 
-    case 'Loaned':
-        $sql="SELECT DISTINCT loaninfo, count(*) AS cnt FROM $DVD_TABLE dvd WHERE loaninfo<>'' AND $RemoveNoRSSTagged collectiontype='owned' $AdultFilter GROUP BY loaninfo ORDER BY loaninfo";
-        $result=$db->sql_query($sql);
-        echo "<description>Loaned</description>";
-        while ($tmp = $db->sql_fetch_array($result)) {
-            echo "<item>";
-                echo "<title><![CDATA[" . $tmp['loaninfo'] . " (" . $tmp['cnt'] . ")]]></title>";
-                echo "<link><![CDATA[" . $collectionurl . "rss.php?type=loaned&loaned=" . rawurlencode(trim($tmp['loaninfo'])) . $PersistURL . "]]></link>";
-            echo "</item>";
-        }
-        break;
-
     } // end switch
 
     echo "</channel></rss>";
@@ -431,9 +425,9 @@ if ($iPhone <> "" && !isset($_GET['asql']) && $type == "all" && ($filter == "" |
     <rss version="2.0">
     <!-- phpDVDProfiler RSS Version <?php echo $rssver; ?> -->
     <channel>
-        <title><?php echo $CurrentSiteTitle; ?></title>
+        <title><?php echo htmlspecialchars($CurrentSiteTitle, ENT_XML1 | ENT_QUOTES, 'UTF-8', false); ?></title>
     <?php if (isset($collectionurl) && !empty($collectionurl)) {?>
-        <link><?php echo $collectionurl; ?></link>
+        <link><?php echo htmlspecialchars($collectionurl, ENT_XML1 | ENT_QUOTES, 'UTF-8'); ?></link>
     <?php } ?>
         <description></description>
     <?php
@@ -500,7 +494,10 @@ if ($rss_report_leafs) {
         $alphasql.=")";
     }
 
-    $fieldlist="dvd.id, upc, builtinmediatype, custommediatype, title, description, overview, collectionnumber, rating, productionyear, purchasedate, purchaseplace, released";
+    [$rssLists, $rssScope] = catalogueVisibility();
+    $RemoveNoRSSTagged .= $rssLists['all']." AND $rssScope AND ";
+    $rssBase = $collectionurl === '' ? '' : rtrim($collectionurl,'/').'/';
+    $fieldlist="dvd.id, dvd.collectiontype, upc, builtinmediatype, custommediatype, title, description, overview, collectionnumber, rating, productionyear, purchasedate, purchaseplace, released";
     switch ($type) {
     case 'all':
         $rss_feeddescription = "Owned DVDs";
@@ -596,11 +593,6 @@ if ($rss_report_leafs) {
             ."stud.studio='" . $db->sql_escape($_GET['studio']) . "' $AdultFilter AND collectiontype='owned' ORDER BY sorttitle";
         break;
 
-    case 'loaned':
-        $rss_feeddescription = "DVDs loaned to " . htmlentities($_GET['loaned']);
-        $sql = "SELECT $fieldlist FROM $DVD_TABLE dvd WHERE $RemoveNoRSSTagged loaninfo='" . $db->sql_escape($_GET['loaned']) . "' $AdultFilter AND collectiontype='owned' ORDER BY sorttitle";
-        break;
-
     case 'upcomingreleases':
         // Include releases from up to two weeks ago
         $rss_feeddescription = "Upcoming Releases";
@@ -624,15 +616,16 @@ if ($rss_report_leafs) {
 <rss version="2.0">
 <!-- phpDVDProfiler RSS Version <?php echo $rssver; ?> -->
 <channel>
-    <title><?php echo $CurrentSiteTitle; ?></title>
+    <title><?php echo htmlspecialchars($CurrentSiteTitle, ENT_XML1 | ENT_QUOTES, 'UTF-8', false); ?></title>
 <?php if (isset($collectionurl) && !empty($collectionurl)) {?>
-    <link><?php echo $collectionurl; ?></link>
+    <link><?php echo htmlspecialchars($collectionurl, ENT_XML1 | ENT_QUOTES, 'UTF-8'); ?></link>
 <?php } ?>
     <description><?php echo $rss_feeddescription; ?></description>
 <?php
     echo $logo;
     while ($dvd = $db->sql_fetch_array($result)) {
 
+        $mediatype = $dvd['custommediatype'] ?: 'DVD';
         if ($dvd['builtinmediatype'] == MEDIA_TYPE_DVD) $mediatype = 'DVD';
         if ($dvd['builtinmediatype'] == MEDIA_TYPE_HDDVD) $mediatype = 'HD-DVD';
         if ($dvd['builtinmediatype'] == MEDIA_TYPE_BLURAY) $mediatype = 'Blu-ray';
@@ -641,10 +634,15 @@ if ($rss_report_leafs) {
         if ($dvd['builtinmediatype'] == MEDIA_TYPE_ULTRAHD) $mediatype = '4K UHD';
         if ($dvd['builtinmediatype'] == MEDIA_TYPE_ULTRAHD_BLURAY) $mediatype = '4K UHD/Blu-ray Hybrid';
         if ($dvd['builtinmediatype'] == MEDIA_TYPE_ULTRAHD_BLURAY_DVD) $mediatype = '4K UHD/Blu-ray/DVD Hybrid';
-        $pupdate = date ('r', $dvd['purchasedate']);
+        $id = rawurlencode($dvd['id']);
+        $shelf = strtolower($dvd['collectiontype']);
+        $filmUrl = $rssBase.'index.php?shelf='.rawurlencode($shelf).'&profile='.$id;
+        $showPurchaseDate = $directPrivate && $privacySettings[1] === 1 && $shelf === 'owned'
+            && !empty($dvd['purchasedate']);
+        $pupdate = $showPurchaseDate ? date('r', (int)$dvd['purchasedate']) : '';
         $releaseddate_int=intval($dvd['released']);
         $dvd['purchasedate'] = fix88595(ucwords(strftimeReplacement($lang['DATEFORMAT'], $dvd['purchasedate'])));
-        $dvd['released'] = fix88595(ucwords(strftimeReplacement($lang['DATEFORMAT'], $dvd['released'])));
+        if ($releaseddate_int) $dvd['released'] = fix88595(ucwords(strftimeReplacement($lang['DATEFORMAT'], $dvd['released'])));
 
 // Now overview can have html in it ... truncate if necessary, and append closing bold and italic tags just in case :)
         if (isset($rss_overview_length) && $rss_overview_length > -1) {
@@ -653,11 +651,7 @@ if ($rss_report_leafs) {
             } else {
 //              $dvd['overview'] = htmlspecialchars(mb_substr($dvd['overview'], 0, $rss_overview_length, 'UTF-8'), ENT_COMPAT, 'UTF-8');
                 $dvd['overview'] = mb_substr($dvd['overview'], 0, $rss_overview_length, 'UTF-8').'</b></i>';
-                if (isset($_GET['direct'])) {
-                    $dvd['overview'] .= "<a href = \"".$collectionurl."index.php?action=show&mediaid=".$dvd['id']."\">[...]</a>";
-                } else {
-                    $dvd['overview'] .= "<a href = \"".$collectionurl."index.php?lastmedia=".$dvd['id']."\">[...]</a>";
-                }
+                $dvd['overview'] .= '<a href="'.htmlspecialchars($filmUrl, ENT_QUOTES, 'UTF-8').'">[...]</a>';
             }
         }
         else {
@@ -684,12 +678,8 @@ if ($rss_report_leafs) {
         echo "  <item>\n";
         $itemTitle = $dvd['title'] . $dvd['description'] . " ($mediatype)";
         echo "      <title>" . htmlspecialchars($itemTitle, ENT_XML1 | ENT_QUOTES, 'UTF-8') . "</title>\n";
-        if (isset($_GET['direct']) || $iPhone <> "") {
-            echo "      <link><![CDATA[".$collectionurl."index.php?action=show&mediaid=".$dvd['id']."]]></link>\n";
-        } else {
-            echo "      <link>".$collectionurl."index.php?lastmedia=".$dvd['id']."</link>\n";
-        }
-        echo "      <category>".$mediatype."</category>\n";
+        echo "      <link>".htmlspecialchars($filmUrl, ENT_XML1 | ENT_QUOTES, 'UTF-8')."</link>\n";
+        echo "      <category>".htmlspecialchars($mediatype, ENT_XML1 | ENT_QUOTES, 'UTF-8')."</category>\n";
         echo "      <description><![CDATA[\n";
         if ($rss_thumbnail == 1) {
             if ($noimage == "Y") {
@@ -707,22 +697,22 @@ if ($rss_report_leafs) {
                 }
             }
         }
-        echo "          <b>".$lang['RELEASEDATE'].":</b> ".$dvd['released']."<br>\n";
+        if ($releaseddate_int) echo "          <b>".$lang['RELEASEDATE'].":</b> ".$dvd['released']."<br>\n";
         $sup=0;
         if ($dvd['purchasedate'] == 'December 31, 1969') $sup=1;
         if ($dvd['purchasedate'] == 'November 30, 1999') $sup=1;
         if ($releaseddate_int > time()) $sup=1;
-        if ($sup == 0) {
+        if ($showPurchaseDate && $sup == 0) {
             echo "          <b>".$lang['PURCHASEDATE'].":</b> ".$dvd['purchasedate']."<br>\n";
         }
         echo "          <b>".$lang['PRODUCTIONYEAR'].":</b> ".$dvd['productionyear']."<br>\n";
         echo "          <b>".$lang['RATING'].":</b> ".$dvd['rating']."<br>\n";
 
         if ($dvd['overview'] != '' && $rss_overview_length != 0)
-            echo "          <p>".$dvd['overview']."</p>\n";
+            echo "          <p>".str_replace("]]>", "]]]]><![CDATA[>", $dvd["overview"])."</p>\n";
         echo "      ]]></description>\n";
-        echo "      <guid isPermaLink=\"false\">".$dvd['id']."</guid>\n";
-        if ($iPhone=="") echo "     <pubDate>".$pupdate."</pubDate>\n";
+        echo "      <guid isPermaLink=\"false\">".htmlspecialchars($dvd["id"], ENT_XML1, "UTF-8")."</guid>\n";
+        if ($iPhone==="" && $showPurchaseDate && !$sup) echo "     <pubDate>".$pupdate."</pubDate>\n";
         echo "  </item>\n";
     }
 DebugSQL($db, "rss");

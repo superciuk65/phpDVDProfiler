@@ -1,27 +1,207 @@
-# Cineteca
+# phpDVDProfiler modern catalogue
 
-Open cineteca.php in a modern browser with JavaScript enabled. This optional Italian view uses the existing database and site configuration. Apply the UTF-8 changes first. Keep the same server access restrictions as index.php, including the JSON endpoints. Verify visibility and review settings before enabling public access.
+Open the site root or index.php in a browser with JavaScript enabled. Old cineteca.php links remain valid. The catalogue uses the existing database and site configuration. Apply the UTF-8 changes first. Keep the same server access restrictions as index.php, including the JSON endpoints. Verify visibility and review settings before enabling public access.
 
-The catalogue loads owned title metadata once. Filtering and sorting run locally. Details load on demand. Check covers, actors, reviews, audio, subtitles and links between box sets and their visible contents. Missing portraits use initials. Browser preferences persist locally. The classic interface remains available for administration.
+Menu → About phpDVDProfiler shows the installed build, contributors and external project links. Update `PHPDVDPROFILER_RELEASE` in `includes/version.php` when packaging a release. The classic version number and schema version are independent.
+
+The catalogue loads metadata once per selected list, starting with owned titles. Filtering and sorting run locally. Details load on demand. Check covers, actors, reviews, audio, subtitles and links between box sets and their visible contents. Filmographies retain the selected film’s portrait. When opened from rankings or a credit without a photo, they look for a portrait among visible profiles for that person. Missing or unreadable portraits use initials. Use local, web-accessible paths relative to the application, normally `headshots/cast/` and `headshots/crew/`, and the classic JPEG naming rules (for example `Ada Luna.jpg` or `Ada Luna 1970.jpg` when a birth year is stored). Browser preferences persist locally. Open Menu in the header to change lists, browse the galleries, review viewing history, choose a film or manage preferences. Use the back arrow to return to the menu and Escape to close it. Statistics and list selection use the main catalogue area. Only external resources open another tab.
+
+List counts include individual profiles inside box sets. The grid groups those profiles under their outer box. Empty and hidden lists are omitted. All combines visible owned, ordered and wish list profiles. The same list scope applies to details, credits, statistics and viewing history.
+
+Both sides use the imported HD banner settings. DVD covers have no format badge. Both galleries follow catalogue filters, sorting and box-set grouping. Searching for an included disc shows the outer cover when available. Enable `$BackGallery` for the rear gallery and `$AllowChooser` for random selection. The chooser uses catalogue search and credits plus genre, format, year, audio and subtitle criteria. Viewing statistics require access under `$handlewatched`. Filter the history by year or viewer and open a title to see its details.
+
+The year filters distinguish production, disc release and purchase. They can be combined. Purchase dates use the same direct private access and purchase price setting as Purchases, on Owned and All. Dates are calculated using the server calendar. Sort by release date, purchase date, production year, runtime, collection number, director, primary genre, classification or film score in either direction. Classification follows the displayed text. Film score uses the visible film review, independently of the classic multi-score column. Wishlist also offers priority. Missing dates appear last. Title order follows DVD Profiler sort titles. Existing browser preferences are mapped to the corresponding choices.
+
+I filtri per anno di produzione, uscita del disco e acquisto si possono combinare. La data di acquisto è riservata alla rete privata e richiede il prezzo di acquisto abilitato. Le date mancanti compaiono in fondo in entrambi i versi. La lista desideri si può ordinare per priorità.
+
+Preferences control the modern layout, cover size, sort order and theme. Legacy frames and skins are retired. If `$allowlocale` is enabled, selecting a language by its native name and flag reloads the current list.
+
+Update is available when `$allowupdate` is enabled. Confirm the import in the dialog. Choose a local XML export or the configured server source. The form uses catalogue-update.php with a session CSRF token and update credentials, then calls the existing importer. See [upload requirements](installation-en.md#import-from-a-device-in-the-modern-catalogue). The separate import endpoint retains its existing access controls. Complete import and removal of missing profiles start unchecked. Keep the dialog open until the report appears. After the database commit, the summary shows processed, added, changed and removed profile counts. Invalid production years and missing export sections are flagged above the expandable import log. If final processing is interrupted after saving, inspect the log before taking further action. Select Reload catalogue to see saved changes. Protect the handler itself and use HTTPS outside localhost. Optional Upload requires an installed upload.php with a standard HTML form. Verify custom upload modules locally before deployment.
+
+The grid and detail view prefer the original front cover and fall back to the thumbnail. List view prefers thumbnails. If only small images are available, install the original covers in the configured image directory for sharper cards.
+
+Open a box set to browse its contents. A search or filter matching a disc shows its outer box in the results. A disc without a visible parent remains accessible. Statistics and filmographies still use individual profiles.
+
+Titles sum DVD Profiler CountAs across the selected list. Cards count unfiltered top-level entries. Box sets count all profiles with visible children, including nested sets. Charts and rankings count each visible profile once per category, even at CountAs zero.
+
+Descriptions support bold and italic text (b, strong, i and em) and line breaks (br). Tags with attributes and other markup appear as text.
 
 Test large collections and Safari on a physical iPad before deployment.
 
-When hideowned is enabled the catalogue is empty and direct detail requests return HTTP 404. The same visibility conditions apply to box-set links, adult content and separate collections.
+When hideowned is enabled the default owned list is empty and direct detail requests return HTTP 404. The same visibility conditions apply to box-set links, adult content and separate collections.
+
+## Film details
+
+General search covers titles, original titles and primary directors. Titles accepts a leading `^` for prefix matching. Edition searches the edition description separately. The random chooser applies these text filters too.
+
+### Privacy settings
+
+Open Menu → Administration → Privacy with the existing update administrator credentials. The option requires browser updates to be enabled and configured. Access the panel over HTTPS or on localhost. Opening it does not change settings. Save and reload applies the seven choices to the film details and filters. Purchase price, notes, disc location and slot can only be private or hidden. Cineteca shows personal notes as plain text in a separate expandable section and lists storage details by disc under Technical details. A slot of zero is valid. Missing fields are omitted.
+
+The first four settings from earlier RC3 patches are preserved. Cineteca initially restricts the three new fields to direct private connections. The separate raw notes endpoint requires private access even before saving. These controls do not disable independent statistics, exports or third-party plugins.
+
+Settings are stored as one CataloguePrivacyV1 row in the existing dvd_properties table, shared by sites using the same database and table prefix. Restore configuration file defaults removes this override. No PHP file is rewritten. Restore defaults before rolling back to a build without these controls and verify your original settings before allowing public access.
+
+**Italiano** — Apri Menu → Amministrazione → Riservatezza e usa le credenziali di aggiornamento su localhost o HTTPS. Le scelte si applicano alle schede e ai filtri dopo il salvataggio. Non coprono statistiche autonome, esportazioni o componenti esterni. In Cineteca Note, Collocazione e Posizione sono inizialmente riservate alla rete privata. Per nascondere completamente i Tag seleziona Nessuno sia nei filtri sia nella scheda. Il ripristino elimina solo le preferenze salvate nel database e torna ai valori dei file. I siti che condividono database e prefisso condividono anche queste scelte.
+
+Edition shows tag paths according to `$displaytags`. The filter independently follows `$searchtags`. Set both to 2 to hide tags completely, 1 for direct private connections or 0 for public access. Disc Easter eggs use a separate expandable section when available.
+
+Purchase place follows `$displayplace` (0 public, 1 private, 2 hidden). Positive purchase prices appear only in private detail requests for non-gifts, independently of purchase place. Private purchase fields require a direct connection recognized by the classic private network settings. Requests with Client-IP or X-Forwarded-For headers are excluded. Behind a reverse proxy, ensure that public requests cannot appear as direct local connections.
+
+Front and back zoom buttons use magnifying glass icons and share one row. A single available cover uses the full row. Use **Copy link** under the cover to share a profile, including a disc inside a box set. The link keeps the shelf and profile ID. It opens only if the recipient can access that shelf and profile. A localhost address works only on the same host. When clipboard access is unavailable, copy the selected address manually. Closing the film clears the profile parameter.
+
+Usa **Copia link** sotto la copertina per condividere una scheda. Se il browser blocca gli appunti, copia manualmente il testo selezionato. Un indirizzo localhost funziona solo sul computer che ospita la collezione.
+
+Open a card to read the overview and see the director and related box sets. Expand Edition, Technical details, Cast or Credits individually with a click, tap, Enter or Space. Empty sections are omitted. Edition includes the original title, genres, origins, studios, distributors, locality, release date, rating, regions, UPC/EAN and collection number when available. The card and gallery titles use a regular-weight sans-serif font installed on the device. No font download is required.
+
+## Scheda film
+
+La filmografia conserva la foto associata al film selezionato. Dalle classifiche, o se la foto manca nella scheda, cerca il ritratto nei profili visibili della stessa persona. In assenza di una foto leggibile mostra le iniziali. Le cartelle predefinite sono `headshots/cast/` e `headshots/crew/`. Se è presente l’anno di nascita, includilo nel nome del file, ad esempio `Ada Luna 1970.jpg`.
+
+Apri una scheda per leggere la trama e vedere la regia e i cofanetti collegati. Puoi espandere Edizione, Caratteristiche tecniche, Cast e Credits con un clic, un tocco, Invio o Spazio. Le sezioni vuote sono omesse. Edizione raccoglie titolo originale, generi, paesi di origine, studi, distributori, paese di distribuzione, data di uscita, classificazione, regioni, UPC/EAN e numero di collezione quando disponibili. I titoli usano un carattere senza grazie a peso normale disponibile sul dispositivo.
+
+## Statistics · Rankings
+
+Choose Top 10, 25, 50 or 100 to change all eight rankings. Select a name to open the corresponding role-specific filmography. Rankings count distinct visible profiles per person, including profiles with CountAs zero. Ties are ordered by name and then by ID. The overview keeps its original Top 10.
+
+## Statistiche · Classifiche
+
+Scegli Top 10, 25, 50 o 100 per tutte le classifiche. Seleziona un nome per vedere la filmografia relativa al ruolo. Ogni profilo visibile conta una sola volta per persona e categoria, anche con CountAs a zero. A parità di conteggio si ordina per nome e poi per ID. La panoramica conserva le Top 10 originali.
+
+## Statistics · Technical details
+
+Select a bar to see the matching profiles. Percentages use all visible profiles in the selected list, including CountAs zero. Each profile counts once per value, so categories can overlap. Disc counts use recorded disc entries per profile. Missing entries are unknown. Language icons use local files from gfx when available.
+
+## Statistiche · Caratteristiche tecniche
+
+Seleziona una barra per vedere i profili corrispondenti. Le percentuali usano tutti i profili visibili della lista, inclusi quelli con CountAs a zero. Ogni profilo conta una sola volta per valore. Le categorie possono sovrapporsi. Il numero di dischi deriva dalle schede disco registrate per profilo. Se mancano, il numero è sconosciuto. Le icone delle lingue provengono dalla cartella locale gfx quando disponibili.
 
 ## Filmografie
 
 Selezionare un nome nella scheda per vedere i titoli visibili della collezione, dal più recente. I ruoli della stessa persona nello stesso titolo sono raggruppati. La foto proviene dalla scheda di partenza. In sua assenza compaiono le iniziali. Il titolo evidenziato riporta alla scheda corrente, gli altri aprono la scheda corrispondente. I filtri della libreria restano invariati.
 
-La richiesta a cineteca.php con person (caid positivo) e kind (cast o crew) usa gli identificativi distinti di DVD Profiler. Le partecipazioni come interprete e come membro della troupe restano separate. La distinzione degli omonimi dipende dagli identificativi assegnati all'importazione.
+La richiesta a index.php con person (caid positivo) e kind (cast o crew) usa gli identificativi distinti di DVD Profiler. Le partecipazioni come interprete e come membro della troupe restano separate. La distinzione degli omonimi dipende dagli identificativi assegnati all'importazione.
 
 ## Ricerca avanzata
 
 Aprire Filtri e combinare genere, formato, anno, interprete, regista, lingua audio e sottotitoli. Tutte le condizioni attive devono essere soddisfatte. Il genere comprende anche quelli secondari. I campi per le persone accettano parti del nome, inclusi i nomi accreditati. La ricerca principale continua a cercare titolo, titolo originale e regista principale. Azzera filtri mantiene il testo della ricerca principale.
 
-Le lingue e i generi vengono caricati con il catalogo. Dopo 300 ms di pausa i campi per le persone richiedono a cineteca.php gli ID visibili con i parametri credits, actor e director. La ricerca usa le regole di confronto del database. Con utf8mb4_unicode_520_ci ignora maiuscole e accenti.
+Le lingue e i generi vengono caricati con il catalogo. Dopo 300 ms di pausa i campi per le persone richiedono a index.php gli ID visibili con i parametri credits, actor e director. La ricerca usa le regole di confronto del database. Con utf8mb4_unicode_520_ci ignora maiuscole e accenti.
 
 ## Statistiche interattive
+
+In Statistiche → Cinema seleziona un record per vedere tutti i titoli a pari merito o una barra per aprire il gruppo corrispondente. Ogni profilo conta una volta per Paese e genere. Le percentuali di categorie sovrapposte possono quindi superare il 100% in totale. Le fasce di durata usano come base solo i profili con durata positiva, esclusi i cofanetti con contenuti visibili.
+
+### Purchases
+
+Statistics → Purchases is available in Owned and All for direct private connections when purchase price is enabled. Both views use visible owned profiles only. Totals and averages count each positive price once per profile, independently of CountAs and box-set grouping. Spending and the ten highest purchases exclude gifts. Recommended prices include gifts with a positive list price and follow `$displaySRP`. Each currency is separate. Entries without a currency code share an Unknown group, so check the source data before relying on that subtotal. No exchange rates are applied.
+
+**Italiano** — Statistiche → Acquisti è disponibile in Posseduti e Tutti sulla rete privata, se il prezzo di acquisto è abilitato. Include solo i profili posseduti visibili con importi positivi. Conta ogni prezzo una volta, anche per i cofanetti, senza moltiplicarlo per CountAs. I regali sono esclusi dalla spesa e dalla classifica. I prezzi consigliati possono includerli. Le valute sono separate. Verifica gli importi senza valuta prima di usare il loro subtotale.
+
+### Cinema
+
+Country of origin uses the bundled locality flags when available. In Statistics → Cinema, select a record to see all tied titles or a bar to see the matching group. Each profile counts once per country and genre, so percentages across overlapping categories may exceed 100% in total. Runtime bands use positive runtimes only and exclude boxes with visible contents.
+
+Titoli somma i valori CountAs della lista selezionata. Le schede corrispondono alle voci del catalogo senza filtri dopo il raggruppamento dei cofanetti. I cofanetti comprendono tutti i profili con contenuti visibili, anche quelli annidati. I grafici e le classifiche includono anche i profili con CountAs a zero.
 
 Le statistiche riguardano tutti i profili visibili, indipendentemente dai filtri della ricerca. Le barre rappresentano la quota sul totale dei profili. Selezionare una barra per aprire i titoli corrispondenti. Ogni edizione conta separatamente. La durata media è arrotondata al minuto. Totale e media escludono le durate mancanti o nulle e i cofanetti con almeno un contenuto visibile.
 
 Le classifiche vengono richieste alla prima apertura. Ogni persona conta una volta per profilo, anche con più ruoli. I registi sono individuati dal credito Director. A parità di conteggio si ordina per nome e identificativo. Gli omonimi con identificativi distinti restano separati. La classifica mostra al massimo dieci persone per categoria.
+
+## Language and site title
+
+The modern catalogue uses the classic interface language cookie when allowed. Reload after changing languages. The heading and browser tab use the translated site title for the active language, falling back to the configured site title. The header identifies phpDVDProfiler. Set `$sitelogo = 'images/logo.svg';` in localsiteconfig.php to replace its icon. Use a trusted local PNG, JPEG, WebP or SVG under the application directory. The browser loads SVG as an image. The built-in icon remains visible if loading fails. The existing URL and saved display preferences are unchanged.
+
+Each `languages/xx.php` file supplies CATALOGUE messages alongside the shared classic labels. The Danish setting dk maps to the browser language tag da. Collection metadata and user-entered values are preserved in storage.
+
+## RSS film links
+
+Set `$collectionurl = 'https://example.invalid/collection/';` in `localsiteconfig.php`, replacing the example with your installation URL. RSS items open the corresponding Cineteca shelf and profile. Purchase dates appear only for owned titles on direct private connections with private purchase prices enabled. Feed order can still reflect purchase order.
+
+## Collegamenti RSS ai film
+
+In `localsiteconfig.php` imposta `$collectionurl = 'https://example.invalid/collection/';` sostituendo l’esempio con l’indirizzo dell’installazione. I link RSS aprono la scheda nella raccolta corrispondente di Cineteca. La data di acquisto appare solo per i titoli posseduti su connessioni private dirette con i prezzi di acquisto abilitati in privato. L’ordine del feed può comunque riflettere quello degli acquisti.
+
+## Optional upload plug-in
+
+The Upload menu requires a separately installed `upload.php`. The built-in XML importer works without it. Cineteca requests the form and submits files through `catalogue-update.php` with the `X-Catalogue: upload` header and a CSRF token on POST. Only `upload` and `uploadxml` actions are accepted. The plug-in must enforce its own authentication and read form data from `$_POST` and `$_FILES`. Custom fields are not exported as global variables. Only a synthetic plug-in has been tested.
+
+## Plug-in di caricamento facoltativo
+
+La voce di caricamento richiede un file `upload.php` installato separatamente. L’importazione XML integrata funziona anche senza. Cineteca richiede il modulo e invia i file tramite `catalogue-update.php` con l’intestazione `X-Catalogue: upload` e un token CSRF per le richieste POST. Sono ammesse solo le azioni `upload` e `uploadxml`. Il plug-in deve gestire l’autenticazione e leggere i dati da `$_POST` e `$_FILES`. I campi personalizzati non diventano variabili globali. Le prove hanno usato un plug-in simulato.
+
+## Viewing statistics and galleries
+
+Viewing history and galleries are controlled by the following options in localsiteconfig.php.
+
+- `$handlewatched = 1;` (default) limits history to direct private connections. Requests carrying Client-IP or X-Forwarded-For are excluded. Use 0 for public access or 2 to disable history.
+- `$catalogueGallery = false;` hides both gallery entries and disables the rear gallery feed. Individual cover images remain accessible. Galleries are enabled by default when `$getimages > 0`. The rear gallery additionally requires `$BackGallery = true;`.
+
+## Statistiche di visione e gallerie
+
+Le opzioni seguenti in localsiteconfig.php controllano le visioni e le gallerie.
+
+- `$handlewatched = 1;` (predefinito) limita la cronologia alle connessioni private dirette. Sono escluse le richieste con intestazioni Client-IP o X-Forwarded-For. Usa 0 per consentire l’accesso pubblico o 2 per disattivare la cronologia.
+- `$catalogueGallery = false;` nasconde entrambe le gallerie e disattiva l’elenco dei retro. Le singole copertine restano accessibili. Le gallerie sono abilitate di default con `$getimages > 0`. Per quella posteriore serve anche `$BackGallery = true;`.
+
+## Statistics and film details after RC4
+
+Rankings includes studios and distributors. Each row opens the matching visible profiles. Exclude TV removes the Television genre, including secondary genres. Exclude voice roles applies only to cast rows. A person with a non-voice role in the same profile still counts once. Cinema lists the ten longest and shortest known runtimes, with a separate TV switch.
+
+Viewing history filters by viewer, year and month. Recent and title order show individual events. Most watched groups repeats by profile. Best and worst use the film review, excluding unrated titles, and are hidden if no positive ratings are available. Totals reflect all events in the selected period.
+
+Select a studio or distributor in Edition to see its titles on the active shelf, newest first. Each visible profile appears once, even when the company has both roles. Select a title to open it or return to the original profile.
+
+The edition panel follows private purchase settings for dates and additionally checks displaySRP for list prices. My Links includes Profile Contributors and Invelos Profile Links. Both open in a new tab and use the full profile ID, including the locality suffix. Imported links are visible to visitors who can see the profile. Review URLs before publishing a collection. IMDb and Wikipedia searches are offered if the profile lacks those links. IMDb IDs in notes are used only when notes are already visible.
+
+Loan management is retired. Old request and reminder scripts return HTTP 410 and send no mail. Disable any scheduled reminder job. Existing XML and database fields are preserved.
+
+## Statistiche e scheda film dopo la RC4
+
+In Classifiche trovi anche studi e distributori. Ogni riga apre i profili corrispondenti. Escludi TV considera anche i generi secondari. Escludi doppiaggio riguarda solo il cast. Un attore con un altro ruolo nello stesso film resta conteggiato una volta. Cinema elenca i dieci titoli più lunghi e più brevi con durata nota, con un filtro TV indipendente.
+
+La cronologia si filtra per spettatore, anno e mese. Le viste per data e titolo mostrano le singole visioni. Più visti raggruppa le ripetizioni per profilo. Le classifiche migliori e peggiori usano il voto del film ed escludono i titoli senza voto. Se mancano voti positivi, queste due opzioni restano nascoste. I totali riguardano tutte le visioni del periodo selezionato.
+
+In Edizione, seleziona uno studio o un distributore per vedere i suoi titoli nella raccolta attiva, dai più recenti. Ogni profilo visibile compare una sola volta, anche quando l’azienda ricopre entrambi i ruoli. Puoi aprire un titolo o tornare alla scheda di partenza.
+
+In Edizione la data segue la privacy degli acquisti. Il prezzo consigliato richiede anche il permesso displaySRP. In «I miei collegamenti» trovi «Collaboratori del profilo» e «Collegamenti al profilo Invelos». Entrambi si aprono in una nuova scheda e usano l’identificativo completo del profilo, compreso il suffisso di località. I link importati sono visibili a chi può consultare il profilo. Verifica gli indirizzi prima di pubblicare una collezione. In assenza di collegamenti specifici sono disponibili le ricerche IMDb e Wikipedia. Gli identificativi IMDb nelle note sono usati solo quando le note sono già visibili.
+
+La gestione dei prestiti è stata ritirata. I vecchi script di richiesta e promemoria rispondono con HTTP 410 e non inviano email. Disattiva eventuali promemoria pianificati. I campi XML e i dati esistenti nel database restano invariati.
+
+## Custom collections / Raccolte personalizzate
+
+The lists menu automatically shows imported collection types with visible titles. Groups from `TABS/` tags appear when tag search or display is allowed. A title can belong to several groups and counts once per group. With `$removetabbed` enabled, these titles remain accessible through permitted groups. The homepage opens All when Owned is hidden. No new configuration is required.
+
+Nel menu degli elenchi compaiono automaticamente le raccolte importate che contengono titoli visibili. I gruppi derivati dai tag `TABS/` compaiono quando è consentita la ricerca o la visualizzazione dei tag. Un titolo può appartenere a più gruppi e conta una sola volta per gruppo. Con `$removetabbed` attivo questi titoli rimangono accessibili tramite i gruppi consentiti. Se Posseduti è nascosto, la pagina iniziale apre Tutti. Non occorrono nuove impostazioni.
+
+## List details and sorting / Dettagli della lista e ordinamento
+
+In Menu → Preferences, select the fields shown below each title in list view. The default fields are production year, genre, director and running time. Title, artwork and format stay visible. The grid retains its own captions. Available choices follow the active collection and privacy settings.
+
+When sorting by a field other than title, use **Then sort by** to break ties in either view. Choose the dash to return to the DVD Profiler title order for ties. Missing values come last. Preferences are stored in the current browser.
+
+In Menu → Preferenze, scegli i dati da mostrare sotto il titolo nella vista a lista. Le impostazioni iniziali mostrano anno, genere, regista e durata. Titolo, copertina e formato restano visibili. Le schede nella griglia mantengono le proprie didascalie. Le opzioni disponibili dipendono dalla raccolta attiva e dalle impostazioni di privacy.
+
+Quando ordini per un campo diverso dal titolo, usa **A parità, ordina per** per scegliere un secondo criterio valido in entrambe le viste. Seleziona il trattino per tornare all’ordine dei titoli di DVD Profiler in caso di parità. I valori mancanti finiscono in fondo. Il browser memorizza le preferenze.
+
+### Regression check
+
+1. Use three synthetic films with the same production year, different directors and one missing director. Sort by year, then director ascending. Confirm that the missing director comes last.
+2. In list view hide directors, enable release dates and reload. Confirm the ordering persists and the grid captions remain unchanged.
+3. Check that purchase dates are unavailable when private. Switch to title order and check that the secondary selector disappears.
+
+## Previous film URLs / Vecchi collegamenti ai film
+
+Old links using `index.php?lastmedia=TEST1` or `index.php?action=show&mediaid=TEST1`, including the optional `classic=1`, open the film in All under normal visibility rules.
+
+I vecchi link ai film, anche con `classic=1`, aprono la scheda in Tutti rispettando le regole di visibilità.
+
+## Cover banners and flags / Banner e bandiere
+
+Enlarged covers fit the window with the banner directly above the artwork. The close button stays visible when rotating the device.
+
+La copertina ingrandita si adatta alla finestra, con il banner a contatto con il bordo superiore della copertina. Il pulsante Chiudi resta visibile anche ruotando il dispositivo.
+
+Grid, list and cover galleries show the format after the genre on the line below each title when available, independently of banners. Clear the media type checkbox in Preferences to hide the format on this browser. It is enabled by default. Cineteca uses the existing local artwork for HD editions, including Blu-ray and 4K UHD combinations. Each side uses its own imported MediaBanners setting. Off suppresses the extra strip when the artwork already includes it. Auto and Automatic use the existing case and slipcover rules. Keep `$AddBannerOnThumbnails = 0;` when importing to follow the XML and `$AddHDLogos = true;` for display. Reimport changed profiles after editing the XML settings. If a previous import stored Auto as off, a full import may be needed. No schema change is required. Flags indicate production countries, edition locality beside the distribution country, audio and subtitle languages. Missing flags leave the text intact.
+
+In griglia, in lista e nelle gallerie il formato, se disponibile, compare dopo il genere nella riga sotto il titolo anche senza banner. In Preferenze utente, togli la spunta a Tipo di supporto per nascondere il formato in questo browser. L’opzione è attiva per impostazione predefinita. Cineteca usa i banner grafici locali per le edizioni HD, compresi Blu-ray e 4K UHD combinati. Fronte e retro seguono separatamente le impostazioni MediaBanners importate. Se il banner è già stampato sulla copertina, disattivalo in DVD Profiler. Auto e Automatic seguono le regole esistenti per custodie e sovracopertine. Per rispettare l’XML mantieni `$AddBannerOnThumbnails = 0;` durante l’importazione e `$AddHDLogos = true;` per la visualizzazione. Reimporta i profili modificati. Se un vecchio import ha memorizzato Auto come disattivato, può servire un’importazione completa. Le bandiere indicano paesi di produzione, paese di distribuzione, audio e sottotitoli. Se manca la bandiera resta il testo.
