@@ -302,13 +302,6 @@ $searchtags     = 0;
 //   2 - Do NOT allow tags to be displayed
 $displaytags        = 0;
 
-// Displaying loaned DVDs as a selection in the collection-type drop-down list
-// Choices are:
-//   0 - Display loaned as selection
-//   1 - Display loaned as selection if IsPrivate
-//   2 - Never Display loaned as selection
-$displayloaned      = 1;
-
 // Display of Notes field.
 // Choices are:
 //   true - Display only if IsPrivate
@@ -417,7 +410,8 @@ $pcre_episode_replacements  = array(
 );
 $img_episode        = 'epg/';   // Path to images, etc. for episode guides
 
-$local_lan = array( // Set this to the IP nets that you want to consider to be local
+// Direct clients only. Use exact addresses or prefixes ending in a dot or colon.
+$local_lan = array(
 //  "10.0.0.",
     "127.0.0.1",    // for people who are on this machine
     "192.168.1."
@@ -490,17 +484,7 @@ $stickyboxsets      = true;
 $allowstickyboxsets = true;
 $expandboxsets      = false;
 
-// Skins control the display of the right hand pane. The string 'internal' causes the internal
-// skin to be used. Other skins should be located in the skins directory, in a separate directory
-// for each skin. The path to the directory must be placed in the $skinloc variable (it is ignored for
-// the internal skin). The skins themselves are the result of exporting an HTML file of the DVDProfiler
-// skin of interest. Any images in the skin should be put into the directory with the HTML file.
-// $allowskins controls whether the viewer is allowed to change skins.
-//$skinloc      = 'skins/phpDVDProfiler_Skin';
-//$skinfile     = 'phpDVDProfiler Skin.html';
-$allowskins     = true;
-$skinfile       = 'internal';
-
+// Classic skins are retired. Keep compatibility defaults in includes/globalinits.php.
 // Control display of reviews
 // DVDProfiler has an options section that allows users to customise how reviews are displayed.
 // This is accomplished here through the setting of the reviewxxx variables. There are 2 review

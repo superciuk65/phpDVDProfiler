@@ -59,14 +59,7 @@ $DontNeedDatabase = array(
     'UpdateStats'
 );
 
-if (isset($_SERVER['HTTP_CLIENT_IP']))
-    $remote_ip = $_SERVER['HTTP_CLIENT_IP'];
-else if (isset($_SERVER['HTTP_X_FORWARDED_FOR']))
-    $remote_ip = $_SERVER['HTTP_X_FORWARDED_FOR'];
-else if (isset($_SERVER['REMOTE_ADDR']))
-    $remote_ip = $_SERVER['REMOTE_ADDR'];
-else
-    $remote_ip = '';
+$remote_ip = $_SERVER['REMOTE_ADDR'] ?? '';
 
 include_once('siteconfig.php');
 if (is_readable($localsiteconfig))
@@ -104,18 +97,8 @@ if ($TopX > $MaxX) $TopX = $MaxX;
 if ($colnorange < 0) $colnorange = 0;
 if ($colnorange > 200000) $colnorange = 200000;
 
-$IsPrivate = false;
-$arrlen = count($local_lan);
-for ($i=0; $i<$arrlen; $i++) {
-    if (strncmp($remote_ip, $local_lan[$i], strlen($local_lan[$i]))==0) {
-        $IsPrivate = true;
-        break;
-    }
-}
-if (@$_SERVER['REMOTE_ADDR'] == @$_SERVER['SERVER_ADDR'])
-    $IsPrivate = true;
+$IsPrivate = isDirectCatalogueClient($_SERVER, $local_lan);
 unset($local_lan);
-////$IsPrivate = false;
 
 if (isset($_COOKIE['debugskin']))
     $debugskin = true;
@@ -763,13 +746,12 @@ if ($db_schema_version != $code_schema_version)
 $displayloaned = 2;
 $hideloaned = true;
 
-$directPrivate = $IsPrivate && !empty($_SERVER['REMOTE_ADDR'])
-    && !isset($_SERVER['HTTP_CLIENT_IP']) && !isset($_SERVER['HTTP_X_FORWARDED_FOR']);
+$directPrivate = $IsPrivate;
 $showPersonalNotes = $directPrivate && $privacySettings[4] === 1;
 $showDiscLocation = $directPrivate && $privacySettings[5] === 1;
 $showDiscSlot = $directPrivate && $privacySettings[6] === 1;
 if ($privacySaved) {
-    // Apply the same restrictions to both catalogues without trusting proxy headers.
+    // Apply the same restrictions to the catalogue without trusting proxy headers.
     [$displayplace, , $searchtags, $displaytags] = array_map(
         static fn($mode) => $mode === 1 && !$directPrivate ? 2 : $mode, $privacySettings
     );

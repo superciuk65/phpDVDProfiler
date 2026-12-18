@@ -23,7 +23,7 @@ that may only be historical comments. **Retired** records a deliberate omission.
   three options, 0 means public, 1 direct private access and 2 hidden.
   Purchase price, notes, location and slot have separate private or hidden choices.
   In `global.php`, direct private access requires a private request with a remote
-  address and neither Client-IP nor X-Forwarded-For headers. Admin login alone
+  address and no Client-IP, X-Forwarded-For, Forwarded or X-Real-IP headers. Admin login alone
   does not grant it. Test public responses as well as visible controls.
 - **Unexpected default** — `global.php` loads fallback values, then `siteconfig.php`,
   then the readable local override (normally `localsiteconfig.php`). Later code

@@ -1,10 +1,12 @@
 # phpDVDProfiler
 
-The phpDVDProfiler project allows you to display on the web your DVD collection maintained with Invelos's DVDProfiler software.
+phpDVDProfiler gives the original project a new, responsive web interface for browsing DVD, Blu-ray and 4K collections managed with Invelos DVD Profiler. The modernization targets current PHP releases and aims to preserve the original features and configuration wherever practical. Loan management and classic skins have been retired. See the [feature checklist](docs/interface-parity.md) and [settings inventory](docs/legacy-settings.md) for exceptions and remaining work.
+
+The installer requires PHP 8.2 or newer. The test suite runs on PHP 8.2, with additional checks on PHP 8.4. Verify newer PHP versions on a separate installation before upgrading.
 
 ## Getting Started
 
-**1.0.0** uses a single catalogue at `index.php`. The [legacy-final snapshot](https://github.com/superciuk65/phpDVDProfiler/tree/legacy-final) preserves the last dual-interface version, RC7. See the [settings inventory](docs/legacy-settings.md) for historical options.
+**1.0.1** uses a single catalogue at `index.php`. The [legacy-final snapshot](https://github.com/superciuk65/phpDVDProfiler/tree/legacy-final) preserves the last dual-interface version, RC7. See the [settings inventory](docs/legacy-settings.md) for historical options.
 
 [Installation in English](docs/installation-en.md) · [Installazione in italiano](docs/installation-it.md) · [Changelog](CHANGELOG.md) · [Published releases](https://github.com/superciuk65/phpDVDProfiler/releases)
 
@@ -18,7 +20,7 @@ Choose Owned or All next to the catalogue heading to switch lists. All includes 
 
 Use the × inside the search box to clear the text and keep the active filters. Open **Filters** to combine criteria. General search matches title, original title and primary director. Titles searches either title and accepts a leading `^` for prefix matches. Use Edition for descriptions such as Steelbook. Actor search includes character names. Credits searches all crew roles.
 
-Format selects an exact edition such as Blu-ray + DVD. Media type finds editions containing a particular disc type. Edition locality, country of origin and classification are separate criteria. Cover size is available in Preferences. Purchase place, tags and locks follow the classic visibility settings. When purchase places are restricted, the filter is disabled and the server omits supplier names. With the default `$displayplace = 1`, use localhost on the server or a trusted network configured in `$local_lan`. A matching disc inside a box set brings up its container.
+Format selects an exact edition such as Blu-ray + DVD. Media type finds editions containing a particular disc type. Edition locality, country of origin and classification are separate criteria. Cover size is available in Preferences. Purchase place, tags and locks follow the configured visibility settings. When purchase places are restricted, the filter is disabled and the server omits supplier names. With the default `$displayplace = 1`, use localhost on the server or a trusted network configured in `$local_lan`. A matching disc inside a box set brings up its container.
 
 ## AI-assisted development
 

@@ -2,6 +2,12 @@
 
 This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](https://github.com/superciuk65/phpDVDProfiler/blob/58e8e5c/CHANGES) for earlier releases.
 
+## 1.0.1
+
+- Restrict local-only catalogue data to direct connections. Reject forwarded requests and empty network entries for local access. Match complete IP addresses exactly.
+- Remove the obsolete font and colour demos and their historical notes. Retain compatibility routes for saved links.
+- Clarify PHP compatibility, the modern interface and the scope of feature preservation in the README and installation guides.
+
 ## 1.0.0
 
 - Promote RC9 after successful WAMP and remote testing. Application behavior and database schema are unchanged.
