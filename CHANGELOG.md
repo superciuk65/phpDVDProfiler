@@ -2,6 +2,19 @@
 
 This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](https://github.com/superciuk65/phpDVDProfiler/blob/58e8e5c/CHANGES) for earlier releases.
 
+## 1.0.0-rc.7
+
+This candidate consolidates all five RC6 artwork patches. No schema migration is required. Older imports that recorded automatic banners as disabled may need a full reimport.
+
+- Document classic settings, their migration status and how to recover previous behaviour in docs/legacy-settings.md.
+
+- Show the media format after the genre on the metadata line in grid, list and cover galleries. A browser preference can hide it without affecting banners.
+- Show flags for countries of origin, distribution country, audio and subtitles. Replace cover badges with side-specific HD banners and recognize both Auto and Automatic on import.
+- Isolate legacy note requests from the classic page. Check profile visibility and note privacy, honor text and HTML preferences and sandbox embedded HTML.
+- Serve existing cover and thumbnail links independently of the classic catalogue. Validate enlarged cover paths against the selected profile.
+- Separate SmartUpdater progress, reset and version requests from the classic interface. Send reset credentials in the POST body and prevent caching of status responses.
+- Route command-line and legacy web imports through import/entry.php without loading the classic catalogue. Keep existing commands and browser authentication.
+
 ## 1.0.0-rc.6
 
 This candidate consolidates the five RC5 patches. No database migration or XML reimport is required from RC5.

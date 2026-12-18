@@ -34,6 +34,18 @@
    setting('size',v);
    render();
   });
+  const formatLabel=node('label',labels.MEDIATYPE+' (DVD, Blu-ray, 4K UHD)');
+  const formatBox=node('input');
+  formatBox.type='checkbox';
+  formatBox.id='showFormat';
+  formatBox.checked=showFormat;
+  formatBox.onchange=()=>{
+   showFormat=formatBox.checked;
+   setting('showFormat',showFormat?'1':'0');
+   render();
+  };
+  formatLabel.prepend(formatBox);
+  root.append(formatLabel);
   choice(root,labels.sort,[...$('sort').options].map(o=>[o.value,o.text]),$('sort').value,v=>{
    $('sort').value=v;
    setting('sort',v);
@@ -149,13 +161,13 @@
    for(const f of items.slice(offset,offset+48)){
     const src=rear?covers[f.id]:f.fullCover||f.cover;
     const b=action('',()=>{
-     $('large').replaceChildren(poster({...f,cover:src}));
+     $('large').replaceChildren(poster({...f,cover:src},src,rear));
      $('zoom').showModal();
     });
-    const format=rear?'':f.format;
-    b.setAttribute('aria-label',group(f.title,format));
-    b.append(poster(rear?{...f,cover:src}:f,src),node('span',f.title));
-    if(format)b.append(node('span',format,'format'));
+    const details=filmMetadata(f);
+    b.setAttribute('aria-label',group(f.title,details));
+    b.append(poster(rear?{...f,cover:src}:f,src,rear),node('span',f.title));
+    if(details)b.append(node('small',details,'meta'));
     grid.append(b);
    }
    offset+=48;

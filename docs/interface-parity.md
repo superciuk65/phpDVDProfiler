@@ -1,11 +1,16 @@
 # Classic interface replacement checklist
 
+See the [classic settings index](legacy-settings.md) for individual options and historical lookup instructions.
+
 Baseline: `test` at `f146c42f0963` (RC2 plus package naming updates).
+
+Cover requests via index.php now use includes/cover-request.php for image and GimmeAFrontThumb. Keep this module when removing classic pages. The modern catalogue continues to use includes/covers.php.
 
 **After RC5.** The site root and `index.php` serve Cineteca directly.
 `cineteca.php` is a compatibility entry for saved URLs. The temporary
-`includes/classic.php` handler supports classic query links, POST and CLI
-commands. Direct HTTP access to the handler returns 404. Keep it until the
+`includes/classic.php` handler supports legacy pages.
+`import/status.php` handles UpdateStatus, HealthCheck and info via index.php.
+The CLI and legacy update form use `index.php` → `import/entry.php` → `import/run.php`. Direct HTTP access to the handler returns 404. Keep it until the
 remaining classic routes have been migrated. Earlier file and line references
 below refer to the layout before this move.
 
@@ -19,7 +24,7 @@ Keep the classic handler until these dependencies have replacements.
 
 - Collections (C2). Custom types and TABS groups are listed dynamically for visible profiles. The homepage falls back to All when Owned is hidden. Explicit hidden shelf requests remain inaccessible.
 - Random selection (C12). Compare Chooser.php with choose() in cineteca/menu.js. The latter uses catalogue text and select filters. Box relationships, video options, extras and viewer-specific inclusion and exclusion require separate coverage. Respect viewing privacy.
-- Compatibility (A4). Standalone film links now open All. Embedded requests, explicit classic links, POST, CLI and special actions still depend on includes/classic.php.
+- Compatibility (A4). Standalone film links now open All. Embedded requests, explicit classic links and remaining special actions still depend on includes/classic.php.
 - Preferences (C9, S6, S7). List metadata and secondary ordering are configurable. Classic score combinations and skin settings remain separate. Lending remains retired.
 
 Regression run at 096abf9 covered 39 checks each on PHP 8.2 and 8.4 with MariaDB. Chromium fixture checks covered company navigation, profile links, statistics and sorting at 390, 768 and 1280 CSS pixels. Windows WAMP and physical iPad Safari remain unverified for this revision.
@@ -41,7 +46,7 @@ the revision when changing a status. Line numbers refer to the baseline.
 
 | ID | Capability | Status | Evidence and next check |
 |---|---|---|---|
-| A1 | Server XML and browser file imports | Verified | `catalogue-update.php` → `admin/catalogue-update.php` → `import/run.php` → `import/incupdate.php`. The modern endpoint authenticates and validates CSRF before running the shared importer. Server import and device rollback tests run without index.php. |
+| A1 | Server XML and browser file imports | Verified | `catalogue-update.php` → `admin/catalogue-update.php` → `import/run.php` → `import/incupdate.php`. The modern endpoint authenticates and validates CSRF before running the shared importer. Server import and device rollback tests run without includes/classic.php. The same isolation check covers CLI import and web login enforcement. |
 | A2 | Upload validation and rollback | Verified | The HTTP and importer tests cover multipart upload, invalid input, unchanged server XML, a five-digit year and rollback on a truncated file. Repeat after A1. |
 | A3 | Optional upload plug-in | Partial | Cineteca uses `catalogue-update.php` with the upload header. Synthetic form and multipart tests pass without index.php. Check an actual third-party plug-in before retiring the classic route. |
 | A4 | Permanent film links and RSS | Partial | RSS now uses Cineteca shelf and profile links. Both classic link formats remain optional. Chromium verified both bookmark formats and Back with a synthetic film. |
@@ -132,3 +137,9 @@ The table above records the RC2 baseline. F1 now includes original title, descri
 - Ran the [import regression suite](../tests/import/run.sh) with synthetic data on Linux, PHP 8.4 and MariaDB in disposable test storage. All 23 checks passed. The local harness used existing containers and a working-tree snapshot. See the [test instructions](../tests/import/README.md).
 - Ran a separate Chromium smoke check at 390, 768 and 1280 CSS pixels with PHP-rendered Italian HTML, local scripts and synthetic JSON supplied by the test harness. Checked horizontal overflow, search clearing and focus, cover-size persistence and the chooser mismatch. This was a browser fixture test, not a live device session.
 - The remaining comparisons are source inspections. No real collection, production server or email delivery was involved. See [catalogue notes](cineteca.md) and [statistics notes](statistics.md).
+
+## Legacy note requests
+
+The legacy notes iframe uses index.php?action=notes&mediaid=ID. Keep includes/notes-request.php with index.php. Direct access to the module returns 404. Notes require direct private access and permission to display personal notes. Hidden and missing profiles both return 404 for authorized callers. The lookup covers standard collections, custom lists and permitted TABS groups. HTML notes run in a sandbox without scripts or external images. Cineteca continues to render plain text.
+
+To verify, use a synthetic film in a standalone custom collection. Move it to an owned TABS group with $removetabbed enabled, then disable both tag search and display. Check that the previously visible note disappears. Repeat with the classic handler absent.

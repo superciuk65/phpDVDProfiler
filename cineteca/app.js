@@ -61,7 +61,7 @@ for(const id of ['supplier','tags','locks','releaseYear','purchaseYear'])if($(id
 let coverSize=Number(setting('size')??1);
 if(![0,1,2].includes(coverSize))coverSize=1;
 let films=[],limit=48,layout=setting('view')==='list'?'list':'grid',selected;
-function poster(f,src=f.cover) {
+function poster(f,src=f.cover,rear=false) {
  const box=node('span',null,'poster');
  if(src) {
   const img=node('img');
@@ -74,6 +74,15 @@ function poster(f,src=f.cover) {
   };
   img.src=src;
   box.append(img);
+  const banner=rear?f.backBanner:f.frontBanner;
+  if(banner){
+   const strip=node('img',null,'mediaBanner');
+   strip.alt='';
+   strip.loading='lazy';
+   strip.onerror=()=>strip.remove();
+   strip.src=banner;
+   box.append(strip);
+  }
  } else box.append(iconNode());
  return box;
 }
@@ -103,6 +112,11 @@ function listValue(f,key){
  if(key==='wishpriority')return labels.PRIORITY+' '+value;
  return value;
 }
+let showFormat=setting('showFormat')!=='0';
+function filmMetadata(f,list=false) {
+ return group(list?listValue(f,'productionyear'):f.productionyear,
+              list?listValue(f,'primegenre'):f.primegenre,showFormat?f.format:'');
+}
 function tile(f) {
  const b=node('button',null,'tile');
  const p=poster(f,layout==='grid'?f.fullCover||f.cover:f.cover);
@@ -112,15 +126,15 @@ function tile(f) {
   const text=group(...keys.map(k=>listValue(f,k)));
   if(text)body.append(node('span',text,'meta'));
  };
- if(layout==='list')meta('productionyear','primegenre');
- else body.append(node('span',group(f.productionyear,f.primegenre),'meta'));
+ const details=filmMetadata(f,layout==='list');
+ if(details)body.append(node('span',details,'meta'));
  if(f.hasVisibleChildren)body.append(node('span',labels.BOXSET+' ›','boxLink'));
  if(layout==='list'){
   meta('primedirector','runningtime');
   meta(...Object.keys(labels.listFields).filter(k=>!listDefaults.includes(k)));
  }
  b.append(p,body);
- if(f.format) b.append(node('span',f.format,'format'));
+ if(f.format)p.setAttribute('aria-hidden','true');
  b.onclick=()=>openFilm(f);
  return b;
 }
@@ -291,13 +305,13 @@ function artwork(f,d){
  const front=poster(f,cover);
  const controls=node('div',null,'coverActions');
  side.append(front,controls);
- function control(short,label,src){
+ function control(short,label,src,rear=false){
   const button=node('button',short);
   button.insertAdjacentHTML('afterbegin',icon('search'));
   button.setAttribute('aria-label',label);
   button.title=label;
   button.onclick=()=>{
-   const picture=poster({...f,cover:src});
+   const picture=poster({...f,cover:src},src,rear);
    $('large').replaceChildren(picture);
    $('zoom').showModal();
    $('zoom').scrollTop=0;
@@ -313,7 +327,7 @@ function artwork(f,d){
  }
  if(d.back){
   const probe=new Image();
-  probe.onload=()=>control(labels.coverBack,labels.zoomBack,d.back);
+  probe.onload=()=>control(labels.coverBack,labels.zoomBack,d.back,true);
   probe.src=d.back;
  }
  copyFilmLink(side,f);
@@ -436,6 +450,28 @@ function companyLinks(names,current){
  }
  return links.childNodes.length?links:null;
 }
+function flaggedRows(items){
+ const rows=document.createDocumentFragment();
+ for(const [text,file,title] of items){
+  if(!text)continue;
+  const row=node('span',null,'flagRow');
+  if(file && /^(loc[0-9]+[.]gif|[a-z]{2}[.]png)$/.test(file)){
+   const img=node('img');
+   img.alt=title||'';
+   img.title=title||text;
+   img.onerror=()=>img.remove();
+   img.src='gfx/'+file;
+   row.append(img);
+  }
+  row.append(node('span',text));
+  rows.append(row);
+ }
+ return rows.childNodes.length?rows:null;
+}
+function languageFlag(name){
+ const code=labels.languageFlags[name];
+ return code?code+'.png':null;
+}
 function sections(f,d,extra){
  $('info').firstChild.replaceWith(artwork(f,d));
  function panel(label,count){
@@ -473,10 +509,10 @@ function sections(f,d,extra){
  facts(labels.edition,[
   [labels.ORIGINALTITLE,f.originaltitle!==f.title?f.originaltitle:''],
   [labels.GENRES,f.genres.join(', ')],
-  [labels.COUNTRYOFORIGIN,f.countries.join(', ')||d.countryoforigin],
+  [labels.COUNTRYOFORIGIN,flaggedRows((f.countries.length?f.countries:[d.countryoforigin]).map(name=>[name,labels.countryFlags[name]]))],
   [labels.STUDIOS,companyLinks(d.studios,f.id)],
   [labels.MEDIACOMPANIES,companyLinks(d.distributors,f.id)],
-  [labels.LOCALE,f.edition],
+  [labels.LOCALE,flaggedRows([[f.edition,'loc'+(parseInt(f.id.split('.')[1],10)||0)+'.gif']])],
   [labels.RELEASEDATE,d.released],
   [labels.RATINGS,f.classification||d.rating],
   [labels.REGIONSONDVD,d.regions.join(', ')],
@@ -498,8 +534,8 @@ function sections(f,d,extra){
  }).join('\n');
  facts(labels.technical,[
   [labels.reviews.V,group(d.formatvideostandard,d.formataspectratio?d.formataspectratio+':1':'',...d.video)],
-  [labels.reviews.A,d.audio.map(a=>group(language(a.audiocontent),a.audioformat,a.audiochannels)).join('\n')],
-  [labels.SUBTITLES,d.subtitles.map(language).join(', ')],
+  [labels.reviews.A,flaggedRows(d.audio.map(a=>[group(language(a.audiocontent),a.audioformat,a.audiochannels),languageFlag(a.audiocontent)]))],
+  [labels.SUBTITLES,flaggedRows(d.subtitles.map(name=>[language(name),languageFlag(name)]))],
   [labels.EXTRAS,d.features.join('  ·  ')],
   [labels.DISCS,discs]
  ]);

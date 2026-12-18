@@ -495,7 +495,7 @@ function OnOffAuto(&$str, $side, $caseslipcover, $casetype, $builtinmediatype, $
         $tmp = strtolower($str);
         if ($tmp == 'off') { return(0); }
         if ($custommediatype != '') { return(-1); }
-        if ($tmp == 'on' || ($tmp == 'automatic' && $defaulthasbanner)) { return($builtinmediatype); }
+        if ($tmp == 'on' || (in_array($tmp, ['auto','automatic'], true) && $defaulthasbanner)) { return($builtinmediatype); }
     } else {
         if ($defaulthasbanner) {
             if ($builtinmediatype != MEDIA_TYPE_DVD) { return($builtinmediatype); }

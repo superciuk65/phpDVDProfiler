@@ -4,23 +4,23 @@
 
 Usa un computer e il browser dello stesso computer. Su iPad, 127.0.0.1 indica l’iPad stesso. Evita di esporre questa anteprima su reti pubbliche e usa solo dati inventati.
 
-## Come arrivare alla 1.0.0-rc.6
+## Come arrivare alla 1.0.0-rc.7
 
-**1.0.0-rc.6** apre Cineteca direttamente da index.php e aggiunge raccolte personalizzate, preferenze della lista e compatibilità con i vecchi collegamenti ai film.
+**1.0.0-rc.7** aggiunge banner HD, bandiere e una preferenza per il formato sotto il titolo. Da RC6 non serve migrare il database. Se i banner automatici risultano assenti dopo un vecchio import, potrebbe servire una reimportazione completa.
 
-**Nuova installazione** — estrai `phpDVDProfiler-WAMP.zip` della RC6 in www. Usa un database vuoto e segui la sezione Installer web locale.
+**Nuova installazione** — estrai `phpDVDProfiler-WAMP.zip` della RC7 in www. Usa un database vuoto e segui la sezione Installer web locale.
 
-**Installazione RC1–RC5, anche con patch temporanee** — ferma Apache e salva una copia dei file e del database fuori da www. Estrai `phpDVDProfiler-RC5-to-RC6.zip` nella cartella che contiene index.php, scegliendo al posto di RC5 la versione installata. Conserva le sottocartelle. L’aggiornamento esclude siteconfig.php, localsiteconfig.php e schema.sql. Confronta eventuali traduzioni personalizzate prima di sovrascriverle. Non rilanciare l’installer. Riavvia Apache e aggiorna con Ctrl+F5.
+**Installazione RC1–RC6, anche con patch temporanee** — ferma Apache e salva una copia dei file e del database fuori da www. Estrai `phpDVDProfiler-RC6-to-RC7.zip` nella cartella che contiene index.php, scegliendo al posto di RC6 la versione installata. Conserva le sottocartelle. L’aggiornamento esclude siteconfig.php, localsiteconfig.php e schema.sql. Confronta eventuali traduzioni personalizzate prima di sovrascriverle. Non rilanciare l’installer. Riavvia Apache e aggiorna con Ctrl+F5.
 
 Disattiva eventuali promemoria pianificati con handleloans.php. Controlla I miei collegamenti prima di condividere il catalogo. Se nascondevi funzioni rimuovendo ws.php o gallery.php, imposta `$handlewatched = 2;` o `$catalogueGallery = false;` in localsiteconfig.php prima di aggiornare.
 
 **Verifica e ripristino** — controlla la versione nelle informazioni sul programma, le schede, le classifiche e la privacy. Prova la versione classica con `index.php?classic=1`. Per tornare indietro, ferma Apache, ripristina la cartella precedente completa e riavvia Apache. Ripristina il database solo se ne hai modificato il contenuto.
 
-Test automatici su Linux con PHP 8.2 e 8.4 e MariaDB 10.11. Restano da verificare la RC6 su WAMP, la suite completa con MySQL e il plug-in di caricamento di terze parti.
+Test automatici su Linux con PHP 8.2 e 8.4 e MariaDB 10.11. Restano da verificare la RC7 su WAMP, la suite completa con MySQL e il plug-in di caricamento di terze parti.
 
 Apri Amministrazione → Riservatezza e salva le impostazioni per applicare le restrizioni su note e collocazione anche alle schede classiche. Prima del salvataggio le note nella scheda classica potrebbero essere pubbliche.
 
-Per le versioni precedenti arriva alla 0.9.0 seguendo la tabella, poi applica `phpDVDProfiler-RC1-to-RC6.zip`. Non eseguire schema.sql su un database esistente.
+Per le versioni precedenti arriva alla 0.9.0 seguendo la tabella, poi applica `phpDVDProfiler-RC1-to-RC7.zip`. Non eseguire schema.sql su un database esistente.
 
 | Da | A | Pacchetto |
 |---|---|---|
@@ -224,6 +224,6 @@ La cartella `import/` contiene codice PHP. Lascia `collection.xml` nella posizio
 
 ## Pagina iniziale diretta nella RC6
 
-Ferma Apache ed estrai tutta la patch accanto a index.php. Conserva includes/classic.php per i vecchi link, le richieste POST e gli import da riga di comando. La cartella del sito apre direttamente il catalogo. I preferiti che puntano a cineteca.php restano validi.
+Ferma Apache ed estrai tutta la patch accanto a index.php. Conserva includes/classic.php per le pagine classiche. Aggiorna insieme SmartUpdater.js.php e import/status.php. Per gli accessi remoti usa HTTPS. SmartUpdater invia le credenziali di azzeramento tramite POST. I vecchi client che usano GET possono lasciarle nei log di accesso. Per gli import da terminale e dal vecchio modulo web serve import/entry.php. Il comando php index.php action=update resta invariato. La cartella del sito apre direttamente il catalogo. I preferiti che puntano a cineteca.php restano validi.
 
 Apri la cartella del sito per avviare Cineteca. Per una visita alla versione classica usa `index.php?classic=1`. Per ripristinare la pagina iniziale classica aggiungi `$classic_homepage = true;` nel blocco PHP di `localsiteconfig.php`. Rimuovi la riga per tornare a Cineteca. I link con parametri e le richieste POST mantengono il comportamento precedente. Riavvia Apache dopo le modifiche alla configurazione per svuotare la cache PHP.

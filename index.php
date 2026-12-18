@@ -30,6 +30,31 @@ if (!defined('DVD_CATALOGUE_ALIAS') && (
     || isset($_GET['lastmedia']) || isset($_GET['img'])
     || (!$catalogueRequest && ($_GET || !empty($classic_homepage) || !empty($WeCannotContinue)))
 )) {
+    if (isset($img)) $action = 'image';
+    if (!isset($action)) $action = 'main';
+    CheckOutOfDateSchema($action);
+    $iconPath = dirname($_SERVER['SCRIPT_NAME']) . '/gfx';
+    if (($collection ?? $DefaultCollection) === 'loaned') { http_response_code(410); exit; }
+    if (in_array($action, ['update','smallupdate','CompleteUpdate','UpdateStats'], true)) {
+        define('DVD_IMPORT_REQUEST', true);
+        require __DIR__.'/import/entry.php';
+        return;
+    }
+    if (in_array($action, ['HealthCheck','UpdateStatus','info'], true)) {
+        define('DVD_IMPORT_STATUS', true);
+        require __DIR__.'/import/status.php';
+        return;
+    }
+    if (in_array($action, ['image','GimmeAFrontThumb'], true)) {
+        define('DVD_COVER_REQUEST', true);
+        require __DIR__.'/includes/cover-request.php';
+        return;
+    }
+    if ($action === 'notes') {
+        define('DVD_NOTES_REQUEST', true);
+        require __DIR__.'/includes/notes-request.php';
+        return;
+    }
     define('DVD_CLASSIC_REQUEST', true);
     require __DIR__.'/includes/classic.php';
     return;
@@ -76,13 +101,14 @@ function libraryRows($query) {
     return $rows;
 }
 // Stable URL keys keep imported labels out of URLs and SQL identifiers.
-function catalogueShelves($scope, $allowTabs) {
+function catalogueShelves($scope, $allowTabs, $profileId = null) {
     global $DVD_TABLE, $db, $hideowned, $hideordered, $hidewishlist, $removetabbed, $handleadult;
     $visible = '1=1';
     foreach (['owned'=>$hideowned, 'ordered'=>$hideordered, 'wishlist'=>$hidewishlist] as $type=>$hidden) {
         if ($hidden) $visible .= " AND collectiontype<>'$type'";
     }
     if (!DisplayIfIsPrivateOrAlways($handleadult)) $visible .= ' AND isadulttitle=0';
+    if ($profileId !== null) $visible .= " AND id='".$db->sql_escape($profileId)."'";
     $rows = libraryRows("SELECT realcollectiontype, auxcolltype, COUNT(*) AS total FROM $DVD_TABLE
         WHERE $visible AND (realcollectiontype<>'' OR auxcolltype<>'')
         GROUP BY realcollectiontype, auxcolltype ORDER BY realcollectiontype, auxcolltype");
@@ -471,6 +497,14 @@ if (isset($_GET['credits'])) {
 }
 if (isset($_GET['catalogo'])) {
     $formats = ['','DVD','HD DVD','HD DVD + DVD','Blu-ray','Blu-ray + DVD','4K UHD','4K UHD + Blu-ray','4K UHD + Blu-ray + DVD'];
+    $banners = [];
+    if ($AddHDLogos) {
+        foreach ($MediaTypes as $type=>$settings) {
+            $path = $settings['Banner'] ?? '';
+            if ($type === MEDIA_TYPE_DVD || $path === '' || !is_file(__DIR__.'/'.$path)) continue;
+            $banners[$type] = $path;
+        }
+    }
     $supplier = $canFilterPurchase
         ? ", (SELECT s.suppliername FROM $DVD_SUPPLIER_TABLE s WHERE s.sid=d.purchaseplace) AS supplier"
         : '';
@@ -478,7 +512,7 @@ if (isset($_GET['catalogo'])) {
     if ($canSortReview) $sortColumns .= ',reviewfilm';
     if ($shelf === 'wishlist') $sortColumns .= ',wishpriority';
     $films = libraryRows("SELECT released $sortColumns,id,title,originaltitle,description,rating,ratingsystem,productionyear,primegenre,primedirector,countryoforigin,countryoforigin2,countryoforigin3,
-        builtinmediatype,custommediatype,runningtime,collectionnumber,COALESCE(countas,1) AS countas $supplier FROM $DVD_TABLE d
+        builtinmediatype,custommediatype,mediabannerfront,mediabannerback,runningtime,collectionnumber,COALESCE(countas,1) AS countas $supplier FROM $DVD_TABLE d
         WHERE $whereVisible ORDER BY sorttitle,title,id");
     foreach ($films as &$film) {
         // Use the server calendar so midnight dates do not shift on remote devices.
@@ -490,6 +524,13 @@ if (isset($_GET['catalogo'])) {
             $film['reviewfilm'] = $score || $displayreviewsEQ0 ? $score : null;
         }
         $film['format'] = $film['custommediatype'] ?: ($formats[$film['builtinmediatype']] ?? '');
+        foreach (['front','back'] as $side) {
+            $type = (int)$film['mediabanner'.$side];
+            unset($film['mediabanner'.$side]);
+            if (!$type) continue;
+            $key = $type < 0 ? $film['custommediatype'] : $type;
+            if (isset($banners[$key])) $film[$side.'Banner'] = $banners[$key];
+        }
         $locality = (int)(explode('.', $film['id'], 2)[1] ?? 0);
         $film['edition'] = catalogueText($lang['LOCALE'.$locality] ?? (string)$locality);
         if (trim($film['rating'] ?? '') !== '') {
@@ -610,10 +651,10 @@ $t = static fn($key) => catalogueHtml($labels[$key]);
 <html lang="<?= catalogueHtml($pageLanguage) ?>"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= $siteHeading ?> · phpDVDProfiler</title>
-<link rel="stylesheet" href="cineteca/stile.css?v=list1">
+<link rel="stylesheet" href="cineteca/stile.css?v=art7">
 <script type="application/json" id="catalogueLabels"><?= json_encode($labels, JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE) ?></script>
-<script defer src="cineteca/app.js?v=list1"></script>
-<script defer src="cineteca/menu.js?v=list1"></script>
+<script defer src="cineteca/app.js?v=art11"></script>
+<script defer src="cineteca/menu.js?v=art11"></script>
 </head><body>
 <header><div class="wrap bar">
 <a class="brand" href="index.php?shelf=<?= $defaultShelf ?>">

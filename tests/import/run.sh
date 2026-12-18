@@ -67,10 +67,82 @@ run_import() {
 years() {
     sql <<< "SELECT GROUP_CONCAT(productionyear ORDER BY id) FROM DVDPROFILER_dvd"
 }
+web mv includes/classic.php classic-disabled.php
 # First import must keep the profile, leave its year empty and continue.
 git show HEAD:tests/import/invalid.xml | run_import
 test "$(years)" = '2020,,2023'
 test "$(sql <<< "SELECT COUNT(*) FROM DVDPROFILER_dvd WHERE id='TEST00000002' AND productionyear=''")" = 1
+# Exercise both XML banner switches and the two automatic spellings.
+git show HEAD:tests/import/invalid.xml | sed '
+ /<ID>TEST00000001<\//,/<\/MediaTypes>/ {
+  s/<DVD>true/<DVD>false/
+  s/<BluRay>false/<BluRay>true/
+  s/<MediaBanners .*\/>/<CaseType>HD Keep Case<\/CaseType><MediaBanners Front="Auto" Back="Off"\/>/
+ }
+ /<ID>TEST00000002<\//,/<\/MediaTypes>/ {
+  s/<DVD>true/<DVD>false/
+  s/<UltraHD>false/<UltraHD>true/
+  s/<MediaBanners .*\/>/<CaseType>HD Slim<\/CaseType><MediaBanners Front="Off" Back="Automatic"\/>/
+ }
+ /<ID>TEST00000003<\//,/<\/MediaTypes>/s/Front="Auto"/Front="On"/' | run_import
+web php -r '$_GET=["catalogo"=>1]; include "cineteca.php";' | web php -r '
+    $films=array_column(json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR),null,"id");
+    exit(array_column($films,"frontBanner","id")===["TEST00000001"=>"gfx/Banner_BluRay.png"]
+      && array_column($films,"backBanner","id")===["TEST00000002"=>"gfx/Banner_UltraHD.png"] ? 0 : 1);'
+echo 'PASS imported front and rear HD banners, automatic cases, disabled sides and plain DVD'
+git show HEAD:tests/import/invalid.xml | run_import
+web sh -ec 'mkdir -p images/thumbnails
+    for side in f b; do
+        cp gfx/unknown.jpg images/TEST00000001${side}.jpg
+        cp gfx/unknown.jpg images/thumbnails/TEST00000001${side}.jpg
+    done'
+web sh -ec 'php -S 127.0.0.1:8124 >server.log 2>&1 & pid=$!; trap "kill $pid" EXIT; sleep 1; php' <<'PHP'
+<?php
+require 'tests/import/http.php';
+$base = 'http://127.0.0.1:8124/';
+$ctx = stream_context_create(['http'=>['ignore_errors'=>true,'header'=>'Referer: '.$base.'index.php']]);
+foreach (['f','b'] as $side) {
+    $path = "images/TEST00000001$side.jpg";
+    [$body,$headers] = testHttpResponse($base."index.php?mediaid=TEST00000001&img=$path", $ctx);
+    if (!str_contains($body,'<img src="'.$path.'"') || str_contains($body,'Warning')) throw new Exception('Cover failed');
+    [$body,$headers] = testHttpResponse($base."index.php?action=GimmeAFrontThumb&mediaid=TEST00000001&side=$side", $ctx);
+    if ($body !== file_get_contents('gfx/unknown.jpg')) throw new Exception('Thumbnail failed');
+}
+foreach (['includes/cover-request.php','index.php?mediaid=TEST00000001&img=images/OTHERf.jpg'] as $path) {
+    [$body,$headers] = testHttpResponse($base.$path, $ctx);
+    if (!str_contains($headers[0],' 404 ') || $body !== '') throw new Exception('Unexpected cover response');
+}
+echo "PASS both cover sides and thumbnails without classic handler\n";
+[$body,$headers] = testHttpResponse($base.'import/entry.php', $ctx);
+if ($body !== '' || !str_contains($headers[0],' 404 ')) throw new Exception('Import entry exposed');
+[$body,$headers] = testHttpResponse($base.'import/status.php', $ctx);
+if ($body !== '' || !str_contains($headers[0],' 404 ')) throw new Exception('Status module exposed');
+[$body,$headers] = testHttpResponse($base.'index.php?action=info', $ctx);
+if (!str_starts_with($body,'phpDVDProfiler:Version=')) throw new Exception('Missing import information');
+[$body,$headers] = testHttpResponse($base.'index.php?action=UpdateStatus&QueryNumber=7', $ctx);
+if (!str_starts_with($body,'7-UpdateStatus:Status=')) throw new Exception('Missing status');
+$url = $base.'index.php?action=HealthCheck&QueryNumber=8';
+foreach ([$ctx,stream_context_create(['http'=>['method'=>'POST','ignore_errors'=>true]])] as $unauth) {
+    [$body,$headers] = testHttpResponse($url, $unauth);
+    if (!str_contains($headers[0],' 401 ')) throw new Exception('Unauthenticated status reset');
+}
+$post = stream_context_create(['http'=>['method'=>'POST','header'=>'Content-Type: application/x-www-form-urlencoded',
+    'content'=>http_build_query(['auth_login'=>getenv('DVD_TEST_NAME'),'auth_pass'=>getenv('DVD_TEST_SECRET')])]]);
+[$body,$headers] = testHttpResponse($url, $post);
+if (!str_starts_with($body,'8-UpdateStatus:Status=*0**0*0*0*0*')) throw new Exception('Status reset failed');
+echo "PASS import status, information and authenticated reset without classic handler\n";
+[$body,$headers] = testHttpResponse($base.'index.php?action=update', $ctx);
+if (!str_contains($body,'name=auth_login')) throw new Exception('Missing import authentication');
+$ctx = stream_context_create(['http'=>['method'=>'POST','ignore_errors'=>true]]);
+[$body,$headers] = testHttpResponse($base.'index.php?action=update', $ctx);
+if (!str_contains($headers[0],' 401 ')) throw new Exception('Unauthenticated import accepted');
+echo "PASS CLI import and web authentication without classic handler\n";
+PHP
+web sh -ec 'for side in f b; do
+    unlink images/TEST00000001${side}.jpg
+    unlink images/thumbnails/TEST00000001${side}.jpg
+done'
+web mv classic-disabled.php includes/classic.php
 web sh -ec 'php -d upload_max_filesize=1M -S 127.0.0.1:8124 >server.log 2>&1 & pid=$!; trap "kill $pid" EXIT; sleep 1; php tests/import/device.php'
 test "$(years)" = '1998,,2023'
 # The modern endpoint must work without the classic front controller.
@@ -521,6 +593,35 @@ for mode in local remote forwarded; do
         } elseif (array_key_exists("notes",$f) || array_intersect(["location","slot"],array_keys($f["discs"][0]))) exit(1);
         exit(is_array($f) && ($argv[1]==="local" ? $f["purchaseprice"]==="12.50 EUR" : !array_key_exists("purchaseprice",$f)) ? 0 : 1);' "$mode"
 done
+web mv includes/classic.php classic-disabled.php
+web cp localsiteconfig.php before-notes
+echo '$AlwaysRemoveFromNotes="Test "; $DisplayNotesAsHTML=false;' | web sh -c 'cat >> localsiteconfig.php'
+check_legacy_notes() {
+    web sh -ec 'php -S 127.0.0.1:8124 >server.log 2>&1 & pid=$!; trap "kill $pid" EXIT; sleep 1; php -- "$1"' sh "$1" <<'PHP'
+<?php
+require 'tests/import/http.php';
+$base = 'http://127.0.0.1:8124/';
+$ctx = stream_context_create(['http'=>['ignore_errors'=>true]]);
+$url = $base.'index.php?action=notes&mediaid=';
+foreach ([$base.'includes/notes-request.php',$url.'MISSING',$url.'TEST00000001'] as $path) {
+    [$body,$headers] = testHttpResponse($path, $ctx);
+    $visible = $argv[1] === 'yes' && $path === $url.'TEST00000001';
+    if (!str_contains($headers[0], $visible ? ' 200 ' : ' 404 ') || $body !== ($visible ? '<b>note</b>' : ''))
+        throw new Exception('Unexpected notes response');
+    if ($visible && (!in_array('Cache-Control: private, no-store',$headers,true)
+        || !str_contains(strtolower(implode(" ",$headers)),'text/plain'))) throw new Exception('Invalid notes headers');
+}
+$proxy = stream_context_create(['http'=>['ignore_errors'=>true,'header'=>'X-Forwarded-For: 127.0.0.1']]);
+[$body,$headers] = testHttpResponse($url.'TEST00000001', $proxy);
+if ($body !== '' || !str_contains($headers[0],' 403 ')) throw new Exception('Proxy notes access');
+PHP
+}
+check_legacy_notes yes
+echo '$hideowned=true;' | web sh -c 'cat >> localsiteconfig.php'
+check_legacy_notes no
+web mv before-notes localsiteconfig.php
+web mv classic-disabled.php includes/classic.php
+echo 'PASS isolated notes, hidden profiles, proxy denial and private headers'
 sql <<< "UPDATE DVDPROFILER_dvd_properties SET value='1100221' WHERE property='CataloguePrivacyV1'"
 web php -r '$_SERVER["REMOTE_ADDR"]="127.0.0.1"; $_GET["film"]="TEST00000001"; include "cineteca.php";' | web php -r '
     $f=json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR);

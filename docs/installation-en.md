@@ -4,23 +4,23 @@
 
 Use a computer with a local browser. On an iPad, 127.0.0.1 points to the iPad itself. Keep this preview offline from public networks and use only synthetic data.
 
-## Getting to 1.0.0-rc.6
+## Getting to 1.0.0-rc.7
 
-**1.0.0-rc.6** serves Cineteca directly from index.php and adds custom collections, list preferences and support for old film bookmarks.
+**1.0.0-rc.7** adds HD banners, flags and a format display preference. No database migration is needed from RC6. A full reimport may be needed to restore automatic banners stored as disabled by older imports.
 
-**Fresh installation** — extract `phpDVDProfiler-WAMP.zip` from the RC6 kit into www. Use an empty database and follow the local web installer instructions.
+**Fresh installation** — extract `phpDVDProfiler-WAMP.zip` from the RC7 kit into www. Use an empty database and follow the local web installer instructions.
 
-**Existing RC1–RC5 installation, including temporary patches** — stop Apache and back up your files and database outside www. Extract `phpDVDProfiler-RC5-to-RC6.zip` into the folder containing index.php, replacing RC5 in the filename with your installed version. Preserve subfolders. The update excludes siteconfig.php, localsiteconfig.php and schema.sql. Compare custom language files before replacing them. Do not rerun the installer. Restart Apache and refresh with Ctrl+F5.
+**Existing RC1–RC6 installation, including temporary patches** — stop Apache and back up your files and database outside www. Extract `phpDVDProfiler-RC6-to-RC7.zip` into the folder containing index.php, replacing RC6 in the filename with your installed version. Preserve subfolders. The update excludes siteconfig.php, localsiteconfig.php and schema.sql. Compare custom language files before replacing them. Do not rerun the installer. Restart Apache and refresh with Ctrl+F5.
 
 Disable any scheduled handleloans.php reminder. Review My Links before sharing your catalogue. If you hid features by removing ws.php or gallery.php, set `$handlewatched = 2;` or `$catalogueGallery = false;` in localsiteconfig.php before upgrading.
 
 **Check and restore** — verify the About version, film details, rankings and privacy settings. Check the classic interface via `index.php?classic=1`. To roll back, stop Apache, restore the complete previous directory and restart Apache. Restore the database only if you changed its contents.
 
-Automated tests cover Linux with PHP 8.2 and 8.4 and MariaDB 10.11. RC6 still needs manual WAMP verification. The full MySQL suite and third-party upload plug-in remain unverified.
+Automated tests cover Linux with PHP 8.2 and 8.4 and MariaDB 10.11. RC7 still needs manual WAMP verification. The full MySQL suite and third-party upload plug-in remain unverified.
 
 Open Administration → Privacy and save to apply notes and storage restrictions to classic details too. Until then, classic inline notes may be public.
 
-For older versions follow the table through 0.9.0, then apply `phpDVDProfiler-RC1-to-RC6.zip`. Never run schema.sql on an existing database.
+For older versions follow the table through 0.9.0, then apply `phpDVDProfiler-RC1-to-RC7.zip`. Never run schema.sql on an existing database.
 
 | From | To | Package |
 |---|---|---|
@@ -218,6 +218,6 @@ The `import/` directory contains PHP code. Keep `collection.xml` at its configur
 
 ## Direct homepage in RC6
 
-Extract the entire patch beside index.php with Apache stopped. Keep includes/classic.php for older links, POST requests and CLI imports. The site root serves the catalogue directly. Existing cineteca.php bookmarks still work.
+Extract the entire patch beside index.php with Apache stopped. Keep includes/classic.php for legacy pages. Update SmartUpdater.js.php and import/status.php together. Use HTTPS for remote access. The bundled updater sends reset credentials by POST. Older clients using GET may expose them in access logs. Keep import/entry.php for CLI and older web imports. The command php index.php action=update is unchanged. The site root serves the catalogue directly. Existing cineteca.php bookmarks still work.
 
 Open the installation folder to start Cineteca. Use `index.php?classic=1` for one classic visit. To restore the classic homepage, add `$classic_homepage = true;` inside the PHP block of `localsiteconfig.php`. Remove that line to switch back. Existing query links and POST requests keep their original handlers. Restart Apache after configuration changes to clear cached PHP files.

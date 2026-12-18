@@ -68,18 +68,18 @@ input::placeholder{color:var(--secondary)}
 .placeholder{display:grid;justify-items:center;gap:8px;color:var(--secondary);font-size:12px;text-align:center}
 .caption,.caption strong,.meta{display:block}
 .caption{padding:13px 2px 0;overflow-wrap:anywhere;line-height:1.34}
-.caption strong,#menuPage .coverGrid button>span:not(.format):not(.poster){
+.caption strong,#menuPage .coverGrid button>span:not(.poster){
  font:400 clamp(17px,1.4vw,19px)/1.3 var(--film-title);letter-spacing:-.012em;text-wrap:pretty;overflow-wrap:anywhere
 }
-#menuPage .coverGrid button>span:not(.format):not(.poster),.size0 .caption strong{font-size:17px}
+#menuPage .coverGrid button>span:not(.poster),.size0 .caption strong{font-size:17px}
 .tile .meta{line-height:1.4}
 .meta{color:var(--secondary);font-weight:400;font-size:14px;margin-top:5px}
-.format{font-size:11px;font-weight:650;letter-spacing:.015em;padding:4px 8px;background:var(--soft);border-radius:6px}
-.grid .format,.coverGrid .format{position:absolute;left:11px;top:11px;background:#151513d9;color:white;box-shadow:0 1px 5px #0001}
+
+
 .list .tile{gap:18px;padding:14px 0;border-bottom:1px solid var(--border);border-radius:0;align-items:center}
 .list .poster{width:66px;flex:none;border-radius:6px}
 .list .caption{padding:0}
-.list .format{margin-left:auto}
+
 #more,#clear{margin:16px auto 42px;padding:0 24px}
 #empty{text-align:center;padding:56px 0}
 #summary{padding:40px 0}
@@ -110,9 +110,9 @@ h1{font-size:clamp(27px,8.4vw,36px)}.heading{gap:10px;justify-content:space-betw
 .search{flex-basis:100%}#filters{padding:0 10px;gap:5px}.order{flex:1;min-width:0;padding-right:6px}.order select{width:100%;padding-left:31px}.order i{left:8px}.order svg{width:17px}
 .switch button{width:39px;min-height:38px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 14px}
 .grid.size0{grid-template-columns:repeat(3,minmax(0,1fr));gap:15px 9px}.grid.size2{grid-template-columns:1fr}
-.grid .format,.coverGrid .format{left:7px;top:7px;font-size:10px;padding:3px 6px}.caption{padding:10px 0 0}.meta{font-size:12px}
+.caption{padding:10px 0 0}.meta{font-size:12px}
 #panel{grid-template-columns:repeat(2,1fr);padding:12px;gap:10px}
-.list .tile{gap:10px}.list .poster{width:55px}.list .format{font-size:10px}
+.list .tile{gap:10px}.list .poster{width:55px}
 #info{display:block;padding:24px}#info .poster{width:46%;margin:0 auto 20px}.description h2{padding:0;font-size:32px}
 }
 @media(max-width:370px){.order i{display:none}.order select{padding-left:5px}.toolbar{gap:6px}#filters{padding:0 6px}.switch button{width:34px}}
@@ -136,7 +136,7 @@ h1{font-size:clamp(27px,8.4vw,36px)}.heading{gap:10px;justify-content:space-betw
 #shrink{position:sticky;top:0;background:var(--paper);width:100%;z-index:1}
 #returnFilm:focus-visible,#shrink:focus-visible{outline:none;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
 .filmLink{width:100%;min-width:0;margin-top:8px;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--paper);color:var(--ink);font-size:16px}
-#large img{object-fit:contain}
+#large img{object-fit:contain;object-position:center}
 @media(min-width:701px){.sleeve{position:sticky;top:0}}
 @media(max-width:700px){.sleeve{margin-bottom:20px}#info .poster{margin-bottom:8px}}
 .credit,.work{justify-content:flex-start;text-align:left;overflow-wrap:anywhere;padding:5px}
@@ -234,7 +234,7 @@ h1{font-size:clamp(27px,8.4vw,36px)}.heading{gap:10px;justify-content:space-betw
 .coverGrid{grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:18px}
 #menuPage .coverGrid button{position:relative;display:block;background:none;padding:0;align-self:start}
 .coverGrid .poster{margin-bottom:8px}
-.coverGrid .format{max-width:calc(100% - 22px);line-height:1.25}
+
 @media(max-width:570px){
  #menuHome{grid-template-columns:minmax(0,1fr);padding:12px 14px;gap:10px}
  #menuHome>div{gap:10px}
@@ -338,3 +338,10 @@ h1{font-size:clamp(27px,8.4vw,36px)}.heading{gap:10px;justify-content:space-betw
 .listFields legend{font-weight:600;padding:0 6px}
 #menuPage .listFields label{display:flex;align-items:center;gap:8px;cursor:pointer;min-height:44px;margin:0;font-weight:400}
 .listFields input{width:18px;height:18px;flex:none}
+
+.poster{display:flex;flex-direction:column;justify-content:center}
+.poster img:first-child{min-height:0;flex:1 1 0;object-position:top}
+.poster img.mediaBanner{order:-1;flex:none;width:100%;height:auto;aspect-ratio:1000/116;object-fit:contain}
+.flagRow{display:flex;align-items:center;gap:8px;overflow-wrap:anywhere}
+.flagRow+.flagRow{margin-top:5px}
+.flagRow img{flex:none;width:22px;height:15px;object-fit:contain}
