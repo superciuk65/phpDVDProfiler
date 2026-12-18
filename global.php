@@ -5,7 +5,8 @@ error_reporting(E_ALL);
 //ini_set('mysql.trace_mode','on');
 ini_set('error_reporting', E_ALL);
 ini_set('log_errors', 1);
-ini_set('error_log', 'ERROR_LOG');
+// Respect the server's private log destination, including on WAMP.
+if (PHP_SAPI !== 'cli') ini_set('display_errors', '0');
 
 if (!defined('IN_SCRIPT')) {
     die('This script should not be manually executed ... Possible Hacking attempt');
@@ -34,8 +35,10 @@ $EGPCS = array(
         );
 
 // Request variables must not replace the connection metadata used for privacy.
-@extract(array_diff_key($_POST, ['_SERVER'=>true, '_GET'=>true]));
-@extract(array_diff_key($_GET, ['_SERVER'=>true]));
+$reservedRequestKeys = array_fill_keys([...$EGPCS, '_REQUEST', '_SESSION', 'GLOBALS',
+    'PHP_SELF', 'PHP_AUTH_USER', 'PHP_AUTH_PW', 'reservedRequestKeys', 'EGPCS'], true);
+extract(array_diff_key($_POST, $reservedRequestKeys));
+extract(array_diff_key($_GET, $reservedRequestKeys));
 
 include_once __DIR__.'/includes/globalinits.php';
 if (is_readable('multisite.php'))
@@ -676,8 +679,21 @@ if (!isset($PHP_SELF)) {
 $mobilepage = $PHP_SELF;
 $db_schema_version = 'Unknown';
 
-$db = new sql_db($dbhost, $dbuser, $dbpasswd, $dbname, $dbport, false, $debugSQL, true);
+// Keep uncaught database exceptions out of PHP's default stack trace.
+if (PHP_SAPI !== 'cli') {
+    set_exception_handler(static function (Throwable $error): void {
+        if ($error instanceof mysqli_sql_exception) databaseFailure((int)$error->getCode());
+        error_log('phpDVDProfiler: unhandled error in '.basename($error->getFile()).' line '.$error->getLine());
+        if (!headers_sent()) {
+            http_response_code(500);
+            header('Cache-Control: no-store');
+        }
+        exit(1);
+    });
+}
+$db = new sql_db($dbhost, $dbuser, $dbpasswd, $dbname, $dbport, false, $debugSQL && !$inbrowser, true);
 $db_Errors = $db->GetErrorState();
+if ($inbrowser && $db_Errors['code']) databaseFailure((int)$db_Errors['code']);
 
 // Capture configuration before the empty-tag check disables unused controls.
 $privacyDefaults = [(int)$displayplace, 1, (int)$searchtags, (int)$displaytags, 1, 1, 1];

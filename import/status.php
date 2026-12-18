@@ -8,10 +8,8 @@ SendNoCacheHeaders();
 if ($action == 'HealthCheck') {
     // Older SmartUpdater clients used GET. Never mix credential sources.
     $credentials = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' ? $_POST : $_GET;
-    $badlogin = !is_string($credentials['auth_login'] ?? null)
-        || $credentials['auth_login'] !== (string)$update_login
-        || !updatePasswordMatches($credentials['auth_pass'] ?? null);
-    if ($inbrowser && $badlogin) {
+    if ($inbrowser && !webUpdatesEnabled()) { http_response_code(403); exit; }
+    if ($inbrowser && !updateCredentialsMatch($credentials['auth_login'] ?? null, $credentials['auth_pass'] ?? null)) {
         header("HTTP/1.0 401 Bad Username/Password", true, 401);
         $str = '<div id="phpdvd_notice" style="display:none">401</div>Bad Username/Password.';
         echo "$str$eoln";

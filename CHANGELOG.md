@@ -4,6 +4,9 @@ This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](ht
 
 ## Unreleased
 
+- Use the configured PHP log instead of creating ERROR_LOG in the web directory. Redact database failures and omit SQL text from web debug reports.
+- Apply the web update switch and configured administrator checks to compatibility imports and status resets. Read Basic credentials from the server and keep request metadata separate from submitted fields.
+
 - Run the XML import regression suite on both MariaDB 10.11 and MySQL 8.4 in GitHub Actions.
 - Fit enlarged covers and their HD banners to the viewport without a gap or internal scrolling in film details and both galleries.
 

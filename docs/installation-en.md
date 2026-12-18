@@ -137,3 +137,9 @@ With `$allowupdate` enabled, open **Menu → Administration → Update**. Choose
 Provide an uncompressed XML file with a nonempty `Collection` root and `DVD` children. DTDs are rejected. PHP removes the temporary upload at request end. **Server file** uses existing settings including directory precedence. Device imports neither replace an existing collection.xml nor protect it from web access.
 
 Enable PHP sessions, XMLReader and `file_uploads` in the web server PHP configuration. Use a writable temporary directory outside the web root. The application limit is 256 MiB. For example, for a 40 MiB export set `upload_max_filesize = 64M` and `post_max_size = 70M`, then restart Apache. Lower server limits may apply. Configure private update credentials and use HTTPS beyond localhost. The optional upload.php module is unnecessary.
+
+## Web administration and error logs
+
+Set `$allowupdate = false;` in localsiteconfig.php to disable built-in web imports, privacy changes and importer resets. CLI imports remain available. Configure a nonempty administrator name and password. Use the current SmartUpdater, which submits credentials by POST. Never put passwords in URLs. Optional upload plug-ins have their own authentication.
+
+Configure PHP error logging outside the document root. Check for an existing ERROR_LOG in the application folder and move it to private storage. This update leaves old logs untouched. Web database failures report a numeric code in the PHP log. Web SQL debugging records counts only. Keep CLI debug output private.

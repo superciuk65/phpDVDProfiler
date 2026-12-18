@@ -34,12 +34,11 @@ class sql_db
 
         $this->persistency = $persistency;
         $this->user = $sqluser;
-        $this->password = $sqlpassword;
         $this->server = $sqlserver . (($port) ? ':' . $port : '');
         $this->dbname = $database;
 
         try {
-            $this->db_connect_id = ($this->persistency) ? @mysqli_pconnect($this->server, $this->user, $this->password) : @mysqli_connect($this->server, $this->user, $this->password);
+            $this->db_connect_id = ($this->persistency) ? @mysqli_pconnect($this->server, $this->user, $sqlpassword) : @mysqli_connect($this->server, $this->user, $sqlpassword);
         } catch (mysqli_sql_exception $e) {
             $this->ErrorArray['message'] =  @mysqli_connect_error();
             $this->ErrorArray['code'] =  @mysqli_connect_errno();
@@ -451,9 +450,6 @@ class sql_db
 
     function sql_error($sql = '')
     {
-        if ($sql != '') {
-            error_log('SQL in error: ' . $sql);
-        }
         $result = array(
             'message' => @mysqli_error($this->db_connect_id),
             'code' => @mysqli_errno($this->db_connect_id)
@@ -466,15 +462,7 @@ class sql_db
                 $this->sql_transaction('rollback');
             }
 
-            $the_query = '';
-            if (isset($_SERVER['QUERY_STRING']) && !empty($_SERVER['QUERY_STRING'])) $the_query = $_SERVER['QUERY_STRING'];
-            if (empty($the_query) && isset($_ENV['QUERY_STRING'])) $the_query = $_ENV['QUERY_STRING'];
-
-            $this_page = (!empty($_SERVER['PHP_SELF'])) ? $_SERVER['PHP_SELF'] : $_ENV['PHP_SELF'];
-            $this_page .= '&' . $the_query;
-
-            $message = '<u>SQL ERROR</u> [ ' . SQL_LAYER . ' ]<br /><br />' . @mysqli_error($this->db_connect_id) . '<br /><br /><u>CALLING PAGE</u><br /><br />'  . $this_page . (($sql != '') ? '<br /><br /><u>SQL</u><br /><br />' . $sql : '') . '<br />';
-            trigger_error($message, E_USER_ERROR);
+            databaseFailure((int)$result['code']);
         }
         return $result;
     }

@@ -57,12 +57,12 @@ foreach ($_POST as $value) if (!is_string($value)) catalogueReject(400);
 $_POST['action'] = 'update';
 define('IN_SCRIPT', 1);
 require_once dirname(__DIR__).'/global.php';
-if (!$allowupdate || !$inbrowser || (string)$update_login === '' || (string)$update_pass === '')
+if (!$inbrowser || !webUpdatesEnabled())
     catalogueReject(403);
 $basic = !$force_formlogin && preg_match('/Apache/i', $_SERVER['SERVER_SOFTWARE'] ?? '');
 $login = $basic ? ($_SERVER['PHP_AUTH_USER'] ?? '') : ($_POST['auth_login'] ?? '');
 $password = $basic ? ($_SERVER['PHP_AUTH_PW'] ?? '') : ($_POST['auth_pass'] ?? '');
-if (!hash_equals((string)$update_login, $login) || !updatePasswordMatches($password)) {
+if (!updateCredentialsMatch($login, $password)) {
     if ($basic) header('WWW-Authenticate: Basic realm="phpDVDprofiler Update"');
     catalogueReject(401);
 }

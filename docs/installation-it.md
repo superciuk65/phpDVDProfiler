@@ -145,3 +145,9 @@ Apri **Menu → Amministrazione → Aggiorna** con `$allowupdate` attivo. Selezi
 Il file deve contenere una raccolta non vuota con radice `Collection` e profili `DVD`. Non sono accettati ZIP o DTD. PHP elimina il file temporaneo alla fine della richiesta. **File sul server** usa la configurazione esistente, inclusa l'eventuale precedenza di `$xmldir`. Il caricamento dal dispositivo non sostituisce il vecchio `collection.xml` e non lo protegge da accessi via web.
 
 Su WAMP controlla nel PHP usato da Apache che siano attivi sessioni, XMLReader e `file_uploads`. La cartella temporanea deve essere scrivibile e fuori dalla radice web. Il limite applicativo è 256 MiB. Per esempio, per un XML di 40 MiB puoi impostare `upload_max_filesize = 64M` e `post_max_size = 70M`, quindi riavviare Apache. Possono valere limiti inferiori del server. Usa credenziali di aggiornamento personali e HTTPS fuori da localhost. Non serve il modulo opzionale upload.php.
+
+## Amministrazione web e registri degli errori
+
+Imposta `$allowupdate = false;` in localsiteconfig.php per disabilitare gli import web integrati, le modifiche alla riservatezza e l’azzeramento dello stato di importazione. Gli import da terminale restano disponibili. Configura nome e password dell’amministratore non vuoti. Usa lo SmartUpdater attuale, che invia le credenziali tramite POST. Evita le password negli URL. Gli eventuali plug-in di caricamento gestiscono autonomamente l’autenticazione.
+
+Configura il registro degli errori PHP fuori da www. Se nella cartella del sito esiste già ERROR_LOG, spostalo in un percorso privato. L’aggiornamento lascia intatti i vecchi log. Per gli errori del database sul web cerca il codice numerico nel registro PHP. Il debug SQL via web registra solo i conteggi. Proteggi anche i log di debug da terminale.

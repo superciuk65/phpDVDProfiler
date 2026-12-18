@@ -19,14 +19,14 @@ if ($action == 'update') {
 if ($action == 'update' || $action == 'CompleteUpdate' || $action == 'UpdateStats') {
 // This allows this to be used from the command-line if desired
     if ($inbrowser) {
+        SendNoCacheHeaders();
+        if (!webUpdatesEnabled()) { http_response_code(403); exit; }
         $authorized = false;
         if ($force_formlogin==0 &&
             isset($_SERVER["SERVER_SOFTWARE"]) &&
             preg_match('/Apache/i', $_SERVER['SERVER_SOFTWARE'])) {
 // Do Basic HTTP authentification on Apache servers
-            if (!isset($PHP_AUTH_USER) ||
-                (($PHP_AUTH_USER != $update_login) ||
-                 !updatePasswordMatches($PHP_AUTH_PW ?? null))) {
+            if (!updateCredentialsMatch($_SERVER['PHP_AUTH_USER'] ?? null, $_SERVER['PHP_AUTH_PW'] ?? null)) {
 // If empty or incorrect, send header causing dialog box to appear
                 header('WWW-Authenticate: Basic realm="phpDVDprofiler Update"');
                 header('HTTP/1.0 401 Unauthorized');
@@ -39,9 +39,7 @@ if ($action == 'update' || $action == 'CompleteUpdate' || $action == 'UpdateStat
         }
         else {
 // Do form based authentification on all other servers
-            $badlogin = !isset($_POST['auth_login']) ||
-                     (($_POST['auth_login'] != $update_login) ||
-                      !updatePasswordMatches($_POST['auth_pass'] ?? null));
+            $badlogin = !updateCredentialsMatch($_POST['auth_login'] ?? null, $_POST['auth_pass'] ?? null);
             $showdb = ($db_fast_update)? 'checked': '';
             $showcheck = ($RemoveChecked)? 'checked': '';
             $allowremove = '';

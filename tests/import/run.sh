@@ -88,6 +88,7 @@ web php -r '$_GET=["catalogo"=>1]; include "cineteca.php";' | web php -r '
       && array_column($films,"backBanner","id")===["TEST00000002"=>"gfx/Banner_UltraHD.png"] ? 0 : 1);'
 echo 'PASS imported front and rear HD banners, automatic cases, disabled sides and plain DVD'
 git show HEAD:tests/import/invalid.xml | run_import
+web sh -ec 'php -d display_errors=1 -d error_log=db-test.log -S 127.0.0.1:8124 >server.log 2>&1 & pid=$!; trap "kill $pid" EXIT; sleep 1; php tests/import/access.php'
 web sh -ec 'mkdir -p images/thumbnails
     for side in f b; do
         cp gfx/unknown.jpg images/TEST00000001${side}.jpg

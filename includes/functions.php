@@ -15,6 +15,28 @@ function strftimeReplacement(string $format, ?int $timestamp = null)
     return strftime($format, $timestamp, $lang['__strftime_locale']);
 }
 
+function databaseFailure(int $code): never {
+    error_log('phpDVDProfiler: database error '.$code);
+    if (PHP_SAPI !== 'cli' && !headers_sent()) {
+        http_response_code(500);
+        header('Content-Type: text/plain; charset=UTF-8');
+        header('Cache-Control: no-store');
+    }
+    echo 'Database error.';
+    exit(1);
+}
+
+function webUpdatesEnabled(): bool {
+    global $allowupdate, $update_login, $update_pass;
+    return $allowupdate && (string)$update_login !== '' && (string)$update_pass !== '';
+}
+
+function updateCredentialsMatch($login, $password): bool {
+    global $update_login;
+    return is_string($login) && hash_equals((string)$update_login, $login)
+        && updatePasswordMatches($password);
+}
+
 // Installer configurations opt into password hashing. Existing local files keep
 // their original password format until the administrator migrates them.
 function updatePasswordMatches($input) {
@@ -705,7 +727,8 @@ global $debugSQL;
     if (!$debugSQL)
         return;
     $num_queries = $db->sql_num_queries();
-    $thequeries = $db->sql_ret_queries();
+    // Web queries may contain names, notes or import data.
+    $thequeries = PHP_SAPI === 'cli' ? $db->sql_ret_queries() : '';
     DebugLog("$string: $num_queries$thequeries\n");
 }
 

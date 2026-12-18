@@ -905,7 +905,7 @@ global $db, $table_prefix, $eoln, $inbrowser;
     } catch (Throwable $error) {
         if ($active && $db->transaction)
             $db->sql_transaction('rollback');
-        error_log('Import: ' . $error->getMessage());
+        error_log('phpDVDProfiler: import failed, code '.(int)$error->getCode().' at '.basename($error->getFile()).':'.$error->getLine());
         if ($inbrowser && !headers_sent()) http_response_code(500);
         echo ($active ? 'Import failed before commit.' : 'Import or post-processing failed.') . $eoln;
         ExitSpecial();
