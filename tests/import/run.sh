@@ -65,6 +65,19 @@ run_import() {
 years() {
     sql <<< "SELECT GROUP_CONCAT(productionyear ORDER BY id) FROM DVDPROFILER_dvd"
 }
+# Exercise both import paths without changing the main fixture tables.
+web cp localsiteconfig.php before-person-test
+for mode in true false; do
+    prefix="PERSON${mode}_"
+    git show HEAD:schema.sql | sed "s/DVDPROFILER_/$prefix/g" | sql
+    printf "\n\$table_prefix='%s'; \$db_fast_update=%s;\n" "$prefix" "$mode" | web sh -c 'cat >> localsiteconfig.php'
+    git show HEAD:tests/import/valid.xml | sed 's@</MediaTypes>@</MediaTypes><Actors><Actor FirstName="Ada" LastName="Moon"/></Actors><Credits><Credit FirstName="Leo" LastName="Sun" BirthYear="" CreditType="Direction" CreditSubtype="Director"/></Credits>@' | run_import
+    for kind in actor credits; do
+        test "$(sql <<< "SELECT COUNT(*) FROM ${prefix}dvd_$kind a JOIN ${prefix}dvd_common_$kind b USING(caid) WHERE b.birthyear='0' AND b.fullname IN ('Ada Moon','Leo Sun') AND a.creditedas=''")" = 3
+    done
+done
+web mv before-person-test localsiteconfig.php
+echo 'PASS sparse actor and crew attributes in both import modes'
 # First import must keep the profile, leave its year empty and continue.
 git show HEAD:tests/import/invalid.xml | run_import
 test "$(years)" = '2020,,2023'

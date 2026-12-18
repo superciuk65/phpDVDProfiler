@@ -4,6 +4,7 @@ This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](ht
 
 ## Unreleased
 
+- Import partial cast and crew records in both update modes. Missing or invalid birth years use the unknown-year value (0), and omitted optional fields use their empty defaults.
 - Use the configured PHP log instead of creating ERROR_LOG in the web directory. Redact database failures and omit SQL text from web debug reports.
 - Apply the web update switch and configured administrator checks to compatibility imports and status resets. Read Basic credentials from the server and keep request metadata separate from submitted fields.
 

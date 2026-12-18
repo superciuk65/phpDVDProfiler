@@ -151,3 +151,13 @@ Su WAMP controlla nel PHP usato da Apache che siano attivi sessioni, XMLReader e
 Imposta `$allowupdate = false;` in localsiteconfig.php per disabilitare gli import web integrati, le modifiche alla riservatezza e l’azzeramento dello stato di importazione. Gli import da terminale restano disponibili. Configura nome e password dell’amministratore non vuoti. Usa lo SmartUpdater attuale, che invia le credenziali tramite POST. Evita le password negli URL. Gli eventuali plug-in di caricamento gestiscono autonomamente l’autenticazione.
 
 Configura il registro degli errori PHP fuori da www. Se nella cartella del sito esiste già ERROR_LOG, spostalo in un percorso privato. L’aggiornamento lascia intatti i vecchi log. Per gli errori del database sul web cerca il codice numerico nel registro PHP. Il debug SQL via web registra solo i conteggi. Proteggi anche i log di debug da terminale.
+
+### Trasferimento del catalogo
+
+Su Apache con mod_deflate, per ridurre il traffico puoi aggiungere
+`AddOutputFilterByType DEFLATE application/json` alla configurazione del sito
+se il proxy o il server non comprimono già le risposte JSON. Verifica prima
+che sia opportuno comprimere tutte le risposte JSON del sito. Nella scheda
+Rete del browser controlla la richiesta `?catalogo` e confronta i byte
+trasferiti con la dimensione della risposta. Con gzip attivo vedrai
+`Content-Encoding: gzip`. La compressione è facoltativa.

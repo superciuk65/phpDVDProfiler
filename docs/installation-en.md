@@ -143,3 +143,13 @@ Enable PHP sessions, XMLReader and `file_uploads` in the web server PHP configur
 Set `$allowupdate = false;` in localsiteconfig.php to disable built-in web imports, privacy changes and importer resets. CLI imports remain available. Configure a nonempty administrator name and password. Use the current SmartUpdater, which submits credentials by POST. Never put passwords in URLs. Optional upload plug-ins have their own authentication.
 
 Configure PHP error logging outside the document root. Check for an existing ERROR_LOG in the application folder and move it to private storage. This update leaves old logs untouched. Web database failures report a numeric code in the PHP log. Web SQL debugging records counts only. Keep CLI debug output private.
+
+### Catalogue transfer
+
+On Apache with mod_deflate, you can reduce transfer size by adding
+`AddOutputFilterByType DEFLATE application/json` to the site configuration
+if the server or proxy does not already compress JSON. First check whether
+compression is appropriate for all JSON responses on this site. In the
+browser Network panel, inspect the `?catalogo` request and compare the
+transferred bytes with the response size. With gzip enabled you should see
+`Content-Encoding: gzip`. Compression is optional.

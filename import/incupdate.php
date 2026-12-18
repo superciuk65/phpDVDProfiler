@@ -384,7 +384,7 @@ global $db, $max_packet, $lang;
                         . "'" . $db->sql_escape($fn)                                          . "',"
                         . "'" . $db->sql_escape($mn)                                          . "',"
                         . "'" . $db->sql_escape($ln)                                          . "',"
-                        .       $by                                                           . ','
+                        .  (int)$by                                                           . ','
                         . "'" . $db->sql_escape(preg_replace('/\s\s+/', ' ', trim("$fn $mn $ln"))) . "'"
                         . ')';
 
@@ -404,7 +404,7 @@ global $db, $max_packet, $lang;
                     . "'" . $db->sql_escape($fn)                                          . "',"
                     . "'" . $db->sql_escape($mn)                                          . "',"
                     . "'" . $db->sql_escape($ln)                                          . "',"
-                    .       $by                                                           . ','
+                    .  (int)$by                                                           . ','
                     . "'" . $db->sql_escape(preg_replace('/\s\s+/', ' ', trim("$fn $mn $ln"))) . "'"
                     . ')';
 
@@ -1399,6 +1399,16 @@ global $users, $maxuserid, $db, $DVD_USERS_TABLE;
     return($uid);
 }
 
+function importPersonAttributes($attributes) {
+    $attributes += [
+        'FIRSTNAME' => '', 'MIDDLENAME' => '', 'LASTNAME' => '',
+        'BIRTHYEAR' => '0', 'CREDITEDAS' => '',
+    ];
+    if (!preg_match('/^[0-9]{1,4}$/D', $attributes['BIRTHYEAR']))
+        $attributes['BIRTHYEAR'] = '0';
+    return $attributes;
+}
+
 function GetAnIDFor($fname, $mname, $lname, $birth, $table, &$hints) {
 global $db, $db_fast_update, $DVD_COMMON_ACTOR_TABLE;
 global $common_actor, $common_actor_stats, $common_credit, $common_credit_stats;
@@ -1887,6 +1897,8 @@ global $db_schema_version, $AddBannerOnThumbnails;
         }
         if (isset($dvd_info['ACTORS'][0]['ACTOR'])) {
             foreach ($dvd_info['ACTORS'][0]['ACTOR'] as $num_a => $actor_info) {
+                $actor_info['ATTRIBUTES'] = importPersonAttributes($actor_info['ATTRIBUTES'] ?? [])
+                    + ['ROLE' => '', 'VOICE' => 'false', 'UNCREDITED' => 'false'];
                 $aid = GetAnIDFor(
                     $actor_info['ATTRIBUTES']['FIRSTNAME'],
                     $actor_info['ATTRIBUTES']['MIDDLENAME'],
@@ -1953,6 +1965,8 @@ global $db_schema_version, $AddBannerOnThumbnails;
         if (isset($dvd_info['CREDITS'][0]['CREDIT'])) {
             $prdir = array();
             foreach ($dvd_info['CREDITS'][0]['CREDIT'] as $num_d => $credit_info) {
+                $credit_info['ATTRIBUTES'] = importPersonAttributes($credit_info['ATTRIBUTES'] ?? [])
+                    + ['CREDITTYPE' => '', 'CREDITSUBTYPE' => ''];
                 $cid = GetAnIDFor(
                     $credit_info['ATTRIBUTES']['FIRSTNAME'],
                     $credit_info['ATTRIBUTES']['MIDDLENAME'],
