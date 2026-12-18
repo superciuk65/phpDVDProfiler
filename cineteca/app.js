@@ -264,6 +264,26 @@ async function get(url,signal) {
  if(!response.ok) throw Error();
  return response.json();
 }
+function zoomCover(f,src,rear){
+ const dialog=$('zoom'),large=$('large');
+ const picture=poster({...f,cover:src},src,rear);
+ const cover=picture.querySelector('img');
+ function fit(){
+  if(large.firstChild!==picture)return;
+  const banner=picture.querySelector('.mediaBanner');
+  const ratio=img=>img?.naturalWidth?img.naturalHeight/img.naturalWidth:0;
+  // Both images share the same width. CSS keeps their combined height in view.
+  dialog.style.setProperty('--cover-ratio',1/((ratio(cover)||1.5)+ratio(banner)));
+ }
+ for(const img of picture.querySelectorAll('img')){
+  img.loading='eager';
+  img.addEventListener('load',fit);
+  img.addEventListener('error',fit);
+ }
+ large.replaceChildren(picture);
+ fit();
+ dialog.showModal();
+}
 $('shrink').onclick=()=>$('zoom').close();
 $('zoom').onclick=e=>{if(e.target===$('zoom')) $('zoom').close()};
 function filmLink(f){
@@ -310,12 +330,7 @@ function artwork(f,d){
   button.insertAdjacentHTML('afterbegin',icon('search'));
   button.setAttribute('aria-label',label);
   button.title=label;
-  button.onclick=()=>{
-   const picture=poster({...f,cover:src},src,rear);
-   $('large').replaceChildren(picture);
-   $('zoom').showModal();
-   $('zoom').scrollTop=0;
-  };
+  button.onclick=()=>zoomCover(f,src,rear);
   controls.append(button);
   return button;
  }

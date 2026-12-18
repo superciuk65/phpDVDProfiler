@@ -2,6 +2,11 @@
 
 This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](https://github.com/superciuk65/phpDVDProfiler/blob/58e8e5c/CHANGES) for earlier releases.
 
+## Unreleased
+
+- Run the XML import regression suite on both MariaDB 10.11 and MySQL 8.4 in GitHub Actions.
+- Fit enlarged covers and their HD banners to the viewport without a gap or internal scrolling in film details and both galleries.
+
 ## 1.0.0-rc.8
 
 The single-interface build passed a fresh WAMP installation test. Use the complete package in a clean directory. The experimental migration tool is excluded. No database migration is required from RC7.

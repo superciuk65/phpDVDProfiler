@@ -26,6 +26,7 @@ cleanup() {
 }
 trap cleanup EXIT
 admin <<< "CREATE USER '$name'@'%' IDENTIFIED BY '$DVD_TEST_SECRET'; GRANT ALL ON $name.* TO '$name'@'%';"
+sql <<< "SELECT VERSION(), @@SESSION.sql_mode"
 git show HEAD:schema.sql | sql
 compose exec -T web mkdir "/tmp/$name"
 git archive HEAD | web tar -xf -

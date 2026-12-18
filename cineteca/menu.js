@@ -160,10 +160,7 @@
   const more=action(labels.more,()=>{
    for(const f of items.slice(offset,offset+48)){
     const src=rear?covers[f.id]:f.fullCover||f.cover;
-    const b=action('',()=>{
-     $('large').replaceChildren(poster({...f,cover:src},src,rear));
-     $('zoom').showModal();
-    });
+    const b=action('',()=>zoomCover(f,src,rear));
     const details=filmMetadata(f);
     b.setAttribute('aria-label',group(f.title,details));
     b.append(poster(rear?{...f,cover:src}:f,src,rear),node('span',f.title));

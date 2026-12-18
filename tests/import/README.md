@@ -36,6 +36,10 @@ The suite also starts a loopback PHP server on port 8124 in the disposable web c
 
 The installer check uses a second disposable database, a new site folder and a loopback PHP server on port 8125. It verifies preflight, CSRF, rejection of forwarded requests and populated databases, creation of all 20 tables, the installation lock, hashed admin authentication and first XML import.
 
+## Database coverage
+
+GitHub Actions runs the same suite independently on MariaDB 10.11 and MySQL 8.4 with PHP 8.2. The log records the server version and initial session SQL modes. Each job has a private Compose network, temporary database and random test credentials. A failure on one engine leaves the other job running.
+
 ## MySQL 8.4
 
 Run from the repository root with Docker Compose v2. The suite uses the committed tree at `HEAD`. The database is temporary and uses the default MySQL SQL modes, including `ONLY_FULL_GROUP_BY`.
