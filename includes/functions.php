@@ -33,7 +33,7 @@ function webUpdatesEnabled(): bool {
 
 // Uploaded header logo: fixed name in images/, one extension at a time.
 const CATALOGUE_BRAND_LOGO = 'images/site-logo';
-const CATALOGUE_BRAND_TYPES = ['png', 'jpg', 'webp'];
+const CATALOGUE_BRAND_TYPES = ['png', 'jpg', 'webp', 'svg'];
 const CATALOGUE_BRAND_MAX_NAME = 40;
 
 /** URL of a trusted local image below the application root, or '' when unusable. */
@@ -59,7 +59,7 @@ function catalogueBrand(): array {
     $mode = 'config';
     if ($brandLogoSaved === 'none') {
         $mode = 'none';
-    } elseif ($brandLogoSaved !== null && preg_match('/^(png|jpg|webp):(\d{1,12})$/D', $brandLogoSaved, $match)) {
+    } elseif ($brandLogoSaved !== null && preg_match('/^(png|jpg|webp|svg):(\d{1,12})$/D', $brandLogoSaved, $match)) {
         $logo = catalogueLogoUrl(CATALOGUE_BRAND_LOGO.'.'.$match[1]);
         if ($logo !== '') {
             $logo .= '?v='.$match[2];

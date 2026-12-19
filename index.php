@@ -663,7 +663,7 @@ $t = static fn($key) => catalogueHtml($labels[$key]);
 <link rel="stylesheet" href="cineteca/stile.css?v=format1brand3">
 <script type="application/json" id="catalogueLabels"><?= json_encode($labels, JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE) ?></script>
 <script defer src="cineteca/app.js?v=format1"></script>
-<script defer src="cineteca/menu.js?v=format1brand3"></script>
+<script defer src="cineteca/menu.js?v=format1brand4"></script>
 </head><body>
 <header><div class="wrap bar">
 <a class="brand" href="index.php?shelf=<?= $defaultShelf ?>">

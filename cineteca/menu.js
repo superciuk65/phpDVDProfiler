@@ -458,7 +458,7 @@
    name.oninput=()=>{title.textContent=name.value.trim()||data.configName};
    nameLabel.append(name);
    const drop=node('label',labels.brandLogo,'xmlDrop'),file=node('input'),picked=node('span');
-   Object.assign(file,{type:'file',name:'brand_file',accept:'image/png,image/jpeg,image/webp'});
+   Object.assign(file,{type:'file',name:'brand_file',accept:'image/png,image/jpeg,image/webp,image/svg+xml,.svg'});
    drop.append(file,node('b',labels.brandChoose),node('small',labels.brandFormats),picked);
    picked.setAttribute('aria-live','polite');
    const standard=action(labels.brandDefault,()=>{file.value='';picked.textContent='';show('none')});
@@ -476,7 +476,7 @@
     const chosen=file.files[0];
     status.textContent='';
     if(!chosen){show('keep');return}
-    if(chosen.size>data.maxBytes||!/^image\/(png|jpeg|webp)$/.test(chosen.type)){
+    if(chosen.size>data.maxBytes||!(/^image\/(png|jpeg|webp|svg\+xml)$/.test(chosen.type)||/\.svg$/i.test(chosen.name))){
      status.textContent=chosen.size>data.maxBytes?labels.brandTooBig:labels.brandBadImage;
      file.value='';picked.textContent='';
      show('keep');
