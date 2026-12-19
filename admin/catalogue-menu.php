@@ -8,6 +8,7 @@ if (!defined('IN_SCRIPT')) exit;
 <?php if (is_readable('upload.php')): ?><button data-page="upload"><?= $t('UPLOADM') ?></button><?php endif; ?>
 <?php if ($inbrowser && webUpdatesEnabled()): ?>
 <button data-page="privacy"><?= $t('privacy') ?></button>
+<button data-page="brand"><?= $t('brand') ?></button>
 <?php endif; ?>
 <?php if (webUpdatesEnabled()): ?><button data-page="update"><?= $t('updateMenu') ?></button><?php endif; ?>
 </section>
