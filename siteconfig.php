@@ -219,6 +219,9 @@ $thumbqual      = 80;
 // Title for webpages
 //$sitetitle        = "Fred's DVD Collection";
 $sitetitle      = "My DVD Collection";
+// Name shown next to the logo in the catalogue header and in the browser tab.
+// Menu > Appearance can override it (and the logo) after logging in.
+$sitebrand      = 'phpDVDProfiler';
 // Optional modern catalogue icon, relative to cineteca.php. Use trusted local files only.
 $sitelogo       = '';
 // If you want different text for your site's title depending on the translation you are using, you

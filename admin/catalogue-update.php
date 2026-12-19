@@ -49,8 +49,13 @@ if ($catalogueRoute === 'upload') {
     exit;
 }
 $catalogueSource = $_POST['source'] ?? '';
-if (!in_array($catalogueSource, ['device','server','privacyRead','privacySave','privacyRestore'], true)) catalogueReject(400);
+if (!in_array($catalogueSource, ['device','server','privacyRead','privacySave','privacyRestore',
+    'brandRead','brandSave','brandRestore'], true)) catalogueReject(400);
 $privacyInput = $_POST['visibility'] ?? null;
+// Appearance fields stay out of the global request extractor.
+$brandInput = ['name'=>$_POST['brand_name'] ?? null, 'logo'=>$_POST['brand_logo'] ?? null,
+    'file'=>$_FILES['brand_file'] ?? null];
+if (!str_starts_with($catalogueSource, 'brand') && isset($_FILES['brand_file'])) catalogueReject(400);
 $_GET = [];
 $_POST = array_intersect_key($_POST, array_flip(['auth_login','auth_pass','complete','remove_missing_fromui']));
 foreach ($_POST as $value) if (!is_string($value)) catalogueReject(400);
@@ -65,6 +70,10 @@ $password = $basic ? ($_SERVER['PHP_AUTH_PW'] ?? '') : ($_POST['auth_pass'] ?? '
 if (!updateCredentialsMatch($login, $password)) {
     if ($basic) header('WWW-Authenticate: Basic realm="phpDVDprofiler Update"');
     catalogueReject(401);
+}
+if (str_starts_with($catalogueSource, 'brand')) {
+    require __DIR__.'/catalogue-brand.php';
+    exit;
 }
 if (str_starts_with($catalogueSource, 'privacy')) {
     if ($WeCannotContinue) catalogueReject(503);

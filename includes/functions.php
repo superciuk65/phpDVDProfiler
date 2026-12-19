@@ -31,6 +31,46 @@ function webUpdatesEnabled(): bool {
     return $allowupdate && (string)$update_login !== '' && (string)$update_pass !== '';
 }
 
+// Uploaded header logo: fixed name in images/, one extension at a time.
+const CATALOGUE_BRAND_LOGO = 'images/site-logo';
+const CATALOGUE_BRAND_TYPES = ['png', 'jpg', 'webp', 'svg'];
+const CATALOGUE_BRAND_MAX_NAME = 40;
+
+/** URL of a trusted local image below the application root, or '' when unusable. */
+function catalogueLogoUrl($path): string {
+    if (!is_string($path) || !preg_match('~^(?:[\w -]+/)*[\w -][\w .-]*\.(?:png|jpe?g|webp|svg)$~iuD', $path)) {
+        return '';
+    }
+    $root = dirname(__DIR__);
+    $file = realpath($root.'/'.$path);
+    if (!$file || !str_starts_with($file, $root.DIRECTORY_SEPARATOR) || !is_file($file) || !is_readable($file)) {
+        return '';
+    }
+    return implode('/', array_map('rawurlencode', explode('/', $path)));
+}
+
+/** Header name and logo: Menu > Appearance first, then the configuration files. */
+function catalogueBrand(): array {
+    global $sitebrand, $sitelogo, $brandNameSaved, $brandLogoSaved;
+    $configName = trim(html_entity_decode((string)($sitebrand ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+    if ($configName === '') $configName = 'phpDVDProfiler';
+    $name = $brandNameSaved !== null && $brandNameSaved !== '' ? $brandNameSaved : $configName;
+    $logo = '';
+    $mode = 'config';
+    if ($brandLogoSaved === 'none') {
+        $mode = 'none';
+    } elseif ($brandLogoSaved !== null && preg_match('/^(png|jpg|webp|svg):(\d{1,12})$/D', $brandLogoSaved, $match)) {
+        $logo = catalogueLogoUrl(CATALOGUE_BRAND_LOGO.'.'.$match[1]);
+        if ($logo !== '') {
+            $logo .= '?v='.$match[2];
+            $mode = 'upload';
+        }
+    }
+    if ($mode === 'config') $logo = catalogueLogoUrl($sitelogo ?? '');
+    return ['name'=>$name, 'configName'=>$configName, 'logo'=>$logo, 'mode'=>$mode,
+        'saved'=>$brandNameSaved !== null || $brandLogoSaved !== null];
+}
+
 function updateCredentialsMatch($login, $password): bool {
     global $update_login;
     return is_string($login) && hash_equals((string)$update_login, $login)
@@ -806,20 +846,26 @@ function FindHeadImage($headdir, &$subdirs, &$filename, $UPC = '') {
 }
 
 function HeadImage(&$person, $headdir, &$subdirs, &$filename, $UPC = '') {
-    $filename = $person['fullname'];
-    if ($person['birthyear']) $filename .= " $person[birthyear]";
-    $filename .= '.jpg';
-
-    $imagename = FindHeadImage($headdir, $subdirs, $filename, $UPC);
-
-    if ($imagename == '') {
-        $filename2 = "$person[lastname]_$person[firstname]_$person[middlename]";
-        if ($person['birthyear']) $filename2 .= "_$person[birthyear]";
-        $filename2 .= ".jpg";
-
-        $imagename = FindHeadImage($headdir, $subdirs, $filename2, $UPC);
-        $filename .= " \n$filename2";   // add a space for browsers that don't honor newlines
+    $fullname = $person['fullname'];
+    $underscored = "$person[lastname]_$person[firstname]_$person[middlename]";
+    $birthyear = trim((string)($person['birthyear'] ?? ''));
+    // Exact matches (with birth year) win; files named without the year are a fallback.
+    $candidates = [];
+    if ($birthyear !== '' && $birthyear !== '0') {
+        $candidates[] = "$fullname $birthyear.jpg";
+        $candidates[] = "{$underscored}_$birthyear.jpg";
     }
+    $candidates[] = "$fullname.jpg";
+    $candidates[] = "$underscored.jpg";
+
+    $imagename = '';
+    $tried = [];
+    foreach ($candidates as $candidate) {
+        $imagename = FindHeadImage($headdir, $subdirs, $candidate, $UPC);
+        $tried[] = $candidate;  // FindHeadImage replaces it with the paths it checked
+        if ($imagename != '') break;
+    }
+    $filename = implode(" \n", $tried);   // add a space for browsers that don't honor newlines
     return($imagename);
 }
 
