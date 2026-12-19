@@ -24,6 +24,7 @@ const paths = {
  sort:'M8 20V4L4 8m4-4 4 4m4-4v16l4-4m-4 4-4-4',
  grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
  list:'M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11',
+ table:'M3 4h18v16H3zM3 9h18M3 14.5h18M10 9v11',
  close:'M6 6l12 12M6 18 18 6'
 };
 function icon(key) {
@@ -60,7 +61,10 @@ const types={genre:'genres',format:'format',year:'productionyear',audio:'audio',
 for(const id of ['supplier','tags','locks','releaseYear','purchaseYear'])if($(id))types[id]=id;
 let coverSize=Number(setting('size')??1);
 if(![0,1,2].includes(coverSize))coverSize=1;
-let films=[],limit=48,layout=setting('view')==='list'?'list':'grid',selected;
+const layouts=['grid','list','table'];
+let films=[],limit=48,layout=layouts.includes(setting('view'))?setting('view'):'grid',selected;
+// The compact table shows many more rows per page than the cover views.
+const pageSize=()=>layout==='table'?200:48;
 function poster(f,src=f.cover,rear=false) {
  const box=node('span',null,'poster');
  if(src) {
@@ -111,6 +115,100 @@ function listValue(f,key){
  if(key==='reviewfilm')return +value?value+'/10':labels.unrated;
  if(key==='wishpriority')return labels.PRIORITY+' '+value;
  return value;
+}
+// Compact table: one row per title, columns chosen in the menu and kept in the browser.
+const tableDefaults=['primegenre','purchasedate'];
+const tableFields=new Set(setting('tableFields')?.split(',')??tableDefaults);
+const tableDate=new Intl.DateTimeFormat(locale,{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'});
+function tableColumns(){
+ return Object.keys(labels.tableFields).filter(k=>tableFields.has(k));
+}
+function tableValue(f,key){
+ const value=f[key];
+ if(value==null||value==='')return '';
+ if(key==='runningtime')return duration(value);
+ if(key==='released'||key==='purchasedate'){
+  if(!/^\d{8}$/.test(value))return '';
+  const date=new Date(value.slice(0,4)+'-'+value.slice(4,6)+'-'+value.slice(6));
+  return isNaN(date)?'':tableDate.format(date);
+ }
+ if(key==='collectionnumber')return +value?'#'+value:'';
+ if(key==='reviewfilm')return +value?value+'/10':'';
+ return String(value);
+}
+function sortByColumn(key){
+ const options=[...$('sort').options].map(o=>o.value).filter(v=>v.split('-')[0]===key);
+ if(!options.length)return;
+ const current=$('sort').value;
+ // A second click on the same column flips the direction.
+ $('sort').value=current.split('-')[0]===key?options.find(v=>v!==current)??current:options[0];
+ setting('sort',$('sort').value);
+ render();
+}
+function tableHead(key,direction){
+ const head=node('thead'),row=node('tr');
+ for(const column of ['title',...tableColumns()]){
+  const name=column==='title'?labels.TITLE:labels[labels.tableFields[column]];
+  const cell=node('th',null,'col-'+column);
+  cell.scope='col';
+  // Columns without a sort option (the format icons) get a plain heading.
+  if(![...$('sort').options].some(o=>o.value.split('-')[0]===column)){
+   cell.append(node('span',name,'plainHead'));
+   row.append(cell);
+   continue;
+  }
+  const button=node('button',name);
+  if(column===key){
+   cell.setAttribute('aria-sort',direction==='asc'?'ascending':'descending');
+   button.append(node('span',direction==='asc'?'▲':'▼','sortMark'));
+  }
+  button.onclick=()=>sortByColumn(column);
+  cell.append(button);
+  row.append(cell);
+ }
+ head.append(row);
+ return head;
+}
+function formatCell(f){
+ const cell=node('td',null,'col-format'),icon=labels.formatIcons[f.builtinmediatype];
+ // Custom media types have no classic icon: show their name instead.
+ if(f.custommediatype||!icon){cell.textContent=f.format||'';return cell}
+ const img=node('img',null,icon.endsWith('.svg')?'vector':'');
+ img.src=icon;
+ img.alt=img.title=f.format;
+ img.onerror=()=>cell.replaceChildren(f.format);
+ cell.append(img);
+ return cell;
+}
+function tableRow(f){
+ const row=node('tr'),title=node('th',null,'col-title'),open=node('button',f.title);
+ title.scope='row';
+ if(f.hasVisibleChildren)open.append(node('span','›','boxMark'));
+ open.onclick=e=>{e.stopPropagation();openFilm(f)};
+ title.append(open);
+ row.append(title);
+ for(const column of tableColumns())row.append(column==='format'?formatCell(f):node('td',tableValue(f,column),'col-'+column));
+ row.onclick=()=>openFilm(f);
+ return row;
+}
+function tableHeading(label,count){
+ const row=node('tr',null,'tablePeriod'),cell=node('th');
+ cell.scope='colgroup';
+ cell.colSpan=1+tableColumns().length;
+ cell.append(node('span',label),node('span','('+count.toLocaleString(locale)+')','periodCount'));
+ row.append(cell);
+ return row;
+}
+function filmTable(items,key,direction,count){
+ const table=node('table',null,'filmTable'),body=node('tbody');
+ let odd=false;
+ for(const el of withPeriodHeadings(items,key,count,tableRow,tableHeading)){
+  if(el.classList.contains('tablePeriod'))odd=false;
+  else el.classList.toggle('alt',odd=!odd);
+  body.append(el);
+ }
+ table.append(tableHead(key,direction),body);
+ return table;
 }
 let showFormat=setting('showFormat')!=='0';
 function filmMetadata(f,list=false) {
@@ -200,8 +298,42 @@ function sortComparator(key,direction){
   return direction==='asc'?delta:-delta;
  };
 }
+// Date sorts are split into month sections, like the classic list did.
+const periodFields=new Set(['purchasedate','released']);
+const periodFormat=new Intl.DateTimeFormat(locale,{month:'long',year:'numeric',timeZone:'UTC'});
+function periodKey(value){
+ return /^\d{8}$/.test(value||'')&&+value.slice(0,4)>0&&+value.slice(4,6)>0?value.slice(0,6):'';
+}
+function periodLabel(key){
+ if(!key)return labels.UNKNOWN;
+ const text=periodFormat.format(new Date(Date.UTC(+key.slice(0,4),+key.slice(4,6)-1,1)));
+ return text.charAt(0).toLocaleUpperCase(locale)+text.slice(1);
+}
+function periodHeading(label,count){
+ const heading=node('h2',null,'period');
+ heading.append(node('span',label),node('span','('+count.toLocaleString(locale)+')','periodCount'));
+ return heading;
+}
+function withPeriodHeadings(items,key,count,item=tile,heading=periodHeading){
+ const shown=items.slice(0,count);
+ if(!periodFields.has(key))return shown.map(f=>item(f));
+ // Count the whole month, not only the titles loaded so far.
+ const totals=new Map();
+ for(const f of items){const k=periodKey(f[key]);totals.set(k,(totals.get(k)||0)+1)}
+ const nodes=[];
+ let previous=null;
+ for(const f of shown){
+  const k=periodKey(f[key]);
+  if(k!==previous){
+   nodes.push(heading(periodLabel(k),totals.get(k)));
+   previous=k;
+  }
+  nodes.push(item(f));
+ }
+ return nodes;
+}
 function render(reset=true) {
- if(reset) limit=48;
+ if(reset) limit=pageSize();
  const keys=Object.keys(types).filter(k=>$(k).value);
  $('clearQuery').hidden=!$('query').value;
  $('badge').textContent=keys.length+['titleOnly','editionText',...personFields].filter(id=>$(id).value.trim()).length||'';
@@ -229,14 +361,14 @@ function render(reset=true) {
  }
  galleryFilms=items;
  $('films').className=layout+' size'+coverSize;
- $('films').replaceChildren(...items.slice(0,limit).map(tile));
+ $('films').replaceChildren(...(layout==='table'?[filmTable(items,key,direction,limit)]:withPeriodHeadings(items,key,limit)));
  $('count').textContent=pendingSearch?'…':titleCount(items.length);
  $('more').hidden=items.length<=limit;
  $('empty').hidden=!!items.length||!!pendingSearch;
- for(const id of ['grid','list']) $(id).setAttribute('aria-pressed',String(layout===id));
+ for(const id of layouts) $(id).setAttribute('aria-pressed',String(layout===id));
 }
-for(const id of ['grid','list']) $(id).onclick=()=>{layout=id;setting('view',id);render()};
-$('more').onclick=()=>{limit+=48;render(false)};
+for(const id of layouts) $(id).onclick=()=>{layout=id;setting('view',id);render()};
+$('more').onclick=()=>{limit+=pageSize();render(false)};
 $('editionText').oninput=$('titleOnly').oninput=$('query').oninput=()=>render();
 $('clearQuery').onclick=()=>{
  $('query').value='';

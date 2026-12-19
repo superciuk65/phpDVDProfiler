@@ -79,6 +79,36 @@ input::placeholder{color:var(--secondary)}
 .list .tile{gap:18px;padding:14px 0;border-bottom:1px solid var(--border);border-radius:0;align-items:center}
 .list .poster{width:66px;flex:none;border-radius:6px}
 .list .caption{padding:0}
+.period{grid-column:1/-1;display:flex;align-items:baseline;gap:8px;margin:0;padding:22px 0 8px;border-bottom:2px solid var(--accent);font:600 19px/1.3 var(--film-title);color:var(--ink)}
+.period:first-child{padding-top:0}
+.grid .period{margin-bottom:-8px}
+.periodCount{color:var(--ink);font-weight:400}
+/* Compact table: many titles at a glance, like the classic list. */
+#films.table{display:block}
+.filmTable{width:100%;border-collapse:collapse;font-size:14px;line-height:1.3}
+.filmTable thead th{position:sticky;top:0;z-index:1;background:var(--paper);border-bottom:2px solid var(--border);padding:0;text-align:left}
+.filmTable thead button{min-height:38px;width:100%;justify-content:flex-start;gap:6px;padding:0 10px;font-size:13px;color:var(--secondary);border-radius:0;white-space:nowrap}
+.filmTable thead [aria-sort] button{color:var(--accent)}
+.sortMark{font-size:10px}
+.filmTable thead .plainHead{display:block;padding:0 6px;font-size:13px;font-weight:600;color:var(--secondary);white-space:nowrap;text-align:center}
+.filmTable tbody tr:not(.tablePeriod){cursor:pointer;border-bottom:1px solid var(--border)}
+.filmTable tbody tr.alt{background:var(--soft)}
+.filmTable td,.filmTable tbody th{padding:3px 10px;vertical-align:top;text-align:left;font-weight:400}
+.filmTable td{color:var(--secondary);white-space:nowrap}
+.filmTable .col-title{width:100%}
+.filmTable tbody .col-title button{display:inline;min-height:0;padding:0;text-align:left;font:500 14px/1.3 var(--film-title);color:var(--ink);overflow-wrap:anywhere}
+.filmTable .col-format{text-align:center;padding-left:4px;padding-right:4px}
+.filmTable .col-format img{display:inline-block;width:auto;height:auto;max-width:none;flex:none;object-fit:none;vertical-align:middle}
+.filmTable .col-format img.vector{width:22px;height:22px;object-fit:contain}
+.dark .filmTable .col-format img[src$="formats/dvd.svg"]{filter:invert(1)}
+.boxMark{color:var(--accent);margin-left:6px;font-weight:700}
+.filmTable .col-purchasedate,.filmTable .col-released,.filmTable .col-runningtime,.filmTable .col-productionyear,.filmTable .col-collectionnumber,.filmTable .col-reviewfilm{text-align:right}
+.filmTable thead .col-purchasedate button,.filmTable thead .col-released button,.filmTable thead .col-runningtime button,.filmTable thead .col-productionyear button,.filmTable thead .col-collectionnumber button,.filmTable thead .col-reviewfilm button{justify-content:flex-end}
+.filmTable tr.tablePeriod th{padding:14px 10px 4px;border-bottom:2px solid var(--accent);font:600 17px/1.3 var(--film-title);color:var(--ink);text-align:left}
+.filmTable tr.tablePeriod:first-child th{padding-top:10px}
+.filmTable tr.tablePeriod .periodCount{margin-left:8px}
+@media(hover:hover){.filmTable tbody tr:not(.tablePeriod):hover{background:var(--tint)}.filmTable tbody tr:not(.tablePeriod):hover .col-title button{color:var(--accent)}}
+@media(max-width:700px){.filmTable{font-size:13px}.filmTable .col-title{width:auto}.filmTable td,.filmTable tbody th{padding:3px 6px}.filmTable td{white-space:normal}.filmTable tbody .col-title button{font-size:14px}.filmTable thead button{padding:0 6px}}
 
 #more,#clear{margin:16px auto 42px;padding:0 24px}
 #empty{text-align:center;padding:56px 0}
@@ -337,6 +367,13 @@ h1{font-size:clamp(27px,8.4vw,36px)}.heading{gap:10px;justify-content:space-betw
 :is(.filmPanel,.filmDirection) .companyLink:hover,:is(.filmPanel,.filmDirection) .companyLink:focus-visible{text-decoration:underline;text-underline-offset:3px}
 #menuPage label[hidden]{display:none}
 #menuPage .listFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));min-width:0;border:1px solid var(--border);border-radius:12px;margin:0 0 16px;padding:8px 12px}
+#menuPage .fieldTabs{min-width:0;border:1px solid var(--border);border-radius:12px;margin:0 0 16px;padding:4px 12px 8px}
+.fieldTabs legend{font-weight:600;padding:0 6px}
+#menuPage .fieldTabs .statsSwitch{display:flex;margin:6px 0 4px}
+#menuPage .fieldTabs .statsSwitch button{width:auto;margin:0;padding:0 18px;justify-content:center;background:none;color:var(--secondary);font-weight:600}
+#menuPage .fieldTabs .statsSwitch [aria-pressed=true]{background:var(--accent);color:#fff}
+.dark #menuPage .fieldTabs .statsSwitch [aria-pressed=true]{color:#241914}
+#menuPage .fieldTabs .listFields{border:0;margin:0;padding:0}
 .listFields legend{font-weight:600;padding:0 6px}
 #menuPage .listFields label{display:flex;align-items:center;gap:8px;cursor:pointer;min-height:44px;margin:0;font-weight:400}
 .listFields input{width:18px;height:18px;flex:none}

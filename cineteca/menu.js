@@ -28,7 +28,7 @@
   return select;
  }
  function preferences(root){
-  choice(root,labels.library,[['grid',labels.grid],['list',labels.list]],layout,v=>$(v).click());
+  choice(root,labels.library,[['grid',labels.grid],['list',labels.list],['table',labels.table]],layout,v=>$(v).click());
   choice(root,labels.COVERS,[labels.small,labels.medium,labels.large].map((name,i)=>[String(i),name]),String(coverSize),v=>{
    coverSize=Number(v);
    setting('size',v);
@@ -63,23 +63,38 @@
    second.value=secondarySort();
   }
   updateSecondary();
-  const fields=node('fieldset',null,'listFields');
-  fields.append(node('legend',labels.list));
-  for(const [key,name] of Object.entries(labels.listFields)){
-   const label=node('label',labels[name]),box=node('input');
-   box.type='checkbox';
-   box.value=key;
-   box.checked=listFields.has(key);
-   box.onchange=()=>{
-    if(box.checked)listFields.add(key);
-    else listFields.delete(key);
-    setting('listFields',[...listFields].join(','));
-    if(layout==='list')render();
-   };
-   label.prepend(box);
-   fields.append(label);
+  // One box with a tab per view keeps the preferences short.
+  const fieldBox=node('fieldset',null,'fieldTabs'),fieldSwitch=node('div',null,'switch statsSwitch');
+  fieldBox.append(node('legend',labels.shownFields),fieldSwitch);
+  root.append(fieldBox);
+  const fieldPanes=[];
+  function fieldChoice(title,chosen,storage,view,options=labels.listFields){
+   const fields=node('div',null,'listFields');
+   const tab=node('button',title);
+   tab.type='button';
+   fieldPanes.push([tab,fields,view]);
+   tab.onclick=()=>{for(const [t,pane] of fieldPanes){t.setAttribute('aria-pressed',String(t===tab));pane.hidden=t!==tab}};
+   fieldSwitch.append(tab);
+   for(const [key,name] of Object.entries(options)){
+    const label=node('label',labels[name]),box=node('input');
+    box.type='checkbox';
+    box.value=key;
+    box.checked=chosen.has(key);
+    box.onchange=()=>{
+     if(box.checked)chosen.add(key);
+     else chosen.delete(key);
+     setting(storage,[...chosen].join(','));
+     if(layout===view)render();
+    };
+    label.prepend(box);
+    fields.append(label);
+   }
+   fieldBox.append(fields);
   }
-  root.append(fields);
+  fieldChoice(labels.list,listFields,'listFields','list');
+  fieldChoice(labels.table,tableFields,'tableFields','table',labels.tableFields);
+  // Open the tab of the view in use, the list otherwise.
+  (fieldPanes.find(([,,view])=>view===layout)??fieldPanes[0])[0].click();
   const toggle=action($('theme').title,()=>{$('theme').click();toggle.textContent=$('theme').title});
   root.append(toggle);
  }
