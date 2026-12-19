@@ -17,7 +17,8 @@ svg{flex:none}
 header{background:var(--paper);border-bottom:1px solid var(--border)}
 .bar{height:76px;gap:clamp(26px,5vw,76px)}
 .brand{font-size:25px;font-weight:750;letter-spacing:-1.1px;gap:11px}
-#siteLogo{width:37px;height:37px;object-fit:contain}
+#siteLogo{width:auto;max-width:min(180px,40vw);height:37px;object-fit:contain}
+.brand{min-width:0}.brand span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #siteLogo:not([hidden])+svg{display:none}
 nav{height:100%;gap:26px}
 nav button{height:100%;position:relative;font-size:14px;color:var(--secondary)}
@@ -79,6 +80,36 @@ input::placeholder{color:var(--secondary)}
 .list .tile{gap:18px;padding:14px 0;border-bottom:1px solid var(--border);border-radius:0;align-items:center}
 .list .poster{width:66px;flex:none;border-radius:6px}
 .list .caption{padding:0}
+.period{grid-column:1/-1;display:flex;align-items:baseline;gap:8px;margin:0;padding:22px 0 8px;border-bottom:2px solid var(--accent);font:600 19px/1.3 var(--film-title);color:var(--ink)}
+.period:first-child{padding-top:0}
+.grid .period{margin-bottom:-8px}
+.periodCount{color:var(--ink);font-weight:400}
+/* Compact table: many titles at a glance, like the classic list. */
+#films.table{display:block}
+.filmTable{width:100%;border-collapse:collapse;font-size:14px;line-height:1.3}
+.filmTable thead th{position:sticky;top:0;z-index:1;background:var(--paper);border-bottom:2px solid var(--border);padding:0;text-align:left}
+.filmTable thead button{min-height:38px;width:100%;justify-content:flex-start;gap:6px;padding:0 10px;font-size:13px;color:var(--secondary);border-radius:0;white-space:nowrap}
+.filmTable thead [aria-sort] button{color:var(--accent)}
+.sortMark{font-size:10px}
+.filmTable thead .plainHead{display:block;padding:0 6px;font-size:13px;font-weight:600;color:var(--secondary);white-space:nowrap;text-align:center}
+.filmTable tbody tr:not(.tablePeriod){cursor:pointer;border-bottom:1px solid var(--border)}
+.filmTable tbody tr.alt{background:var(--soft)}
+.filmTable td,.filmTable tbody th{padding:3px 10px;vertical-align:top;text-align:left;font-weight:400}
+.filmTable td{color:var(--secondary);white-space:nowrap}
+.filmTable .col-title{width:100%}
+.filmTable tbody .col-title button{display:inline;min-height:0;padding:0;text-align:left;font:500 14px/1.3 var(--film-title);color:var(--ink);overflow-wrap:anywhere}
+.filmTable .col-format{text-align:center;padding-left:4px;padding-right:4px}
+.filmTable .col-format img{display:inline-block;width:auto;height:auto;max-width:none;flex:none;object-fit:none;vertical-align:middle}
+.filmTable .col-format img.vector{width:22px;height:22px;object-fit:contain}
+.dark .filmTable .col-format img[src$="formats/dvd.svg"]{filter:invert(1)}
+.boxMark{color:var(--accent);margin-left:6px;font-weight:700}
+.filmTable .col-purchasedate,.filmTable .col-released,.filmTable .col-runningtime,.filmTable .col-productionyear,.filmTable .col-collectionnumber,.filmTable .col-reviewfilm{text-align:right}
+.filmTable thead .col-purchasedate button,.filmTable thead .col-released button,.filmTable thead .col-runningtime button,.filmTable thead .col-productionyear button,.filmTable thead .col-collectionnumber button,.filmTable thead .col-reviewfilm button{justify-content:flex-end}
+.filmTable tr.tablePeriod th{padding:14px 10px 4px;border-bottom:2px solid var(--accent);font:600 17px/1.3 var(--film-title);color:var(--ink);text-align:left}
+.filmTable tr.tablePeriod:first-child th{padding-top:10px}
+.filmTable tr.tablePeriod .periodCount{margin-left:8px}
+@media(hover:hover){.filmTable tbody tr:not(.tablePeriod):hover{background:var(--tint)}.filmTable tbody tr:not(.tablePeriod):hover .col-title button{color:var(--accent)}}
+@media(max-width:700px){.filmTable{font-size:13px}.filmTable .col-title{width:auto}.filmTable td,.filmTable tbody th{padding:3px 6px}.filmTable td{white-space:normal}.filmTable tbody .col-title button{font-size:14px}.filmTable thead button{padding:0 6px}}
 
 #more,#clear{margin:16px auto 42px;padding:0 24px}
 #empty{text-align:center;padding:56px 0}
@@ -103,7 +134,7 @@ h3{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--seco
 .grid.size0{grid-template-columns:repeat(5,minmax(0,1fr))}.toolbar{gap:9px}.grid{row-gap:24px}.heading{margin:30px 0 22px}
 }
 @media(max-width:700px){
-.wrap{width:91%}.bar{flex-wrap:wrap;height:auto;gap:0}.brand{font-size:22px;height:62px}.brand svg,#siteLogo{width:32px;height:32px}
+.wrap{width:91%}.bar{flex-wrap:wrap;height:auto;gap:0}.brand{font-size:22px;height:62px}.brand svg{width:32px;height:32px}#siteLogo{height:32px}.brand{max-width:calc(100% - 120px)}
 nav{order:3;flex:0 0 100%;height:46px;gap:0}nav button{width:50%}.tools{gap:6px}#theme{border:0}
 h1{font-size:clamp(27px,8.4vw,36px)}.heading{gap:10px;justify-content:space-between;margin:24px 0 17px}#count{font-size:12px;margin:0;padding:4px 9px}
 .toolbar{flex-wrap:wrap;gap:10px 7px;margin-bottom:20px}.toolbar>*{height:46px;font-size:13px}
@@ -337,6 +368,13 @@ h1{font-size:clamp(27px,8.4vw,36px)}.heading{gap:10px;justify-content:space-betw
 :is(.filmPanel,.filmDirection) .companyLink:hover,:is(.filmPanel,.filmDirection) .companyLink:focus-visible{text-decoration:underline;text-underline-offset:3px}
 #menuPage label[hidden]{display:none}
 #menuPage .listFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));min-width:0;border:1px solid var(--border);border-radius:12px;margin:0 0 16px;padding:8px 12px}
+#menuPage .fieldTabs{min-width:0;border:1px solid var(--border);border-radius:12px;margin:0 0 16px;padding:4px 12px 8px}
+.fieldTabs legend{font-weight:600;padding:0 6px}
+#menuPage .fieldTabs .statsSwitch{display:flex;margin:6px 0 4px}
+#menuPage .fieldTabs .statsSwitch button{width:auto;margin:0;padding:0 18px;justify-content:center;background:none;color:var(--secondary);font-weight:600}
+#menuPage .fieldTabs .statsSwitch [aria-pressed=true]{background:var(--accent);color:#fff}
+.dark #menuPage .fieldTabs .statsSwitch [aria-pressed=true]{color:#241914}
+#menuPage .fieldTabs .listFields{border:0;margin:0;padding:0}
 .listFields legend{font-weight:600;padding:0 6px}
 #menuPage .listFields label{display:flex;align-items:center;gap:8px;cursor:pointer;min-height:44px;margin:0;font-weight:400}
 .listFields input{width:18px;height:18px;flex:none}
@@ -347,3 +385,16 @@ h1{font-size:clamp(27px,8.4vw,36px)}.heading{gap:10px;justify-content:space-betw
 .flagRow{display:flex;align-items:center;gap:8px;overflow-wrap:anywhere}
 .flagRow+.flagRow{margin-top:5px}
 .flagRow img{flex:none;width:22px;height:15px;object-fit:contain}
+
+/* Menu > Appearance */
+.brandSample{display:flex;align-items:center;gap:11px;padding:14px 16px;margin-bottom:16px;background:var(--paper);border:1px solid var(--border);border-radius:12px;font-size:22px;font-weight:750;letter-spacing:-1px;min-width:0}
+.brandSample strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brandMark{display:flex;flex:none}.brandMark svg{width:37px;height:37px}
+.brandMark img{height:37px;width:auto;max-width:180px;object-fit:contain}
+#menu .xmlDrop small{display:block;max-width:none;margin-top:8px;font-weight:400;text-align:center;color:var(--secondary)}
+#menuPage .brandSample+p{display:block;margin:0 0 16px;color:var(--secondary);font-size:14px}
+#menuPage .xmlDrop.disabled{opacity:.55;cursor:not-allowed}
+#menuPage .brandWarning{display:block;background:#fff3d4;color:#754605;border-radius:8px;padding:9px 12px;font-size:14px}
+.dark #menuPage .brandWarning{background:#423218;color:#ffdd92}
+#menuPage .brandForm{margin-top:26px;padding-top:22px;border-top:1px solid var(--border)}
+#menuPage .brandForm h3{margin:0 0 14px;font-size:16px;color:var(--accent)}
