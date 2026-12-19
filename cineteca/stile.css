@@ -83,6 +83,27 @@ input::placeholder{color:var(--secondary)}
 .period:first-child{padding-top:0}
 .grid .period{margin-bottom:-8px}
 .periodCount{color:var(--ink);font-weight:400}
+/* Compact table: many titles at a glance, like the classic list. */
+#films.table{display:block}
+.filmTable{width:100%;border-collapse:collapse;font-size:14px;line-height:1.3}
+.filmTable thead th{position:sticky;top:0;z-index:1;background:var(--paper);border-bottom:2px solid var(--border);padding:0;text-align:left}
+.filmTable thead button{min-height:38px;width:100%;justify-content:flex-start;gap:6px;padding:0 10px;font-size:13px;color:var(--secondary);border-radius:0;white-space:nowrap}
+.filmTable thead [aria-sort] button{color:var(--accent)}
+.sortMark{font-size:10px}
+.filmTable tbody tr:not(.tablePeriod){cursor:pointer;border-bottom:1px solid var(--border)}
+.filmTable tbody tr.alt{background:var(--soft)}
+.filmTable td,.filmTable tbody th{padding:3px 10px;vertical-align:top;text-align:left;font-weight:400}
+.filmTable td{color:var(--secondary);white-space:nowrap}
+.filmTable .col-title{width:100%}
+.filmTable tbody .col-title button{display:inline;min-height:0;padding:0;text-align:left;font:500 14px/1.3 var(--film-title);color:var(--ink);overflow-wrap:anywhere}
+.boxMark{color:var(--accent);margin-left:6px;font-weight:700}
+.filmTable .col-purchasedate,.filmTable .col-released,.filmTable .col-runningtime,.filmTable .col-productionyear,.filmTable .col-collectionnumber,.filmTable .col-reviewfilm{text-align:right}
+.filmTable thead .col-purchasedate button,.filmTable thead .col-released button,.filmTable thead .col-runningtime button,.filmTable thead .col-productionyear button,.filmTable thead .col-collectionnumber button,.filmTable thead .col-reviewfilm button{justify-content:flex-end}
+.filmTable tr.tablePeriod th{padding:14px 10px 4px;border-bottom:2px solid var(--accent);font:600 17px/1.3 var(--film-title);color:var(--ink);text-align:left}
+.filmTable tr.tablePeriod:first-child th{padding-top:10px}
+.filmTable tr.tablePeriod .periodCount{margin-left:8px}
+@media(hover:hover){.filmTable tbody tr:not(.tablePeriod):hover{background:var(--tint)}.filmTable tbody tr:not(.tablePeriod):hover .col-title button{color:var(--accent)}}
+@media(max-width:700px){.filmTable{font-size:13px}.filmTable .col-title{width:auto}.filmTable td,.filmTable tbody th{padding:3px 6px}.filmTable td{white-space:normal}.filmTable tbody .col-title button{font-size:14px}.filmTable thead button{padding:0 6px}}
 
 #more,#clear{margin:16px auto 42px;padding:0 24px}
 #empty{text-align:center;padding:56px 0}

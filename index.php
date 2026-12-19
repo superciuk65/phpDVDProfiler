@@ -646,6 +646,7 @@ if ($canSortReview) $sortFields['reviewfilm']='REVIEWFILM';
 if ($canSortPurchase) $sortFields['purchasedate']='PURCHASEDATE';
 if ($shelf === 'wishlist') $sortFields['wishpriority']='PRIORITY';
 $labels['listFields'] = array_diff_key($sortFields, ['title'=>true]);
+$labels['table'] ??= ['it'=>'Tabella', 'en'=>'Table'][$pageLanguage] ?? 'Table';
 $labels['thenSort'] = ['it'=>'A parità, ordina per', 'en'=>'Then sort by'][$pageLanguage] ?? ($labels['sort'].' (2)');
 $labels['languages'] = array_map('catalogueText', $alang_translation);
 $labels['genreNames'] = array_map('catalogueText', $genre_translation);
@@ -655,10 +656,10 @@ $t = static fn($key) => catalogueHtml($labels[$key]);
 <html lang="<?= catalogueHtml($pageLanguage) ?>"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= $siteHeading ?> · phpDVDProfiler</title>
-<link rel="stylesheet" href="cineteca/stile.css?v=months2">
+<link rel="stylesheet" href="cineteca/stile.css?v=table1">
 <script type="application/json" id="catalogueLabels"><?= json_encode($labels, JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE) ?></script>
-<script defer src="cineteca/app.js?v=months2"></script>
-<script defer src="cineteca/menu.js?v=zoom1"></script>
+<script defer src="cineteca/app.js?v=table1"></script>
+<script defer src="cineteca/menu.js?v=table1"></script>
 </head><body>
 <header><div class="wrap bar">
 <a class="brand" href="index.php?shelf=<?= $defaultShelf ?>">
@@ -695,7 +696,7 @@ foreach ($sortFields as $field=>$label):
 <option value="<?= $field ?>-<?= $direction ?>"><?= $suffix ?> <?= $t($label) ?></option>
 <?php endforeach; endforeach; ?>
 </select></label>
-<div class="switch"><button id="grid" aria-label="<?= $t('grid') ?>" aria-pressed="true"><i data-i="grid"></i></button><button id="list" aria-label="<?= $t('list') ?>" aria-pressed="false"><i data-i="list"></i></button></div>
+<div class="switch"><button id="grid" aria-label="<?= $t('grid') ?>" aria-pressed="true"><i data-i="grid"></i></button><button id="list" aria-label="<?= $t('list') ?>" aria-pressed="false"><i data-i="list"></i></button><button id="table" aria-label="<?= $t('table') ?>" aria-pressed="false"><i data-i="table"></i></button></div>
 </div>
 <div id="panel" hidden>
 <label><?= $t('GENRE') ?><select id="genre"></select></label><label><?= $t('FORMAT') ?><select id="format"></select></label><label><?= $t('productionYear') ?><select id="year"></select></label>
