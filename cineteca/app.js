@@ -121,7 +121,7 @@ const tableDefaults=['primegenre','purchasedate'];
 const tableFields=new Set(setting('tableFields')?.split(',')??tableDefaults);
 const tableDate=new Intl.DateTimeFormat(locale,{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'});
 function tableColumns(){
- return Object.keys(labels.listFields).filter(k=>tableFields.has(k));
+ return Object.keys(labels.tableFields).filter(k=>tableFields.has(k));
 }
 function tableValue(f,key){
  const value=f[key];
@@ -148,9 +148,16 @@ function sortByColumn(key){
 function tableHead(key,direction){
  const head=node('thead'),row=node('tr');
  for(const column of ['title',...tableColumns()]){
-  const name=column==='title'?labels.TITLE:labels[labels.listFields[column]];
-  const cell=node('th',null,'col-'+column),button=node('button',name);
+  const name=column==='title'?labels.TITLE:labels[labels.tableFields[column]];
+  const cell=node('th',null,'col-'+column);
   cell.scope='col';
+  // Columns without a sort option (the format icons) get a plain heading.
+  if(![...$('sort').options].some(o=>o.value.split('-')[0]===column)){
+   cell.append(node('span',name,'plainHead'));
+   row.append(cell);
+   continue;
+  }
+  const button=node('button',name);
   if(column===key){
    cell.setAttribute('aria-sort',direction==='asc'?'ascending':'descending');
    button.append(node('span',direction==='asc'?'▲':'▼','sortMark'));
@@ -162,6 +169,17 @@ function tableHead(key,direction){
  head.append(row);
  return head;
 }
+function formatCell(f){
+ const cell=node('td',null,'col-format'),icon=labels.formatIcons[f.builtinmediatype];
+ // Custom media types have no classic icon: show their name instead.
+ if(f.custommediatype||!icon){cell.textContent=f.format||'';return cell}
+ const img=node('img',null,icon.endsWith('.svg')?'vector':'');
+ img.src=icon;
+ img.alt=img.title=f.format;
+ img.onerror=()=>cell.replaceChildren(f.format);
+ cell.append(img);
+ return cell;
+}
 function tableRow(f){
  const row=node('tr'),title=node('th',null,'col-title'),open=node('button',f.title);
  title.scope='row';
@@ -169,7 +187,7 @@ function tableRow(f){
  open.onclick=e=>{e.stopPropagation();openFilm(f)};
  title.append(open);
  row.append(title);
- for(const column of tableColumns())row.append(node('td',tableValue(f,column),'col-'+column));
+ for(const column of tableColumns())row.append(column==='format'?formatCell(f):node('td',tableValue(f,column),'col-'+column));
  row.onclick=()=>openFilm(f);
  return row;
 }
