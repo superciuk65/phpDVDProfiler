@@ -647,6 +647,17 @@ if ($canSortPurchase) $sortFields['purchasedate']='PURCHASEDATE';
 if ($shelf === 'wishlist') $sortFields['wishpriority']='PRIORITY';
 $labels['listFields'] = array_diff_key($sortFields, ['title'=>true]);
 $labels['table'] ??= ['it'=>'Tabella', 'en'=>'Table'][$pageLanguage] ?? 'Table';
+// The table can show the classic format icons (DVD, HD DVD, Blu-ray, 4K UHD).
+$labels['tableFields'] = ['format'=>'FORMAT'] + $labels['listFields'];
+// Optional local SVG icons in gfx/formats/ (not in the repository) replace the classic ones.
+$vectorFormats = [MEDIA_TYPE_DVD=>'dvd', MEDIA_TYPE_BLURAY=>'bluray', MEDIA_TYPE_BLURAY_DVD=>'bluray',
+    MEDIA_TYPE_ULTRAHD=>'4k', MEDIA_TYPE_ULTRAHD_BLURAY=>'4k', MEDIA_TYPE_ULTRAHD_BLURAY_DVD=>'4k'];
+$labels['formatIcons'] = [];
+foreach ($MediaTypes as $type=>$settings) {
+    $vector = isset($vectorFormats[$type]) ? 'gfx/formats/'.$vectorFormats[$type].'.svg' : '';
+    $path = $vector !== '' && is_file(__DIR__.'/'.$vector) ? $vector : ($settings['FormatIcon'] ?? '');
+    if ($type && $path !== '' && is_file(__DIR__.'/'.$path)) $labels['formatIcons'][$type] = $path;
+}
 $labels['shownFields'] ??= ['it'=>'Campi da mostrare', 'en'=>'Fields to show'][$pageLanguage] ?? 'Fields to show';
 $labels['thenSort'] = ['it'=>'A parità, ordina per', 'en'=>'Then sort by'][$pageLanguage] ?? ($labels['sort'].' (2)');
 $labels['languages'] = array_map('catalogueText', $alang_translation);
@@ -657,10 +668,10 @@ $t = static fn($key) => catalogueHtml($labels[$key]);
 <html lang="<?= catalogueHtml($pageLanguage) ?>"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= $siteHeading ?> · phpDVDProfiler</title>
-<link rel="stylesheet" href="cineteca/stile.css?v=table3">
+<link rel="stylesheet" href="cineteca/stile.css?v=format1">
 <script type="application/json" id="catalogueLabels"><?= json_encode($labels, JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE) ?></script>
-<script defer src="cineteca/app.js?v=table1"></script>
-<script defer src="cineteca/menu.js?v=table2"></script>
+<script defer src="cineteca/app.js?v=format1"></script>
+<script defer src="cineteca/menu.js?v=format1"></script>
 </head><body>
 <header><div class="wrap bar">
 <a class="brand" href="index.php?shelf=<?= $defaultShelf ?>">

@@ -68,14 +68,14 @@
   fieldBox.append(node('legend',labels.shownFields),fieldSwitch);
   root.append(fieldBox);
   const fieldPanes=[];
-  function fieldChoice(title,chosen,storage,view){
+  function fieldChoice(title,chosen,storage,view,options=labels.listFields){
    const fields=node('div',null,'listFields');
    const tab=node('button',title);
    tab.type='button';
    fieldPanes.push([tab,fields,view]);
    tab.onclick=()=>{for(const [t,pane] of fieldPanes){t.setAttribute('aria-pressed',String(t===tab));pane.hidden=t!==tab}};
    fieldSwitch.append(tab);
-   for(const [key,name] of Object.entries(labels.listFields)){
+   for(const [key,name] of Object.entries(options)){
     const label=node('label',labels[name]),box=node('input');
     box.type='checkbox';
     box.value=key;
@@ -92,7 +92,7 @@
    fieldBox.append(fields);
   }
   fieldChoice(labels.list,listFields,'listFields','list');
-  fieldChoice(labels.table,tableFields,'tableFields','table');
+  fieldChoice(labels.table,tableFields,'tableFields','table',labels.tableFields);
   // Open the tab of the view in use, the list otherwise.
   (fieldPanes.find(([,,view])=>view===layout)??fieldPanes[0])[0].click();
   const toggle=action($('theme').title,()=>{$('theme').click();toggle.textContent=$('theme').title});
