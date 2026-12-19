@@ -424,6 +424,7 @@
     }
     status.textContent='';
     controls[0].focus();
+    if(!form.nextElementSibling)queueMicrotask(()=>brand(root,form));
    }catch{
     for(const input of form.querySelectorAll('input'))input.parentElement.hidden=false;
     status.textContent=labels.privacyError;
@@ -435,20 +436,21 @@
   }
   form.onsubmit=e=>{e.preventDefault();submit(controls.length?'privacySave':'privacyRead')};
  }
- function brand(root){
-  const form=node('form',null,'menuForm'),status=node('p'),fields=node('div');
+ // Appearance section shown under Privacy once the administrator has logged in there.
+ function brand(root,credentials){
+  const form=node('form',null,'menuForm brandForm'),status=node('p'),fields=node('div');
   form.method='post';
   status.setAttribute('role','status');
-  const login=node('button',labels.privacyOpen,'primary');
-  for(const input of $('updateForm').content.querySelectorAll('input[name^="auth_"]'))
-   form.append(input.parentElement.cloneNode(true));
-  form.append(login,fields,status);
+  for(const input of credentials.querySelectorAll('input[name^="auth_"]')){
+   const copy=node('input');
+   Object.assign(copy,{type:'hidden',name:input.name,value:input.value});
+   form.append(copy);
+  }
+  form.append(node('h3',labels.brand),fields,status);
   root.append(form);
   const errors={name:labels.brandBadName,image:labels.brandBadImage,size:labels.brandTooBig,write:labels.brandNotWritable};
   let data=null,mode='keep',preview=null;
   function editor(){
-   login.remove();
-   for(const input of form.querySelectorAll('input'))input.parentElement.hidden=true;
    const sample=node('div',null,'brandSample'),mark=node('span',null,'brandMark'),title=node('strong');
    sample.append(mark,title);
    const nameLabel=node('label',labels.brandName),name=node('input');
@@ -506,7 +508,6 @@
    }
    name.oninput();
    show('keep');
-   name.focus();
   }
   async function submit(source){
    if(busy)return;
@@ -532,7 +533,6 @@
     status.textContent='';
     editor();
    }catch(e){
-    if(!data)for(const input of form.querySelectorAll('input'))input.parentElement.hidden=false;
     status.textContent=errors[e.message]||labels.privacyError;
    }
    finally{
@@ -540,14 +540,15 @@
     disabled.forEach(el=>{if(el.isConnected)el.disabled=false});
    }
   }
-  form.onsubmit=e=>{e.preventDefault();submit(data?'brandSave':'brandRead')};
+  form.onsubmit=e=>{e.preventDefault();if(data)submit('brandSave')};
+  return submit('brandRead');
  }
  function about(root){
   const content=$('aboutApp').content.cloneNode(true);
   content.querySelectorAll('[data-i]').forEach(i=>i.innerHTML=icon(i.dataset.i));
   root.append(content);
  }
- const pages={about,privacy,brand,preferences,languages,watched,choose,front:r=>gallery(r,false),back:r=>gallery(r,true),
+ const pages={about,privacy,preferences,languages,watched,choose,front:r=>gallery(r,false),back:r=>gallery(r,true),
   update:r=>administration(r,false),upload:r=>administration(r,true)};
  for(const button of home.querySelectorAll('[data-page]'))button.onclick=async()=>{
   const key=button.dataset.page;

@@ -649,10 +649,10 @@ $t = static fn($key) => catalogueHtml($labels[$key]);
 <html lang="<?= catalogueHtml($pageLanguage) ?>"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= $siteHeading === $siteBrand ? $siteHeading : $siteHeading.' · '.$siteBrand ?></title>
-<link rel="stylesheet" href="cineteca/stile.css?v=brand1">
+<link rel="stylesheet" href="cineteca/stile.css?v=brand2">
 <script type="application/json" id="catalogueLabels"><?= json_encode($labels, JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE) ?></script>
 <script defer src="cineteca/app.js?v=table1"></script>
-<script defer src="cineteca/menu.js?v=brand1"></script>
+<script defer src="cineteca/menu.js?v=brand2"></script>
 </head><body>
 <header><div class="wrap bar">
 <a class="brand" href="index.php?shelf=<?= $defaultShelf ?>">

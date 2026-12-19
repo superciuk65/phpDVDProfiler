@@ -11,7 +11,7 @@ This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](ht
 - Open a director-only filmography from each director name in the film details and Credits.
 - Group the catalogue into month sections, with the number of titles, when sorting by purchase or release date. Offer purchase date sorting and the purchase year filter to every visitor, as the classic list did; prices stay private.
 - Add a compact table view next to grid and list: one row per title, sortable column headers, month sections and 200 rows per page. Choose the list and table fields under tabs in the preferences; the choice stays in the browser.
-- Change the header name and logo from Menu > Appearance with the update credentials. Uploaded PNG, JPEG or WebP logos are checked, re-encoded and scaled to 256 pixels; `$sitebrand` sets the default name.
+- Change the header name and logo in a new Appearance section under Menu > Privacy, with the update credentials. Rename the Italian Riservatezza menu entry to Privacy. Uploaded PNG, JPEG or WebP logos are checked, re-encoded and scaled to 256 pixels; `$sitebrand` sets the default name.
 
 ## 1.0.1
 
