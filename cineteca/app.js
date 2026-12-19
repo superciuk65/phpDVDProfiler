@@ -200,6 +200,37 @@ function sortComparator(key,direction){
   return direction==='asc'?delta:-delta;
  };
 }
+// Date sorts are split into month sections, like the classic list did.
+const periodFields=new Set(['purchasedate','released']);
+const periodFormat=new Intl.DateTimeFormat(locale,{month:'long',year:'numeric',timeZone:'UTC'});
+function periodKey(value){
+ return /^\d{8}$/.test(value||'')&&+value.slice(0,4)>0&&+value.slice(4,6)>0?value.slice(0,6):'';
+}
+function periodLabel(key){
+ if(!key)return labels.UNKNOWN;
+ const text=periodFormat.format(new Date(Date.UTC(+key.slice(0,4),+key.slice(4,6)-1,1)));
+ return text.charAt(0).toLocaleUpperCase(locale)+text.slice(1);
+}
+function withPeriodHeadings(items,key,count){
+ const shown=items.slice(0,count);
+ if(!periodFields.has(key))return shown.map(tile);
+ // Count the whole month, not only the titles loaded so far.
+ const totals=new Map();
+ for(const f of items){const k=periodKey(f[key]);totals.set(k,(totals.get(k)||0)+1)}
+ const nodes=[];
+ let previous=null;
+ for(const f of shown){
+  const k=periodKey(f[key]);
+  if(k!==previous){
+   const heading=node('h2',null,'period');
+   heading.append(node('span',periodLabel(k)),node('span','('+totals.get(k).toLocaleString(locale)+')','periodCount'));
+   nodes.push(heading);
+   previous=k;
+  }
+  nodes.push(tile(f));
+ }
+ return nodes;
+}
 function render(reset=true) {
  if(reset) limit=48;
  const keys=Object.keys(types).filter(k=>$(k).value);
@@ -229,7 +260,7 @@ function render(reset=true) {
  }
  galleryFilms=items;
  $('films').className=layout+' size'+coverSize;
- $('films').replaceChildren(...items.slice(0,limit).map(tile));
+ $('films').replaceChildren(...withPeriodHeadings(items,key,limit));
  $('count').textContent=pendingSearch?'…':titleCount(items.length);
  $('more').hidden=items.length<=limit;
  $('empty').hidden=!!items.length||!!pendingSearch;

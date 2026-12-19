@@ -9,6 +9,7 @@ This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](ht
 - Separate fresh WAMP installation, XML import and upgrades from optional test kits in both installation guides.
 - Set film titles to medium weight (500) in the gallery, list and film details.
 - Open a director-only filmography from each director name in the film details and Credits.
+- Group the catalogue into month sections, with the number of titles, when sorting by purchase or release date. Offer purchase date sorting and the purchase year filter to every visitor, as the classic list did; prices stay private.
 
 ## 1.0.1
 
