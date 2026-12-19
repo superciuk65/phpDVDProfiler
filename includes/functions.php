@@ -846,20 +846,26 @@ function FindHeadImage($headdir, &$subdirs, &$filename, $UPC = '') {
 }
 
 function HeadImage(&$person, $headdir, &$subdirs, &$filename, $UPC = '') {
-    $filename = $person['fullname'];
-    if ($person['birthyear']) $filename .= " $person[birthyear]";
-    $filename .= '.jpg';
-
-    $imagename = FindHeadImage($headdir, $subdirs, $filename, $UPC);
-
-    if ($imagename == '') {
-        $filename2 = "$person[lastname]_$person[firstname]_$person[middlename]";
-        if ($person['birthyear']) $filename2 .= "_$person[birthyear]";
-        $filename2 .= ".jpg";
-
-        $imagename = FindHeadImage($headdir, $subdirs, $filename2, $UPC);
-        $filename .= " \n$filename2";   // add a space for browsers that don't honor newlines
+    $fullname = $person['fullname'];
+    $underscored = "$person[lastname]_$person[firstname]_$person[middlename]";
+    $birthyear = trim((string)($person['birthyear'] ?? ''));
+    // Exact matches (with birth year) win; files named without the year are a fallback.
+    $candidates = [];
+    if ($birthyear !== '' && $birthyear !== '0') {
+        $candidates[] = "$fullname $birthyear.jpg";
+        $candidates[] = "{$underscored}_$birthyear.jpg";
     }
+    $candidates[] = "$fullname.jpg";
+    $candidates[] = "$underscored.jpg";
+
+    $imagename = '';
+    $tried = [];
+    foreach ($candidates as $candidate) {
+        $imagename = FindHeadImage($headdir, $subdirs, $candidate, $UPC);
+        $tried[] = $candidate;  // FindHeadImage replaces it with the paths it checked
+        if ($imagename != '') break;
+    }
+    $filename = implode(" \n", $tried);   // add a space for browsers that don't honor newlines
     return($imagename);
 }
 
