@@ -38,6 +38,114 @@ function brandCleanup(?string $keep = null): void {
     }
 }
 
+/** Write the logo through a temporary file in images/, then move it into place. */
+function brandWriteLogo(string $type, callable $write): void {
+    $dir = dirname(__DIR__).'/'.dirname(CATALOGUE_BRAND_LOGO);
+    if (!is_dir($dir) || !is_writable($dir)) brandFail('write');
+    $temporary = @tempnam($dir, '.logo');
+    if ($temporary === false) brandFail('write');
+    try {
+        $result = $write($temporary);
+        if ($result !== true) {
+            @unlink($temporary);
+            brandFail(is_string($result) ? $result : 'write');
+        }
+        @chmod($temporary, 0644);
+        $moved = @rename($temporary, dirname(__DIR__).'/'.CATALOGUE_BRAND_LOGO.'.'.$type);
+        if (!$moved) @unlink($temporary);
+        $temporary = null;
+        if (!$moved) brandFail('write');
+    } finally {
+        if ($temporary !== null && is_file($temporary)) @unlink($temporary);
+    }
+}
+
+/** CSS is safe when it cannot load anything or run code. */
+function brandSafeCss(string $css): bool {
+    if (preg_match('/@import|@font-face|expression\s*\(|javascript:|behavior\s*:|-moz-binding|\\\\|<|&/i', $css)) return false;
+    $total = preg_match_all('/url\s*\(/i', $css);
+    $safe = preg_match_all('/url\s*\(\s*([\'"]?)#[\w.-]+\1\s*\)/i', $css);
+    return $total === $safe;
+}
+
+/**
+ * Rebuild an uploaded SVG from an allow-list: no DOCTYPE or entities, no scripts,
+ * event handlers, foreignObject, images, animation, links or external references.
+ * Returns the cleaned document, or null when the file is not a usable SVG.
+ */
+function brandCleanSvg(string $raw): ?string {
+    if (!class_exists('DOMDocument') || $raw === '' || !preg_match('//u', $raw)
+        || preg_match('/<!DOCTYPE|<!ENTITY/i', $raw)) return null;
+    $svgNs = 'http://www.w3.org/2000/svg';
+    $xlinkNs = 'http://www.w3.org/1999/xlink';
+    $elements = array_flip(['svg','g','defs','title','desc','symbol','use','path','rect','circle','ellipse',
+        'line','polyline','polygon','text','tspan','linearGradient','radialGradient','stop','clipPath','mask',
+        'pattern','style','filter','feGaussianBlur','feOffset','feBlend','feColorMatrix','feFlood','feComposite',
+        'feMerge','feMergeNode','feDropShadow','feMorphology']);
+    $previous = libxml_use_internal_errors(true);
+    $doc = new DOMDocument();
+    $loaded = $doc->loadXML($raw, LIBXML_NONET);
+    libxml_clear_errors();
+    libxml_use_internal_errors($previous);
+    $root = $doc->documentElement;
+    if (!$loaded || $doc->doctype || !$root || $root->namespaceURI !== $svgNs || $root->localName !== 'svg') return null;
+    if ($doc->getElementsByTagName('*')->length > 20000) return null;
+
+    $cleanAttributes = static function (DOMElement $element) use ($xlinkNs): void {
+        foreach (iterator_to_array($element->attributes) as $attribute) {
+            $name = strtolower($attribute->localName);
+            $value = $attribute->value;
+            $namespace = $attribute->namespaceURI;
+            $keep = $namespace === null || $namespace === ''
+                || ($namespace === $xlinkNs && $name === 'href')
+                || ($namespace === 'http://www.w3.org/XML/1998/namespace' && $name === 'space');
+            if (str_starts_with($name, 'on') || preg_match('/javascript:|data:|vbscript:/i', $value)) $keep = false;
+            if ($name === 'href') $keep = $keep && preg_match('/^#[\w.-]+$/D', $value);
+            if ($name === 'style' || stripos($value, 'url(') !== false) $keep = $keep && brandSafeCss($value);
+            if (!$keep) $element->removeAttributeNode($attribute);
+        }
+    };
+    $clean = static function (DOMElement $node) use (&$clean, $cleanAttributes, $elements, $svgNs): void {
+        $cleanAttributes($node);
+        foreach (iterator_to_array($node->childNodes) as $child) {
+            if ($child instanceof DOMText) continue; // includes CDATA
+            if (!$child instanceof DOMElement || $child->namespaceURI !== $svgNs || !isset($elements[$child->localName])) {
+                $node->removeChild($child);
+                continue;
+            }
+            if ($child->localName === 'style') {
+                if (!brandSafeCss($child->textContent)) {
+                    $node->removeChild($child);
+                    continue;
+                }
+                $child->textContent = $child->textContent;
+            }
+            $clean($child);
+            if ($child->localName === 'use' && !$child->hasAttribute('href') && !$child->hasAttributeNS('http://www.w3.org/1999/xlink', 'href'))
+                $node->removeChild($child);
+        }
+    };
+    $clean($root);
+    foreach (iterator_to_array($doc->childNodes) as $child) if ($child !== $root) $doc->removeChild($child);
+
+    // Scale with CSS: the drawing needs a viewBox and a plain intrinsic size.
+    $number = '/^\s*(\d+(?:\.\d+)?)\s*(?:px)?\s*$/D';
+    $width = preg_match($number, $root->getAttribute('width'), $w) ? (float)$w[1] : 0;
+    $height = preg_match($number, $root->getAttribute('height'), $h) ? (float)$h[1] : 0;
+    $box = preg_split('/[\s,]+/', trim($root->getAttribute('viewBox')));
+    if (count($box) === 4 && is_numeric($box[2]) && is_numeric($box[3]) && $box[2] > 0 && $box[3] > 0) {
+        if ($width <= 0 || $height <= 0) [$width, $height] = [(float)$box[2], (float)$box[3]];
+    } elseif ($width > 0 && $height > 0) {
+        $root->setAttribute('viewBox', "0 0 $width $height");
+    } else {
+        return null;
+    }
+    $root->setAttribute('width', (string)$width);
+    $root->setAttribute('height', (string)$height);
+    $svg = $doc->saveXML($root);
+    return is_string($svg) && $svg !== '' ? "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n".$svg."\n" : null;
+}
+
 /**
  * Validate an uploaded image and store it as images/site-logo.<type>.
  * With GD the picture is decoded and re-encoded (max 256 px), which drops metadata
@@ -54,7 +162,14 @@ function brandStoreLogo($upload): string {
 
     $types = [IMAGETYPE_PNG=>['png','image/png'], IMAGETYPE_JPEG=>['jpg','image/jpeg'], IMAGETYPE_WEBP=>['webp','image/webp']];
     $info = @getimagesize($upload['tmp_name']);
-    if (!$info || !isset($types[$info[2]])) brandFail('image');
+    if (!$info || (defined('IMAGETYPE_SVG') && $info[2] === IMAGETYPE_SVG)) {
+        // Not a raster image: accept only an SVG rebuilt from a strict allow-list.
+        $svg = brandCleanSvg((string)file_get_contents($upload['tmp_name']));
+        if ($svg === null) brandFail('image');
+        brandWriteLogo('svg', static fn($target) => file_put_contents($target, $svg) === strlen($svg));
+        return 'svg';
+    }
+    if (!isset($types[$info[2]])) brandFail('image');
     [$width, $height, $kind] = $info;
     [$type, $mime] = $types[$kind];
     if ($width < 1 || $height < 1 || $width > CATALOGUE_BRAND_MAX_SIDE || $height > CATALOGUE_BRAND_MAX_SIDE) brandFail('image');
@@ -64,39 +179,28 @@ function brandStoreLogo($upload): string {
         if ($detected !== false && $detected !== $mime) brandFail('image');
     }
 
-    $dir = dirname(__DIR__).'/'.dirname(CATALOGUE_BRAND_LOGO);
-    if (!is_dir($dir) || !is_writable($dir)) brandFail('write');
-    $temporary = @tempnam($dir, '.logo');
-    if ($temporary === false) brandFail('write');
-    try {
-        $decoders = ['png'=>'imagecreatefrompng', 'jpg'=>'imagecreatefromjpeg', 'webp'=>'imagecreatefromwebp'];
-        if (extension_loaded('gd') && function_exists($decoders[$type])) {
-            $source = @$decoders[$type]($upload['tmp_name']);
-            if (!$source) brandFail('image');
-            $scale = min(1, CATALOGUE_BRAND_OUTPUT_SIDE / max($width, $height));
-            $outWidth = max(1, (int)round($width * $scale));
-            $outHeight = max(1, (int)round($height * $scale));
-            $image = imagecreatetruecolor($outWidth, $outHeight);
-            imagealphablending($image, false);
-            imagesavealpha($image, true);
-            imagefill($image, 0, 0, imagecolorallocatealpha($image, 0, 0, 0, 127));
-            imagecopyresampled($image, $source, 0, 0, 0, 0, $outWidth, $outHeight, $width, $height);
-            if ($type === 'webp' && !function_exists('imagewebp')) $type = 'png';
-            $written = match ($type) {
-                'png' => imagepng($image, $temporary, 9),
-                'jpg' => imagejpeg($image, $temporary, 90),
-                'webp' => imagewebp($image, $temporary, 90),
-            };
-            if (!$written) brandFail('write');
-        } elseif (!move_uploaded_file($upload['tmp_name'], $temporary)) {
-            brandFail('write');
-        }
-        @chmod($temporary, 0644);
-        if (!@rename($temporary, dirname(__DIR__).'/'.CATALOGUE_BRAND_LOGO.'.'.$type)) brandFail('write');
-        $temporary = null;
-    } finally {
-        if ($temporary !== null && is_file($temporary)) @unlink($temporary);
-    }
+    if ($type === 'webp' && function_exists('imagecreatefromwebp') && !function_exists('imagewebp')) $type = 'png';
+    $decoders = ['png'=>'imagecreatefrompng', 'jpg'=>'imagecreatefromjpeg', 'webp'=>'imagecreatefromwebp'];
+    $decoder = $decoders[$kind === IMAGETYPE_WEBP ? 'webp' : $type];
+    brandWriteLogo($type, static function ($target) use ($upload, $decoder, $type, $width, $height) {
+        if (!extension_loaded('gd') || !function_exists($decoder))
+            return move_uploaded_file($upload['tmp_name'], $target);
+        $source = @$decoder($upload['tmp_name']);
+        if (!$source) return 'image';
+        $scale = min(1, CATALOGUE_BRAND_OUTPUT_SIDE / max($width, $height));
+        $outWidth = max(1, (int)round($width * $scale));
+        $outHeight = max(1, (int)round($height * $scale));
+        $image = imagecreatetruecolor($outWidth, $outHeight);
+        imagealphablending($image, false);
+        imagesavealpha($image, true);
+        imagefill($image, 0, 0, imagecolorallocatealpha($image, 0, 0, 0, 127));
+        imagecopyresampled($image, $source, 0, 0, 0, 0, $outWidth, $outHeight, $width, $height);
+        return match ($type) {
+            'png' => imagepng($image, $target, 9),
+            'jpg' => imagejpeg($image, $target, 90),
+            'webp' => imagewebp($image, $target, 90),
+        };
+    });
     return $type;
 }
 

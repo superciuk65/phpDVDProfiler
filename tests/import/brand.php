@@ -66,15 +66,43 @@ $page = brandPage();
 if (!str_contains($page, '<span>Cinema &lt;Tank&gt; &amp; co</span></a>') || !str_contains($page, '· Cinema &lt;Tank&gt; &amp; co</title>'))
     throw new Exception('Brand name not escaped or not applied');
 
-// Only real raster images, re-encoded and scaled.
-$svg = '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>';
-brandSave(422, 'Cinema', 'upload', ['logo.svg', 'image/svg+xml', $svg]);
+// SVG: rebuilt from an allow-list, never stored as uploaded.
+$hostile = <<<'SVG'
+<?xml version="1.0"?><?xml-stylesheet href="https://evil.invalid/x.css"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:x="urn:x" viewBox="0 0 40 20" onload="alert(1)">
+<!-- note --><script>alert(2)</script><style>@import url(https://evil.invalid/a.css);</style>
+<style>.a{fill:url(#grad)}</style><defs><linearGradient id="grad"><stop offset="0" stop-color="red"/></linearGradient></defs>
+<foreignObject><iframe xmlns="http://www.w3.org/1999/xhtml" src="https://evil.invalid"/></foreignObject>
+<image href="https://evil.invalid/i.png"/><a href="javascript:alert(3)"><rect width="5" height="5"/></a>
+<set attributeName="onclick" to="alert(4)"/><use xlink:href="https://evil.invalid/s.svg#x"/><use href="#grad"/>
+<rect class="a" width="40" height="20" onclick="alert(5)" style="fill:url(https://evil.invalid/f)" x:bad="1"/>
+<circle cx="10" cy="10" r="5" fill="url(#grad)" style="stroke:blue"/></svg>
+SVG;
+brandSave(200, 'Cinema', 'upload', ['logo.svg', 'image/svg+xml', $hostile]);
+$stored = file_get_contents('images/site-logo.svg');
+foreach (['script', 'onload', 'onclick', 'foreignObject', 'iframe', 'image', 'javascript', 'evil', '<a', '<set', 'x:bad', '@import', '<!--', 'stylesheet'] as $needle)
+    if (stripos($stored, $needle) !== false) throw new Exception("SVG kept $needle");
+foreach (['viewBox="0 0 40 20"', 'width="40"', 'height="20"', '.a{fill:url(#grad)}', '<use href="#grad"/>', 'fill="url(#grad)"', 'style="stroke:blue"'] as $needle)
+    if (!str_contains($stored, $needle)) throw new Exception("SVG lost $needle");
+if (!preg_match('~src="images/site-logo\.svg\?v=\d+"~', brandPage())) throw new Exception('SVG logo not shown');
+$entities = '<?xml version="1.0"?><!DOCTYPE svg [<!ENTITY a "aaaaaaaa">]><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1">&a;</svg>';
+brandSave(422, 'Cinema', 'upload', ['logo.svg', 'image/svg+xml', $entities]);
+brandSave(422, 'Cinema', 'upload', ['logo.svg', 'image/svg+xml', '<html xmlns="http://www.w3.org/1999/xhtml"><script>1</script></html>']);
+brandSave(422, 'Cinema', 'upload', ['logo.svg', 'image/svg+xml', '<svg xmlns="http://www.w3.org/2000/svg"><rect/></svg>']);
+brandSave(422, 'Cinema', 'upload', ['logo.svg', 'image/svg+xml', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect>']);
+if (glob('images/site-logo.*') !== ['images/site-logo.svg']) throw new Exception('Rejected SVG replaced the logo');
+brandSave(200, 'Cinema', 'none');
+
+// Raster images: re-encoded and scaled.
 brandSave(422, 'Cinema', 'upload', ['logo.png', 'image/png', '<?php echo 1;']);
 brandSave(422, 'Cinema', 'upload', ['logo.png', 'image/png', "GIF89a\x01\x00\x01\x00\x00\x00\x00;"]);
 brandSave(422, 'Cinema', 'upload', ['logo.png', 'image/png', str_repeat('x', 1048577)]);
 brandSave(422, 'Cinema', 'upload');
 brandSave(400, 'Cinema', 'keep', ['logo.png', 'image/png', png(10, 10)]);
 if (glob('images/site-logo.*') || glob('images/.logo*')) throw new Exception('Rejected logo left files behind');
+// A valid header with a broken body fails in GD after the temporary file exists.
+brandSave(422, 'Cinema', 'upload', ['broken.png', 'image/png', substr(png(300, 300), 0, 60)]);
+if (glob('images/site-logo.*') || glob('images/.logo*')) throw new Exception('Broken image left files behind');
 brandSave(200, 'Cinema', 'upload', ['big.png', 'image/png', png(800, 200).'<?php echo 1;']);
 $stored = brandRead();
 if ($stored['mode'] !== 'upload' || !preg_match('~^images/site-logo\.png\?v=\d+$~D', $stored['logo']))
@@ -95,4 +123,4 @@ if (brandRead()['mode'] !== 'none' || glob('images/site-logo.*') || str_contains
 brandPost(200, ['source'=>'brandRestore']);
 if (brandRead() !== $initial || !str_contains(brandPage(), '<span>phpDVDProfiler</span></a>'))
     throw new Exception('Appearance restore failed');
-echo "PASS authenticated appearance: name escaping, image validation, re-encoding and restore\n";
+echo "PASS authenticated appearance: name escaping, image validation, re-encoding, SVG sanitizing and restore\n";
