@@ -63,9 +63,18 @@
    second.value=secondarySort();
   }
   updateSecondary();
+  // One box with a tab per view keeps the preferences short.
+  const fieldBox=node('fieldset',null,'fieldTabs'),fieldSwitch=node('div',null,'switch statsSwitch');
+  fieldBox.append(node('legend',labels.shownFields),fieldSwitch);
+  root.append(fieldBox);
+  const fieldPanes=[];
   function fieldChoice(title,chosen,storage,view){
-   const fields=node('fieldset',null,'listFields');
-   fields.append(node('legend',title));
+   const fields=node('div',null,'listFields');
+   const tab=node('button',title);
+   tab.type='button';
+   fieldPanes.push([tab,fields,view]);
+   tab.onclick=()=>{for(const [t,pane] of fieldPanes){t.setAttribute('aria-pressed',String(t===tab));pane.hidden=t!==tab}};
+   fieldSwitch.append(tab);
    for(const [key,name] of Object.entries(labels.listFields)){
     const label=node('label',labels[name]),box=node('input');
     box.type='checkbox';
@@ -80,10 +89,12 @@
     label.prepend(box);
     fields.append(label);
    }
-   root.append(fields);
+   fieldBox.append(fields);
   }
   fieldChoice(labels.list,listFields,'listFields','list');
   fieldChoice(labels.table,tableFields,'tableFields','table');
+  // Open the tab of the view in use, the list otherwise.
+  (fieldPanes.find(([,,view])=>view===layout)??fieldPanes[0])[0].click();
   const toggle=action($('theme').title,()=>{$('theme').click();toggle.textContent=$('theme').title});
   root.append(toggle);
  }

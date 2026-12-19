@@ -362,6 +362,13 @@ h1{font-size:clamp(27px,8.4vw,36px)}.heading{gap:10px;justify-content:space-betw
 :is(.filmPanel,.filmDirection) .companyLink:hover,:is(.filmPanel,.filmDirection) .companyLink:focus-visible{text-decoration:underline;text-underline-offset:3px}
 #menuPage label[hidden]{display:none}
 #menuPage .listFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));min-width:0;border:1px solid var(--border);border-radius:12px;margin:0 0 16px;padding:8px 12px}
+#menuPage .fieldTabs{min-width:0;border:1px solid var(--border);border-radius:12px;margin:0 0 16px;padding:4px 12px 8px}
+.fieldTabs legend{font-weight:600;padding:0 6px}
+#menuPage .fieldTabs .statsSwitch{display:flex;margin:6px 0 4px}
+#menuPage .fieldTabs .statsSwitch button{width:auto;margin:0;padding:0 18px;justify-content:center;background:none;color:var(--secondary);font-weight:600}
+#menuPage .fieldTabs .statsSwitch [aria-pressed=true]{background:var(--accent);color:#fff}
+.dark #menuPage .fieldTabs .statsSwitch [aria-pressed=true]{color:#241914}
+#menuPage .fieldTabs .listFields{border:0;margin:0;padding:0}
 .listFields legend{font-weight:600;padding:0 6px}
 #menuPage .listFields label{display:flex;align-items:center;gap:8px;cursor:pointer;min-height:44px;margin:0;font-weight:400}
 .listFields input{width:18px;height:18px;flex:none}

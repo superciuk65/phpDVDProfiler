@@ -647,6 +647,7 @@ if ($canSortPurchase) $sortFields['purchasedate']='PURCHASEDATE';
 if ($shelf === 'wishlist') $sortFields['wishpriority']='PRIORITY';
 $labels['listFields'] = array_diff_key($sortFields, ['title'=>true]);
 $labels['table'] ??= ['it'=>'Tabella', 'en'=>'Table'][$pageLanguage] ?? 'Table';
+$labels['shownFields'] ??= ['it'=>'Campi da mostrare', 'en'=>'Fields to show'][$pageLanguage] ?? 'Fields to show';
 $labels['thenSort'] = ['it'=>'A parità, ordina per', 'en'=>'Then sort by'][$pageLanguage] ?? ($labels['sort'].' (2)');
 $labels['languages'] = array_map('catalogueText', $alang_translation);
 $labels['genreNames'] = array_map('catalogueText', $genre_translation);
@@ -656,10 +657,10 @@ $t = static fn($key) => catalogueHtml($labels[$key]);
 <html lang="<?= catalogueHtml($pageLanguage) ?>"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= $siteHeading ?> · phpDVDProfiler</title>
-<link rel="stylesheet" href="cineteca/stile.css?v=table1">
+<link rel="stylesheet" href="cineteca/stile.css?v=table3">
 <script type="application/json" id="catalogueLabels"><?= json_encode($labels, JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE) ?></script>
 <script defer src="cineteca/app.js?v=table1"></script>
-<script defer src="cineteca/menu.js?v=table1"></script>
+<script defer src="cineteca/menu.js?v=table2"></script>
 </head><body>
 <header><div class="wrap bar">
 <a class="brand" href="index.php?shelf=<?= $defaultShelf ?>">
