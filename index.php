@@ -82,7 +82,8 @@ $whereVisible = $customShelves[$shelf]['where'] ?? (($lists[$shelf] ?? '1=0').' 
 $canSeeCosts = $directPrivate && $privacySettings[1] === 1 && !$hideowned
     && in_array($shelf, ['owned','all'], true);
 // Purchase dates are not costs: the classic list showed them to every visitor.
-$canSortPurchase = !$hideowned && in_array($shelf, ['owned','all'], true);
+// Choosing "Nobody" for the purchase price still hides them.
+$canSortPurchase = $privacySettings[1] !== 2 && !$hideowned && in_array($shelf, ['owned','all'], true);
 $canSortReview = str_contains($reviewgraph,'F');
 $canFilterPurchase = $displayplace == 0 || ($displayplace == 1 && $directPrivate);
 $canGallery = $getimages > 0 && ($catalogueGallery ?? true);
