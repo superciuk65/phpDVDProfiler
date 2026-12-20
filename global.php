@@ -683,6 +683,9 @@ $privacyDefaults = [(int)$displayplace, 1, (int)$searchtags, (int)$displaytags, 
 $personalPrivacySaved = false;
 $privacySettings = $privacyDefaults;
 $privacySaved = false;
+// Header name and logo chosen from Menu > Appearance; null means "use the configuration files".
+$brandNameSaved = null;
+$brandLogoSaved = null;
 $collectiontypelist = array();
 if ($db_Errors['code'] == 0) {
     $result = $db->sql_query("SELECT * FROM $DVD_PROPERTIES_TABLE WHERE property NOT LIKE 'Rating%' ORDER BY property", 0, true);
@@ -699,9 +702,15 @@ if ($db_Errors['code'] == 0) {
                 // RC3 initially stored four choices. Extend them only in memory until saved.
                 $storedPrivacy = (string)$item['value'];
                 $personalPrivacySaved = strlen($storedPrivacy) !== 4;
-                $privacySettings = preg_match('/^[012][12][012][012](?:[12]{3})?$/D', $storedPrivacy)
+                $privacySettings = preg_match('/^[012][12][012][012](?:[12]{3}[012]?)?$/D', $storedPrivacy)
                     ? array_map('intval', str_split($storedPrivacy)) + $privacyDefaults
                     : array_fill(0, 7, 2);
+                break;
+            case 'CatalogueBrandName':
+                $brandNameSaved = (string)$item['value'];
+                break;
+            case 'CatalogueBrandLogo':
+                $brandLogoSaved = (string)$item['value'];
                 break;
             case 'db_schema_version':
                 $db_schema_version = $item['value'];

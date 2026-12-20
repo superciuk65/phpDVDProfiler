@@ -28,13 +28,13 @@
   return select;
  }
  function preferences(root){
-  choice(root,labels.library,[['grid',labels.grid],['list',labels.list]],layout,v=>$(v).click());
+  choice(root,labels.library,[['grid',labels.grid],['list',labels.list],['table',labels.table]],layout,v=>$(v).click());
   choice(root,labels.COVERS,[labels.small,labels.medium,labels.large].map((name,i)=>[String(i),name]),String(coverSize),v=>{
    coverSize=Number(v);
    setting('size',v);
    render();
   });
-  const formatLabel=node('label',labels.MEDIATYPE+' (DVD, Blu-ray, 4K UHD)');
+  const formatLabel=node('label',labels.MEDIATYPE+' (DVD, Blu-ray, 4K UHD)','formatToggle');
   const formatBox=node('input');
   formatBox.type='checkbox';
   formatBox.id='showFormat';
@@ -63,23 +63,38 @@
    second.value=secondarySort();
   }
   updateSecondary();
-  const fields=node('fieldset',null,'listFields');
-  fields.append(node('legend',labels.list));
-  for(const [key,name] of Object.entries(labels.listFields)){
-   const label=node('label',labels[name]),box=node('input');
-   box.type='checkbox';
-   box.value=key;
-   box.checked=listFields.has(key);
-   box.onchange=()=>{
-    if(box.checked)listFields.add(key);
-    else listFields.delete(key);
-    setting('listFields',[...listFields].join(','));
-    if(layout==='list')render();
-   };
-   label.prepend(box);
-   fields.append(label);
+  // One box with a tab per view keeps the preferences short.
+  const fieldBox=node('fieldset',null,'fieldTabs'),fieldSwitch=node('div',null,'switch statsSwitch');
+  fieldBox.append(node('legend',labels.shownFields),fieldSwitch);
+  root.append(fieldBox);
+  const fieldPanes=[];
+  function fieldChoice(title,chosen,storage,view,options=labels.listFields){
+   const fields=node('div',null,'listFields');
+   const tab=node('button',title);
+   tab.type='button';
+   fieldPanes.push([tab,fields,view]);
+   tab.onclick=()=>{for(const [t,pane] of fieldPanes){t.setAttribute('aria-pressed',String(t===tab));pane.hidden=t!==tab}};
+   fieldSwitch.append(tab);
+   for(const [key,name] of Object.entries(options)){
+    const label=node('label',labels[name]),box=node('input');
+    box.type='checkbox';
+    box.value=key;
+    box.checked=chosen.has(key);
+    box.onchange=()=>{
+     if(box.checked)chosen.add(key);
+     else chosen.delete(key);
+     setting(storage,[...chosen].join(','));
+     if(layout===view)render();
+    };
+    label.prepend(box);
+    fields.append(label);
+   }
+   fieldBox.append(fields);
   }
-  root.append(fields);
+  fieldChoice(labels.list,listFields,'listFields','list');
+  fieldChoice(labels.table,tableFields,'tableFields','table',labels.tableFields);
+  // Open the tab of the view in use, the list otherwise.
+  (fieldPanes.find(([,,view])=>view===layout)??fieldPanes[0])[0].click();
   const toggle=action($('theme').title,()=>{$('theme').click();toggle.textContent=$('theme').title});
   root.append(toggle);
  }
@@ -396,11 +411,16 @@
     if(source!=='privacyRead'){location.reload();return}
     login.remove();
     for(const input of form.querySelectorAll('input'))input.parentElement.hidden=true;
-    fields.replaceChildren(node('p',labels.privacyHelp));
+    fields.replaceChildren(node('p',labels.privacyHelp,'privacyHelp'));
     const options=[labels.privacyAll,labels.privacyLocal,labels.privacyNone].map((v,i)=>[i,v]);
     controls=[labels.PURCHASEPLACE,labels.PURCHASEPRICE,labels.privacySearch,labels.privacyTags,
      labels.NOTES,labels.LOCATION,labels.SLOT].map(
      (title,i)=>choice(fields,title,i===1||i>=4?options.slice(1):options,data.values[i],()=>{}));
+    // Keep the stored field order independent of the visible order.
+    const date=choice(fields,labels.PURCHASEDATE,options,data.values[7]??data.values[1],()=>{});
+    date.id='purchaseDateVisibility';
+    controls.push(date);
+    controls[0].parentElement.after(date.parentElement);
     fields.append(node('button',labels.privacySave,'primary'));
     if(data.saved){
      const restore=action(labels.privacyRestore,()=>submit('privacyRestore'));
@@ -409,6 +429,7 @@
     }
     status.textContent='';
     controls[0].focus();
+    if(!form.nextElementSibling)queueMicrotask(()=>brand(root,form));
    }catch{
     for(const input of form.querySelectorAll('input'))input.parentElement.hidden=false;
     status.textContent=labels.privacyError;
@@ -419,6 +440,144 @@
    }
   }
   form.onsubmit=e=>{e.preventDefault();submit(controls.length?'privacySave':'privacyRead')};
+ }
+ // Appearance section shown under Privacy once the administrator has logged in there.
+ function brand(root,credentials){
+  const form=node('form',null,'menuForm brandForm'),status=node('p'),fields=node('div');
+  form.method='post';
+  status.setAttribute('role','status');
+  for(const input of credentials.querySelectorAll('input[name^="auth_"]')){
+   const copy=node('input');
+   Object.assign(copy,{type:'hidden',name:input.name,value:input.value});
+   form.append(copy);
+  }
+  form.append(node('h3',labels.brand),fields,status);
+  root.append(form);
+  const errors={iconWrite:labels.iconWrite,name:labels.brandBadName,image:labels.brandBadImage,size:labels.brandTooBig,write:labels.brandNotWritable};
+  let data=null,mode='keep',preview=null;
+  function editor(){
+   const sample=node('div',null,'brandSample'),mark=node('span',null,'brandMark'),title=node('strong');
+   sample.append(mark,title);
+   const nameLabel=node('label',labels.brandName),name=node('input');
+   Object.assign(name,{name:'brand_name',value:data.name,placeholder:data.configName,maxLength:data.maxName,autocomplete:'off'});
+   name.oninput=()=>{title.textContent=name.value.trim()||data.configName};
+   nameLabel.append(name);
+   const drop=node('label',labels.brandLogo,'xmlDrop'),file=node('input'),picked=node('span');
+   Object.assign(file,{type:'file',name:'brand_file',accept:'image/png,image/jpeg,image/webp,image/svg+xml,.svg'});
+   drop.append(file,node('b',labels.brandChoose),node('small',labels.brandFormats),picked);
+   picked.setAttribute('aria-live','polite');
+   const standard=action(labels.brandDefault,()=>{file.value='';picked.textContent='';show('none')});
+   standard.type='button';
+   function show(next,url){
+    mode=next;
+    if(preview)URL.revokeObjectURL(preview);
+    preview=url&&next==='upload'?url:null;
+    const src=next==='upload'?url:next==='keep'?data.logo:'';
+    if(src){const img=node('img');img.alt='';img.src=src;mark.replaceChildren(img)}
+    else mark.replaceChildren(document.querySelector('header .brand svg').cloneNode(true));
+    standard.hidden=!src;
+   }
+   file.onchange=()=>{
+    const chosen=file.files[0];
+    status.textContent='';
+    if(!chosen){show('keep');return}
+    if(chosen.size>data.maxBytes||!(/^image\/(png|jpeg|webp|svg\+xml)$/.test(chosen.type)||/\.svg$/i.test(chosen.name))){
+     status.textContent=chosen.size>data.maxBytes?labels.brandTooBig:labels.brandBadImage;
+     file.value='';picked.textContent='';
+     show('keep');
+     return;
+    }
+    picked.textContent=chosen.name;
+    show('upload',URL.createObjectURL(chosen));
+   };
+   drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};
+   drop.ondragleave=()=>drop.classList.remove('over');
+   drop.ondrop=e=>{
+    e.preventDefault();
+    drop.classList.remove('over');
+    if(!e.dataTransfer.files.length)return;
+    file.files=e.dataTransfer.files;
+    file.onchange();
+   };
+   fields.replaceChildren(sample,node('p',labels.brandHelp),nameLabel,drop,standard);
+   if(!data.writable){
+    file.disabled=true;
+    drop.classList.add('disabled');
+    fields.insertBefore(node('p',labels.brandNotWritable,'brandWarning'),drop);
+   }
+   fields.append(node('button',labels.privacySave,'primary'));
+   if(data.saved){
+    const restore=action(labels.privacyRestore,()=>submit('brandRestore'));
+    restore.type='button';
+    fields.append(restore);
+   }
+   name.oninput();
+   show('keep');
+  }
+  function icons(){
+   const panel=node('fieldset',null,'formatIcons');
+   panel.append(node('legend',labels.FORMATS+' · SVG'),node('p',labels.iconHelp));
+   for(const [format,title] of [['dvd','DVD'],['bluray','Blu-ray'],['4k','4K UHD']]){
+    const label=node('label',title),file=node('input');
+    Object.assign(file,{type:'file',accept:'image/svg+xml,.svg'});
+    label.append(file);
+    const save=action(labels.privacySave+' · '+title,()=>submit('brandIcon',format,file.files[0]));
+    save.disabled=true;
+    file.onchange=()=>save.disabled=!file.files.length;
+    panel.append(label,save);
+    if(data.icons?.includes(format)){
+     const reset=action(labels.privacyRestore+' · '+title,()=>{
+      if(confirm(labels.privacyRestore+' · '+title+'?'))submit('brandIcon',format,null);
+     });
+     panel.append(reset);
+    }
+   }
+   root.append(panel);
+   panel.append(iconStatus);
+  }
+  const iconStatus=node('p');
+  iconStatus.setAttribute('role','status');
+  async function submit(source,format,file){
+   const status=format?iconStatus:form.querySelector('[role="status"]');
+   if(busy)return;
+   if(source==='brandRestore'&&!confirm(labels.privacyRestore+'?'))return;
+   const body=new FormData(form);
+   body.set('source',source);
+   if(source==='brandSave')body.set('brand_logo',mode);
+   if(mode!=='upload')body.delete('brand_file');
+   if(format){
+    body.delete('brand_file');
+    body.set('format',format);
+    if(file)body.set('brand_file',file);
+    else body.set('reset_icon','1');
+   }
+   busy=back.disabled=$('menuClose').disabled=true;
+   const disabled=[...form.querySelectorAll('button,input')].filter(el=>!el.disabled);
+   disabled.forEach(el=>el.disabled=true);
+   status.textContent=labels.LOADING;
+   try{
+    const {endpoint,csrf}=await updateToken();
+    const res=await fetch(endpoint,{method:'POST',body,redirect:'error',cache:'no-store',
+     headers:{'X-Catalogue':'update','X-CSRF-Token':csrf}});
+    if(res.status===413)throw Error('size');
+    if(res.status===422)throw Error((await res.json()).error);
+    if(!res.ok)throw Error();
+    const reply=await res.json();
+    if(source!=='brandRead'){location.reload();return}
+    data=reply;
+    status.textContent='';
+    editor();
+    icons();
+   }catch(e){
+    status.textContent=errors[e.message]||labels.privacyError;
+   }
+   finally{
+    busy=back.disabled=$('menuClose').disabled=false;
+    disabled.forEach(el=>{if(el.isConnected)el.disabled=false});
+   }
+  }
+  form.onsubmit=e=>{e.preventDefault();if(data)submit('brandSave')};
+  return submit('brandRead');
  }
  function about(root){
   const content=$('aboutApp').content.cloneNode(true);
