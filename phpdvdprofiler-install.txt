@@ -4,7 +4,7 @@ English          docs/installation-en.md
 Italiano         docs/installation-it.md
 
 The instructions below are for the classic version only.
-For a new WAMP installation use the web installer in the WAMP package.
+For a new WAMP installation use the web installer in the full package.
 Do not run schema.sql on an existing collection.
 
 -----------------------------------------------------------------------

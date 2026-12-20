@@ -1,12 +1,13 @@
 # phpDVDProfiler · Installazione
 
-[English](installation-en.md) · [Scarica i pacchetti](https://github.com/superciuk65/phpDVDProfiler/releases/tag/1.0.1)
+[English](installation-en.md) · [Scarica i pacchetti](https://github.com/superciuk65/phpDVDProfiler/releases/tag/1.1.0)
 
 | Da dove parti? | Cosa fare |
 |---|---|
-| Hosting remoto | Segui [Hosting remoto](#hosting-remoto). Sulla 1.0.1 usa la procedura manuale. |
-| Prima installazione su Windows | Scarica [phpDVDProfiler-WAMP.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.0.1/phpDVDProfiler-WAMP.zip) e segui [WAMP](#wamp). |
-| Hai già la 1.0.0 | Scarica [lo ZIP di aggiornamento](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.0.1/phpDVDProfiler-1.0.0-to-1.0.1.zip) e vai ad [Aggiornamento](#aggiornamento). |
+| Hosting remoto | Segui [Hosting remoto](#hosting-remoto). |
+| Prima installazione su Windows | Scarica [phpDVDProfiler-1.1.0.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.1.0/phpDVDProfiler-1.1.0.zip) e segui [WAMP](#wamp). |
+| Hai già la 1.0.1 | Scarica [lo ZIP di aggiornamento](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.1.0/phpDVDProfiler-1.0.1-to-1.1.0.zip) e vai ad [Aggiornamento](#aggiornamento). |
+| Hai già la 1.0.0 | Scarica [lo ZIP di aggiornamento](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.1.0/phpDVDProfiler-1.0.0-to-1.1.0.zip) e vai ad [Aggiornamento](#aggiornamento). |
 | Hai una RC o una versione precedente | Segui [Versioni precedenti](#versioni-precedenti). |
 | Vuoi solo provare il programma con dati inventati | Vai ai [kit di prova](#kit-di-prova). |
 
@@ -18,10 +19,10 @@
 
 1. Attiva HTTPS e limita temporaneamente l’accesso al sito dal pannello hosting. Verifica PHP 8.2 o successivo e le estensioni indicate nella sezione [WAMP](#wamp). Il server deve eseguire i file PHP.
 2. Crea un database **vuoto** MySQL o MariaDB con InnoDB e `utf8mb4_unicode_520_ci`. Assegna un utente dedicato con privilegi su quel database, inclusa la creazione di tabelle e tabelle temporanee. Annota host, porta e nomi completi assegnati dal provider.
-3. Per la **1.0.1 pubblicata** usa il contenuto del [pacchetto WAMP](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.0.1/phpDVDProfiler-WAMP.zip) e segui il metodo manuale sotto. Per l’installer remoto serve una versione che includa questa funzione. Carica i file con SFTP o dal pannello in una cartella nuova, ad esempio `public_html/film/`. Verifica che `index.php` sia direttamente in `film/`. Evita i kit dimostrativi.
+3. Scarica il [pacchetto completo](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.1.0/phpDVDProfiler-1.1.0.zip). Carica i file con SFTP o dal pannello in una cartella nuova, ad esempio `public_html/film/`. Verifica che `index.php` sia direttamente in `film/`. Evita i kit dimostrativi.
 4. Scegli **uno solo** dei metodi seguenti. Nessuno richiede SSH sul server.
 
-### Metodo A · Installer remoto in sviluppo
+### Metodo A · Installer remoto
 
 1. Consenti temporaneamente a PHP di scrivere nella cartella del sito. Apri `https://tuo-dominio.example/film/install.php?remote=1&lang=it` adattando dominio e percorso.
 2. Dal gestore file dell’hosting crea `film/installer/authorize.txt` accanto a `setup.php`. Incolla solo il codice mostrato nel tuo browser e salva come testo semplice. Non usare codici ricevuti da altri.
@@ -29,7 +30,7 @@
 4. Verifica i requisiti. Inserisci i dati del database forniti dal provider, crea l’amministratore con una password separata, scegli lingua e titolo e conferma. L’installer crea le tabelle e la configurazione. Se il sito è dietro un proxy, il provider deve far riconoscere HTTPS a PHP. Se non è possibile usa il metodo manuale.
 5. Verifica che `installer/authorize.txt` sia stato rimosso, altrimenti eliminalo. Conserva `.install.lock` e `localsiteconfig.php`. Ripristina i permessi minimi. Se l’installazione si interrompe, controlla blocco e tabelle prima di riprovare.
 
-### Metodo B · Manuale, anche per la 1.0.1
+### Metodo B · Manuale
 
 1. Da phpMyAdmin seleziona il database appena creato. **Fermati se contiene tabelle o viste.** Importa dal PC il file `schema.sql` del pacchetto una sola volta. Lo script elimina le tabelle omonime. Verifica le 20 tabelle con prefisso `DVDPROFILER_`.
 2. Crea `localsiteconfig.php` accanto a `index.php` usando questo modello. Sostituisci i valori tra parentesi angolari e la porta. Il modello disattiva gli aggiornamenti web fino alla configurazione dell’amministratore.
@@ -65,9 +66,9 @@ Segui [Prima importazione](#prima-importazione) via HTTPS. Copia le copertine in
 
 **Prima di iniziare** avvia Apache e MySQL o MariaDB in Wampserver. Usa il browser sullo stesso PC, senza proxy. Serve PHP 8.2 o successivo con `mysqli`, `mbstring`, `intl`, `gd`, `xml`, `xmlreader`, sessioni e caricamento file attivi.
 
-1. **Estrai lo ZIP** in `D:\wamp64\www` o nella cartella `www` del tuo WAMP. Verifica che il percorso sia `www\phpdvdprofiler-1.0.1\install.php`, senza una seconda cartella annidata.
+1. **Estrai lo ZIP** in `D:\wamp64\www` o nella cartella `www` del tuo WAMP. Verifica che il percorso sia `www\phpdvdprofiler-1.1.0\install.php`, senza una seconda cartella annidata.
 2. **Crea un database vuoto** in phpMyAdmin e un utente dedicato con privilegi solo su quel database, compresa la creazione di tabelle e tabelle temporanee. Servono InnoDB e `utf8mb4_unicode_520_ci`. L’installer crea le tabelle. **Non eseguire `schema.sql`.**
-3. **Apri [l’installer locale](http://localhost/phpdvdprofiler-1.0.1/install.php)**. Se hai rinominato la cartella, adatta l’indirizzo. Verifica i requisiti e inserisci host, porta effettiva, nome del database e credenziali dell’utente appena creato.
+3. **Apri [l’installer locale](http://localhost/phpdvdprofiler-1.1.0/install.php)**. Se hai rinominato la cartella, adatta l’indirizzo. Verifica i requisiti e inserisci host, porta effettiva, nome del database e credenziali dell’utente appena creato.
 4. **Crea l’amministratore** per gli aggiornamenti. Usa lettere ASCII, cifre, punti, trattini o trattini bassi e una password di 12–72 byte diversa da quella del database.
 5. **Scegli titolo e lingua**. Il logo è facoltativo. Ricontrolla il database e conferma. L’installer crea 20 tabelle, `localsiteconfig.php` e `.install.lock`. Limita di nuovo i permessi di scrittura nella cartella del sito.
 
@@ -80,12 +81,12 @@ Segui [Prima importazione](#prima-importazione) via HTTPS. Copia le copertine in
 
 ## Aggiornamento
 
-**Solo dalla 1.0.0.** Conserva il database esistente. Salta l’installer, lo script SQL e la reimportazione.
+**Dalla 1.0.0 o 1.0.1 usa solo lo ZIP per la versione installata.** Conserva il database esistente. Salta l’installer, lo script SQL e la reimportazione.
 
-1. Ferma Apache e salva una copia del sito e del database fuori da `www`.
+1. Sospendi gli accessi e salva una copia del sito e del database fuori dalla cartella pubblica.
 2. Estrai lo ZIP di aggiornamento accanto a `index.php`. Se hai personalizzato `siteconfig.php`, confronta le modifiche prima di sostituirlo. Conserva `localsiteconfig.php` e `.install.lock`.
-3. Rimuovi i file obsoleti `TestFonts.php`, `showcolors.php` e `Colours.txt` se presenti.
-4. Riavvia Apache, premi **Ctrl+F5** e verifica versione, accesso amministrativo e visibilità dei dati privati.
+3. Solo dalla 1.0.0, rimuovi `TestFonts.php`, `showcolors.php` e `Colours.txt` se presenti.
+4. Ripristina gli accessi, premi **Ctrl+F5** e verifica versione, accesso amministrativo e visibilità dei dati privati.
 
 ## Versioni precedenti
 
@@ -157,8 +158,8 @@ Puoi usare SVG, PNG, JPEG o WebP. Usa un percorso relativo con lettere, numeri, 
 
 Solo per ambienti isolati con dati inventati. Scegli un solo kit. Se usi WAMP hai già finito.
 
-- [phpDVDProfiler-Docker-1.0.1.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.0.1/phpDVDProfiler-Docker-1.0.1.zip) — Docker Compose v2. PHP e MariaDB girano nei container. Arrestando il database perdi i dati demo.
-- [phpDVDProfiler-Manuale-1.0.1.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.0.1/phpDVDProfiler-Manuale-1.0.1.zip) — Bash, PHP 8.2 CLI e MariaDB 10.11 su una macchina locale dedicata ai test. I dati restano dopo lo spegnimento.
+- [phpDVDProfiler-Docker-1.1.0.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.1.0/phpDVDProfiler-Docker-1.1.0.zip) — Docker Compose v2. PHP e MariaDB girano nei container. Arrestando il database perdi i dati demo.
+- [phpDVDProfiler-Manuale-1.1.0.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.1.0/phpDVDProfiler-Manuale-1.1.0.zip) — Bash, PHP 8.2 CLI e MariaDB 10.11 su una macchina locale dedicata ai test. I dati restano dopo lo spegnimento.
 
 Confronta l’impronta dello ZIP con SHA256SUMS.txt usando `sha256sum` (Linux), `shasum -a 256` (macOS) o `Get-FileHash` (PowerShell) seguito dal nome del file. Estrai in una cartella nuova e apri lì il terminale. Lascia libera la porta 8123.
 
