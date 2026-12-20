@@ -143,6 +143,8 @@ foreach (['dvd','bluray','4k'] as $key) {
     if (!is_file($path) || str_contains(file_get_contents($path),'evil.invalid')
         || !str_contains(str_replace('\\/','/',brandPage()), $path.'?v=')) throw new Exception('Icon failed '.$key);
     brandPost(200, $request+['reset_icon'=>'1']);
+    // The HTTP server deleted the file in another process. Refresh the CLI stat cache.
+    clearstatcache(true, $path);
     if (is_file($path)) throw new Exception('Icon reset failed');
 }
 if (file_get_contents('gfx/formats/dvd.svg') !== 'manual') throw new Exception('Manual icon lost');
