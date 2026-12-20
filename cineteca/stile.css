@@ -370,11 +370,14 @@ h1{font-size:clamp(27px,8.4vw,36px)}.heading{gap:10px;justify-content:space-betw
 #menuPage .listFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));min-width:0;border:1px solid var(--border);border-radius:12px;margin:0 0 16px;padding:8px 12px}
 #menuPage .fieldTabs{min-width:0;border:1px solid var(--border);border-radius:12px;margin:0 0 16px;padding:4px 12px 8px}
 .fieldTabs legend{font-weight:600;padding:0 6px}
-#menuPage .fieldTabs .statsSwitch{display:flex;margin:6px 0 4px}
-#menuPage .fieldTabs .statsSwitch button{width:auto;margin:0;padding:0 18px;justify-content:center;background:none;color:var(--secondary);font-weight:600}
+#menuPage .privacyHelp{margin:0 0 18px}
+#menuPage .formatToggle{display:flex;align-items:center;gap:8px;line-height:1.4}
+#menuPage .formatToggle input{flex:none;width:18px;height:18px}
+#menuPage .fieldTabs .statsSwitch{display:flex;width:100%;margin:6px 0 8px}
+#menuPage .fieldTabs .statsSwitch button{flex:1;min-width:0;margin:0;padding:0 6px;justify-content:center;background:none;color:var(--secondary);font-weight:600}
 #menuPage .fieldTabs .statsSwitch [aria-pressed=true]{background:var(--accent);color:#fff}
 .dark #menuPage .fieldTabs .statsSwitch [aria-pressed=true]{color:#241914}
-#menuPage .fieldTabs .listFields{border:0;margin:0;padding:0}
+#menuPage .fieldTabs .listFields{column-gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));border:0;margin:0;padding:0}
 .listFields legend{font-weight:600;padding:0 6px}
 #menuPage .listFields label{display:flex;align-items:center;gap:8px;cursor:pointer;min-height:44px;margin:0;font-weight:400}
 .listFields input{width:18px;height:18px;flex:none}
@@ -398,3 +401,9 @@ h1{font-size:clamp(27px,8.4vw,36px)}.heading{gap:10px;justify-content:space-betw
 .dark #menuPage .brandWarning{background:#423218;color:#ffdd92}
 #menuPage .brandForm{margin-top:26px;padding-top:22px;border-top:1px solid var(--border)}
 #menuPage .brandForm h3{margin:0 0 14px;font-size:16px;color:var(--accent)}
+
+#menuPage .formatIcons{min-width:0;margin:24px 0 0;padding:14px;border:1px solid var(--border);border-radius:12px}
+#menuPage .formatIcons legend{padding:0 6px;font-weight:600;color:var(--accent)}
+#menuPage .formatIcons label{margin:18px 0 8px}
+#menuPage .formatIcons input{display:block;width:100%;margin-top:8px;font-weight:400}
+#menuPage .formatIcons button:disabled{opacity:.55}

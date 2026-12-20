@@ -206,6 +206,32 @@ function brandStoreLogo($upload, string $uploadId): string {
     return $type;
 }
 
+if ($catalogueSource === 'brandIcon') {
+    $format = $brandInput['format'];
+    if (!in_array($format, ['dvd','bluray','4k'], true)) catalogueReject(400);
+    $dir = dirname(__DIR__).'/gfx/formats';
+    $target = $dir.'/uploaded-'.$format.'.svg';
+    if (!is_dir($dir) || !is_writable($dir) || is_link($target)) brandFail('iconWrite');
+    if ($brandInput['reset'] === '1') {
+        if (is_file($target) && !@unlink($target)) brandFail('iconWrite');
+        brandReply(200, ['ok'=>true]);
+    }
+    $file = $brandInput['file'];
+    if (!is_array($file) || !is_string($file['tmp_name'] ?? null)) brandFail('image');
+    if (in_array($file['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) brandFail('size');
+    if ($file['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) brandFail('image');
+    if (filesize($file['tmp_name']) > CATALOGUE_BRAND_MAX_BYTES) brandFail('size');
+    $svg = brandCleanSvg((string)file_get_contents($file['tmp_name']));
+    if ($svg === null) brandFail('image');
+    $temp = @tempnam($dir, '.icon');
+    if (!$temp) brandFail('iconWrite');
+    if (@file_put_contents($temp, $svg) !== strlen($svg) || !@chmod($temp, 0644) || !@rename($temp, $target)) {
+        @unlink($temp);
+        brandFail('iconWrite');
+    }
+    brandReply(200, ['ok'=>true]);
+}
+
 if ($catalogueSource === 'brandSave') {
     // Validate everything before touching files or the database.
     $name = $brandInput['name'];
@@ -242,7 +268,9 @@ if ($catalogueSource === 'brandRestore') {
 // brandRead
 $brand = catalogueBrand();
 $imagesDir = dirname(__DIR__).'/'.dirname(CATALOGUE_BRAND_LOGO);
-brandReply(200, ['name'=>$brand['name'], 'configName'=>$brand['configName'], 'logo'=>$brand['logo'],
+$icons = array_values(array_filter(['dvd','bluray','4k'],
+    static fn($key) => is_file(dirname(__DIR__).'/gfx/formats/uploaded-'.$key.'.svg')));
+brandReply(200, ['icons'=>$icons, 'name'=>$brand['name'], 'configName'=>$brand['configName'], 'logo'=>$brand['logo'],
     'mode'=>$brand['mode'], 'configLogo'=>catalogueLogoUrl($sitelogo ?? '') !== '', 'saved'=>$brand['saved'],
     'writable'=>is_dir($imagesDir) && is_writable($imagesDir), 'maxBytes'=>CATALOGUE_BRAND_MAX_BYTES,
     'maxName'=>CATALOGUE_BRAND_MAX_NAME]);

@@ -702,7 +702,7 @@ if ($db_Errors['code'] == 0) {
                 // RC3 initially stored four choices. Extend them only in memory until saved.
                 $storedPrivacy = (string)$item['value'];
                 $personalPrivacySaved = strlen($storedPrivacy) !== 4;
-                $privacySettings = preg_match('/^[012][12][012][012](?:[12]{3})?$/D', $storedPrivacy)
+                $privacySettings = preg_match('/^[012][12][012][012](?:[12]{3}[012]?)?$/D', $storedPrivacy)
                     ? array_map('intval', str_split($storedPrivacy)) + $privacyDefaults
                     : array_fill(0, 7, 2);
                 break;

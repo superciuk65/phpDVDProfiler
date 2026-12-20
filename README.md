@@ -6,11 +6,13 @@ The installer requires PHP 8.2 or newer. The test suite runs on PHP 8.2, with ad
 
 ## Getting Started
 
-**1.1.0** uses a single catalogue at `index.php`. The [legacy-final snapshot](https://github.com/superciuk65/phpDVDProfiler/tree/legacy-final) preserves the last dual-interface version, RC7. See the [settings inventory](docs/legacy-settings.md) for historical options.
+**1.2.0** uses a single catalogue at `index.php`. The [legacy-final snapshot](https://github.com/superciuk65/phpDVDProfiler/tree/legacy-final) preserves the last dual-interface version, RC7. See the [settings inventory](docs/legacy-settings.md) for historical options.
 
 [Installation in English](docs/installation-en.md) · [Installazione in italiano](docs/installation-it.md) · [Changelog](CHANGELOG.md) · [Published releases](https://github.com/superciuk65/phpDVDProfiler/releases)
 
-**Remote hosting** — Follow the [English instructions](docs/installation-en.md#remote-hosting) or [guida italiana](docs/installation-it.md#hosting-remoto). The [full ZIP](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.1.0/phpDVDProfiler-1.1.0.zip) supports local and remote installation. The remote wizard requires HTTPS and a temporary file created through the hosting panel. Existing sites should skip setup.
+**New in 1.2.0** — Browse a compact table, choose its columns and group titles by month. Administrators can customise the header, upload [format icons](gfx/formats/README.md) and make purchase dates public independently of prices. Dates stay private by default.
+
+**Remote hosting** — Follow the [English instructions](docs/installation-en.md#remote-hosting) or [guida italiana](docs/installation-it.md#hosting-remoto). The [full ZIP](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.2.0/phpDVDProfiler-1.2.0.zip) supports local and remote installation. The remote wizard requires HTTPS and a temporary file created through the hosting panel. Existing sites should skip setup.
 
 Use a clean application directory to upgrade from RC7. Extracting over an old tree leaves retired PHP pages accessible. Preserve private configuration and user artwork as described in the installation guide.
 

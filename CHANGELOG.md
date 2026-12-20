@@ -2,11 +2,15 @@
 
 This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](https://github.com/superciuk65/phpDVDProfiler/blob/58e8e5c/CHANGES) for earlier releases.
 
-## Unreleased
+## 1.2.0
 
-- Group the catalogue into month sections, with the number of titles, when sorting by purchase or release date. Purchase dates remain restricted to eligible private connections.
+Tested on WAMP and remote hosting. Direct upgrades from 1.0.0, 1.0.1 and 1.1.0 keep the existing database and imported collection.
+
+- Group date, place and price in Privacy. Refresh cached catalogue scripts and improve the layout of Preferences on narrow screens.
+
+- Group the catalogue into month sections, with the number of titles, when sorting by purchase or release date. Purchase dates are private by default. Administrators can publish dates independently of prices.
 - Add a compact table view next to grid and list: one row per title, sortable column headers, month sections and 200 rows per page. Choose the list and table fields under tabs in the preferences; the choice stays in the browser.
-- Add an optional Format column to the table with the classic DVD, HD DVD, Blu-ray and 4K UHD icons. SVG icons placed in `gfx/formats/` (dvd, bluray, 4k; not in the repository) replace them.
+- Add an optional Format column to the table with the classic DVD, HD DVD, Blu-ray and 4K UHD icons. Upload sanitized SVGs through Appearance or install them manually. SVG icons placed in `gfx/formats/` (dvd, bluray, 4k; not in the repository) replace them.
 - Change the header name and logo in a new Appearance section under Menu > Privacy, with the update credentials. Rename the Italian Riservatezza menu entry to Privacy. Uploaded PNG, JPEG or WebP logos are checked, re-encoded and scaled to 256 pixels, SVG logos are rebuilt without scripts or external references; `$sitebrand` sets the default name.
 
 - Fall back to cast and crew photos without a birth year when no exact match exists.

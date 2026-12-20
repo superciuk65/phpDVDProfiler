@@ -50,10 +50,10 @@ if ($catalogueRoute === 'upload') {
 }
 $catalogueSource = $_POST['source'] ?? '';
 if (!in_array($catalogueSource, ['device','server','privacyRead','privacySave','privacyRestore',
-    'brandRead','brandSave','brandRestore'], true)) catalogueReject(400);
+    'brandIcon','brandRead','brandSave','brandRestore'], true)) catalogueReject(400);
 $privacyInput = $_POST['visibility'] ?? null;
 // Appearance fields stay out of the global request extractor.
-$brandInput = ['name'=>$_POST['brand_name'] ?? null, 'logo'=>$_POST['brand_logo'] ?? null,
+$brandInput = ['format'=>$_POST['format'] ?? null, 'reset'=>$_POST['reset_icon'] ?? null, 'name'=>$_POST['brand_name'] ?? null, 'logo'=>$_POST['brand_logo'] ?? null,
     'file'=>$_FILES['brand_file'] ?? null];
 if (!str_starts_with($catalogueSource, 'brand') && isset($_FILES['brand_file'])) catalogueReject(400);
 $_GET = [];
@@ -78,8 +78,8 @@ if (str_starts_with($catalogueSource, 'brand')) {
 if (str_starts_with($catalogueSource, 'privacy')) {
     if ($WeCannotContinue) catalogueReject(503);
     if ($catalogueSource === 'privacySave') {
-        // Fixed order: purchase place, price, tag search, tag display, notes, location, slot.
-        if (!is_string($privacyInput) || !preg_match('/^[012][12][012][012][12]{3}$/D', $privacyInput))
+        // Fixed order: purchase place, price, tag search, tag display, notes, location, slot, optional purchase date.
+        if (!is_string($privacyInput) || !preg_match('/^[012][12][012][012][12]{3}[012]?$/D', $privacyInput))
             catalogueReject(400);
         $sql = "INSERT INTO $DVD_PROPERTIES_TABLE (property,value) VALUES ('CataloguePrivacyV1','$privacyInput')
                 ON DUPLICATE KEY UPDATE value='$privacyInput'";

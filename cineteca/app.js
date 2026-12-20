@@ -173,7 +173,7 @@ function formatCell(f){
  const cell=node('td',null,'col-format'),icon=labels.formatIcons[f.builtinmediatype];
  // Custom media types have no classic icon: show their name instead.
  if(f.custommediatype||!icon){cell.textContent=f.format||'';return cell}
- const img=node('img',null,icon.endsWith('.svg')?'vector':'');
+ const img=node('img',null,icon.split('?')[0].endsWith('.svg')?'vector':'');
  img.src=icon;
  img.alt=img.title=f.format;
  img.onerror=()=>cell.replaceChildren(f.format);

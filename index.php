@@ -81,6 +81,10 @@ if (!array_intersect(array_diff($catalogueKeys, ['shelf','profile']), array_keys
 $whereVisible = $customShelves[$shelf]['where'] ?? (($lists[$shelf] ?? '1=0').' AND '.$commonScope);
 $canSeeCosts = $directPrivate && $privacySettings[1] === 1 && !$hideowned
     && in_array($shelf, ['owned','all'], true);
+// Older settings inherit the price restriction. Only an explicit zero makes dates public.
+$dateVisibility = $privacySettings[7] ?? $privacySettings[1];
+$canSeeDate = !$hideowned && in_array($shelf, ['owned','all'], true)
+    && ($dateVisibility === 0 || ($dateVisibility === 1 && $directPrivate));
 $canSortReview = str_contains($reviewgraph,'F');
 $canFilterPurchase = $displayplace == 0 || ($displayplace == 1 && $directPrivate);
 $canGallery = $getimages > 0 && ($catalogueGallery ?? true);
@@ -367,8 +371,10 @@ if (isset($_GET['film'])) {
             THEN TRIM(CONCAT_WS(' ',COALESCE(NULLIF(NULLIF(TRIM(purchaseprice),''),'0'),paid),purchasepricecurrencyid))
             END AS purchaseprice";
     }
-    if ($canSeeCosts) {
+    if ($canSeeDate) {
         $columns .= ", CASE WHEN collectiontype='owned' AND purchasedate>0 THEN purchasedate END AS bought";
+    }
+    if ($canSeeCosts) {
         if (DisplayIfIsPrivateOrAlways($displaySRP)) {
             $columns .= ", CASE WHEN collectiontype='owned' AND srpdec>0
                 THEN TRIM(CONCAT_WS(' ',srpdec,srpcurrencyid)) END AS listprice";
@@ -509,7 +515,7 @@ if (isset($_GET['catalogo'])) {
     $supplier = $canFilterPurchase
         ? ", (SELECT s.suppliername FROM $DVD_SUPPLIER_TABLE s WHERE s.sid=d.purchaseplace) AS supplier"
         : '';
-    $sortColumns = $canSeeCosts ? ',NULLIF(purchasedate,0) AS purchasedate' : '';
+    $sortColumns = $canSeeDate ? ",CASE WHEN collectiontype='owned' AND purchasedate>0 THEN purchasedate END AS purchasedate" : '';
     if ($canSortReview) $sortColumns .= ',reviewfilm';
     if ($shelf === 'wishlist') $sortColumns .= ',wishpriority';
     $films = libraryRows("SELECT released $sortColumns,id,title,originaltitle,description,rating,ratingsystem,productionyear,primegenre,primedirector,countryoforigin,countryoforigin2,countryoforigin3,
@@ -594,6 +600,8 @@ $logoUrl = $brand['logo'];
 $siteBrand = catalogueHtml($brand['name']);
 $siteHeading = catalogueHtml(html_entity_decode($CurrentSiteTitle, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
 $labels = $lang['CATALOGUE'];
+$labels['iconHelp'] ??= 'Upload one SVG at a time (max 1 MiB). Enable Format in Preferences > Table.';
+$labels['iconWrite'] ??= 'Check write access to gfx/formats/.';
 $labels['canSeeCosts'] = $canSeeCosts;
 $labels['preferences'] = catalogueText($lang['PREFS']['USERPREFS']);
 foreach (['TOTAL','UNIQUEW','TOTRUN','VIEWER','MONTH','LAST','MOST','BEST','WORST'] as $key) $labels[$key] = catalogueText($lang['WS'][$key]);
@@ -632,7 +640,7 @@ $sortFields = ['title'=>'TITLE','productionyear'=>'productionYear','runningtime'
     'collectionnumber'=>'NUMBER','released'=>'RELEASEDATE','primedirector'=>'DIRECTOR',
     'primegenre'=>'GENRE','classification'=>'RATINGS'];
 if ($canSortReview) $sortFields['reviewfilm']='REVIEWFILM';
-if ($canSeeCosts) $sortFields['purchasedate']='PURCHASEDATE';
+if ($canSeeDate) $sortFields['purchasedate']='PURCHASEDATE';
 if ($shelf === 'wishlist') $sortFields['wishpriority']='PRIORITY';
 $labels['listFields'] = array_diff_key($sortFields, ['title'=>true]);
 $labels['table'] ??= ['it'=>'Tabella', 'en'=>'Table'][$pageLanguage] ?? 'Table';
@@ -644,8 +652,11 @@ $vectorFormats = [MEDIA_TYPE_DVD=>'dvd', MEDIA_TYPE_BLURAY=>'bluray', MEDIA_TYPE
 $labels['formatIcons'] = [];
 foreach ($MediaTypes as $type=>$settings) {
     $vector = isset($vectorFormats[$type]) ? 'gfx/formats/'.$vectorFormats[$type].'.svg' : '';
-    $path = $vector !== '' && is_file(__DIR__.'/'.$vector) ? $vector : ($settings['FormatIcon'] ?? '');
-    if ($type && $path !== '' && is_file(__DIR__.'/'.$path)) $labels['formatIcons'][$type] = $path;
+    $managed = $vector ? 'gfx/formats/uploaded-'.$vectorFormats[$type].'.svg' : '';
+    if ($managed && is_file(__DIR__.'/'.$managed) && is_readable(__DIR__.'/'.$managed)) $vector = $managed;
+    $path = $vector !== '' && is_file(__DIR__.'/'.$vector) && is_readable(__DIR__.'/'.$vector) ? $vector : ($settings['FormatIcon'] ?? '');
+    if ($type && $path !== '' && is_file(__DIR__.'/'.$path)) $labels['formatIcons'][$type] = $path === $vector
+        ? $path.'?v='.substr(hash_file('sha256', __DIR__.'/'.$path), 0, 12) : $path;
 }
 $labels['shownFields'] ??= ['it'=>'Campi da mostrare', 'en'=>'Fields to show'][$pageLanguage] ?? 'Fields to show';
 $labels['thenSort'] = ['it'=>'A parità, ordina per', 'en'=>'Then sort by'][$pageLanguage] ?? ($labels['sort'].' (2)');
@@ -657,10 +668,10 @@ $t = static fn($key) => catalogueHtml($labels[$key]);
 <html lang="<?= catalogueHtml($pageLanguage) ?>"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= $siteHeading === $siteBrand ? $siteHeading : $siteHeading.' · '.$siteBrand ?></title>
-<link rel="stylesheet" href="cineteca/stile.css?v=format1brand3">
+<link rel="stylesheet" href="cineteca/stile.css?v=iconsdate2">
 <script type="application/json" id="catalogueLabels"><?= json_encode($labels, JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE) ?></script>
-<script defer src="cineteca/app.js?v=format1"></script>
-<script defer src="cineteca/menu.js?v=format1brand4"></script>
+<script defer src="cineteca/app.js?v=iconsdate2"></script>
+<script defer src="cineteca/menu.js?v=iconsdate2"></script>
 </head><body>
 <header><div class="wrap bar">
 <a class="brand" href="index.php?shelf=<?= $defaultShelf ?>">
@@ -702,7 +713,7 @@ foreach ($sortFields as $field=>$label):
 <div id="panel" hidden>
 <label><?= $t('GENRE') ?><select id="genre"></select></label><label><?= $t('FORMAT') ?><select id="format"></select></label><label><?= $t('productionYear') ?><select id="year"></select></label>
 <label><?= $t('releaseYear') ?><select id="releaseYear"></select></label>
-<?php if ($canSeeCosts): ?><label><?= $t('purchaseYear') ?><select id="purchaseYear"></select></label><?php endif ?>
+<?php if ($canSeeDate): ?><label><?= $t('purchaseYear') ?><select id="purchaseYear"></select></label><?php endif ?>
 <label><?= $t('ACTOR') ?> / <?= $t('ROLES') ?><input type="search" maxlength="250" id="actor" placeholder="<?= $t('name') ?>"></label>
 <label><?= $t('DIRECTOR') ?><input type="search" maxlength="250" id="director" placeholder="<?= $t('name') ?>"></label>
 <label><?= $t('MEDIALANGUAGES') ?><select id="audio"></select></label>

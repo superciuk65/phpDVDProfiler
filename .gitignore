@@ -20,4 +20,5 @@ localsiteconfig.php*
 /installer/authorize.txt
 
 # Locally licensed format icons: kept on the site only, classic icons are the fallback
-/gfx/formats/
+/gfx/formats/*
+!/gfx/formats/README.md

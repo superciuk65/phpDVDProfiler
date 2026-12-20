@@ -661,6 +661,16 @@ for address in 127.0.0.1 203.0.113.1; do
         exit(array_intersect(["bought","listprice"],array_keys($row)) ? 1 : 0);' "$address"
 done
 echo 'PASS purchase date and list price privacy'
+sql <<< "INSERT INTO DVDPROFILER_dvd_properties (property,value) VALUES ('CataloguePrivacyV1','12001110')"
+check_sort_dates 203.0.113.1 yes
+test "$(costs 203.0.113.1 owned)" = '[]'
+web php -r '$_SERVER["REMOTE_ADDR"]="203.0.113.1"; $_SERVER["SERVER_ADDR"]="127.0.0.1"; $_GET=["film"=>"TEST00000001"]; include "cineteca.php";' | web php -r '
+    $row=json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR);
+    exit(str_contains($row["bought"],"2024") && !array_intersect(["purchaseprice","listprice"],array_keys($row)) ? 0 : 1);'
+sql <<< "UPDATE DVDPROFILER_dvd_properties SET value='11001112' WHERE property='CataloguePrivacyV1'"
+check_sort_dates 127.0.0.1 no
+sql <<< "DELETE FROM DVDPROFILER_dvd_properties WHERE property='CataloguePrivacyV1'"
+echo 'PASS opt-in public dates without prices'
 test "$(costs 127.0.0.1 proxy)" = '[]'
 test "$(costs 127.0.0.1 wishlist)" = '[]'
 sql <<< "INSERT INTO DVDPROFILER_dvd_properties (property,value) VALUES ('CataloguePrivacyV1','1200111')"

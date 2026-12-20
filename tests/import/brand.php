@@ -128,3 +128,26 @@ if (brandRead() !== $initial || !str_contains(brandPage(), '<span>phpDVDProfiler
     throw new Exception('Appearance restore failed');
 if (file_get_contents('images/site-logo.png') !== 'manual') throw new Exception('Manual logo lost');
 echo "PASS authenticated appearance: name escaping, image validation, re-encoding, SVG sanitizing and restore\n";
+
+$icon = ['source'=>'brandIcon','format'=>'dvd'];
+$art = ['custom.svg','image/svg+xml',$hostile];
+brandPost(403, $icon, $art, false);
+brandPost(401, $icon, $art, true, 'wrong');
+brandPost(400, ['format'=>'other']+$icon, $art);
+brandPost(422, $icon, ['bad.svg','image/svg+xml','not SVG']);
+file_put_contents('gfx/formats/dvd.svg','manual');
+foreach (['dvd','bluray','4k'] as $key) {
+    $request = ['format'=>$key]+$icon;
+    brandPost(200, $request, $art);
+    $path = "gfx/formats/uploaded-$key.svg";
+    if (!is_file($path) || str_contains(file_get_contents($path),'evil.invalid')
+        || !str_contains(str_replace('\\/','/',brandPage()), $path.'?v=')) throw new Exception('Icon failed '.$key);
+    brandPost(200, $request+['reset_icon'=>'1']);
+    if (is_file($path)) throw new Exception('Icon reset failed');
+}
+if (file_get_contents('gfx/formats/dvd.svg') !== 'manual') throw new Exception('Manual icon lost');
+unlink('gfx/formats/dvd.svg');
+brandPost(200, ['source'=>'privacySave','visibility'=>'12001110']);
+if (brandPost(200, ['source'=>'privacyRead'])['values'][7] !== 0) throw new Exception('Date choice lost');
+brandPost(200, ['source'=>'privacyRestore']);
+echo "PASS icon uploads, reset and independent date setting\n";

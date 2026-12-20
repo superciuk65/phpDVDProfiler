@@ -34,7 +34,7 @@
    setting('size',v);
    render();
   });
-  const formatLabel=node('label',labels.MEDIATYPE+' (DVD, Blu-ray, 4K UHD)');
+  const formatLabel=node('label',labels.MEDIATYPE+' (DVD, Blu-ray, 4K UHD)','formatToggle');
   const formatBox=node('input');
   formatBox.type='checkbox';
   formatBox.id='showFormat';
@@ -411,11 +411,16 @@
     if(source!=='privacyRead'){location.reload();return}
     login.remove();
     for(const input of form.querySelectorAll('input'))input.parentElement.hidden=true;
-    fields.replaceChildren(node('p',labels.privacyHelp));
+    fields.replaceChildren(node('p',labels.privacyHelp,'privacyHelp'));
     const options=[labels.privacyAll,labels.privacyLocal,labels.privacyNone].map((v,i)=>[i,v]);
     controls=[labels.PURCHASEPLACE,labels.PURCHASEPRICE,labels.privacySearch,labels.privacyTags,
      labels.NOTES,labels.LOCATION,labels.SLOT].map(
      (title,i)=>choice(fields,title,i===1||i>=4?options.slice(1):options,data.values[i],()=>{}));
+    // Keep the stored field order independent of the visible order.
+    const date=choice(fields,labels.PURCHASEDATE,options,data.values[7]??data.values[1],()=>{});
+    date.id='purchaseDateVisibility';
+    controls.push(date);
+    controls[0].parentElement.after(date.parentElement);
     fields.append(node('button',labels.privacySave,'primary'));
     if(data.saved){
      const restore=action(labels.privacyRestore,()=>submit('privacyRestore'));
@@ -448,7 +453,7 @@
   }
   form.append(node('h3',labels.brand),fields,status);
   root.append(form);
-  const errors={name:labels.brandBadName,image:labels.brandBadImage,size:labels.brandTooBig,write:labels.brandNotWritable};
+  const errors={iconWrite:labels.iconWrite,name:labels.brandBadName,image:labels.brandBadImage,size:labels.brandTooBig,write:labels.brandNotWritable};
   let data=null,mode='keep',preview=null;
   function editor(){
    const sample=node('div',null,'brandSample'),mark=node('span',null,'brandMark'),title=node('strong');
@@ -509,13 +514,43 @@
    name.oninput();
    show('keep');
   }
-  async function submit(source){
+  function icons(){
+   const panel=node('fieldset',null,'formatIcons');
+   panel.append(node('legend',labels.FORMATS+' · SVG'),node('p',labels.iconHelp));
+   for(const [format,title] of [['dvd','DVD'],['bluray','Blu-ray'],['4k','4K UHD']]){
+    const label=node('label',title),file=node('input');
+    Object.assign(file,{type:'file',accept:'image/svg+xml,.svg'});
+    label.append(file);
+    const save=action(labels.privacySave+' · '+title,()=>submit('brandIcon',format,file.files[0]));
+    save.disabled=true;
+    file.onchange=()=>save.disabled=!file.files.length;
+    panel.append(label,save);
+    if(data.icons?.includes(format)){
+     const reset=action(labels.privacyRestore+' · '+title,()=>{
+      if(confirm(labels.privacyRestore+' · '+title+'?'))submit('brandIcon',format,null);
+     });
+     panel.append(reset);
+    }
+   }
+   root.append(panel);
+   panel.append(iconStatus);
+  }
+  const iconStatus=node('p');
+  iconStatus.setAttribute('role','status');
+  async function submit(source,format,file){
+   const status=format?iconStatus:form.querySelector('[role="status"]');
    if(busy)return;
    if(source==='brandRestore'&&!confirm(labels.privacyRestore+'?'))return;
    const body=new FormData(form);
    body.set('source',source);
    if(source==='brandSave')body.set('brand_logo',mode);
    if(mode!=='upload')body.delete('brand_file');
+   if(format){
+    body.delete('brand_file');
+    body.set('format',format);
+    if(file)body.set('brand_file',file);
+    else body.set('reset_icon','1');
+   }
    busy=back.disabled=$('menuClose').disabled=true;
    const disabled=[...form.querySelectorAll('button,input')].filter(el=>!el.disabled);
    disabled.forEach(el=>el.disabled=true);
@@ -532,6 +567,7 @@
     data=reply;
     status.textContent='';
     editor();
+    icons();
    }catch(e){
     status.textContent=errors[e.message]||labels.privacyError;
    }
