@@ -589,17 +589,9 @@ if (isset($_GET['catalogo'])) {
 header('Content-Type: text/html; charset=UTF-8');
 $pageLanguage = $locale === 'dk' ? 'da' : $locale;
 // Keep custom artwork in an image context, including SVG.
-function catalogueLogoUrl($path) {
-    if (!is_string($path) || !preg_match('~^(?:[\w -]+/)*[\w -][\w .-]*\.(?:png|jpe?g|webp|svg)$~iuD', $path)) {
-        return '';
-    }
-    $file = realpath(__DIR__ . '/' . $path);
-    if (!$file || !str_starts_with($file, __DIR__ . DIRECTORY_SEPARATOR) || !is_file($file) || !is_readable($file)) {
-        return '';
-    }
-    return implode('/', array_map('rawurlencode', explode('/', $path)));
-}
-$logoUrl = catalogueLogoUrl($sitelogo);
+$brand = catalogueBrand();
+$logoUrl = $brand['logo'];
+$siteBrand = catalogueHtml($brand['name']);
 $siteHeading = catalogueHtml(html_entity_decode($CurrentSiteTitle, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
 $labels = $lang['CATALOGUE'];
 $labels['canSeeCosts'] = $canSeeCosts;
@@ -643,6 +635,19 @@ if ($canSortReview) $sortFields['reviewfilm']='REVIEWFILM';
 if ($canSeeCosts) $sortFields['purchasedate']='PURCHASEDATE';
 if ($shelf === 'wishlist') $sortFields['wishpriority']='PRIORITY';
 $labels['listFields'] = array_diff_key($sortFields, ['title'=>true]);
+$labels['table'] ??= ['it'=>'Tabella', 'en'=>'Table'][$pageLanguage] ?? 'Table';
+// The table can show the classic format icons (DVD, HD DVD, Blu-ray, 4K UHD).
+$labels['tableFields'] = ['format'=>'FORMAT'] + $labels['listFields'];
+// Optional local SVG icons in gfx/formats/ (not in the repository) replace the classic ones.
+$vectorFormats = [MEDIA_TYPE_DVD=>'dvd', MEDIA_TYPE_BLURAY=>'bluray', MEDIA_TYPE_BLURAY_DVD=>'bluray',
+    MEDIA_TYPE_ULTRAHD=>'4k', MEDIA_TYPE_ULTRAHD_BLURAY=>'4k', MEDIA_TYPE_ULTRAHD_BLURAY_DVD=>'4k'];
+$labels['formatIcons'] = [];
+foreach ($MediaTypes as $type=>$settings) {
+    $vector = isset($vectorFormats[$type]) ? 'gfx/formats/'.$vectorFormats[$type].'.svg' : '';
+    $path = $vector !== '' && is_file(__DIR__.'/'.$vector) ? $vector : ($settings['FormatIcon'] ?? '');
+    if ($type && $path !== '' && is_file(__DIR__.'/'.$path)) $labels['formatIcons'][$type] = $path;
+}
+$labels['shownFields'] ??= ['it'=>'Campi da mostrare', 'en'=>'Fields to show'][$pageLanguage] ?? 'Fields to show';
 $labels['thenSort'] = ['it'=>'A parità, ordina per', 'en'=>'Then sort by'][$pageLanguage] ?? ($labels['sort'].' (2)');
 $labels['languages'] = array_map('catalogueText', $alang_translation);
 $labels['genreNames'] = array_map('catalogueText', $genre_translation);
@@ -651,18 +656,18 @@ $t = static fn($key) => catalogueHtml($labels[$key]);
 <!doctype html>
 <html lang="<?= catalogueHtml($pageLanguage) ?>"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title><?= $siteHeading ?> · phpDVDProfiler</title>
-<link rel="stylesheet" href="cineteca/stile.css?v=directors1">
+<title><?= $siteHeading === $siteBrand ? $siteHeading : $siteHeading.' · '.$siteBrand ?></title>
+<link rel="stylesheet" href="cineteca/stile.css?v=format1brand3">
 <script type="application/json" id="catalogueLabels"><?= json_encode($labels, JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE) ?></script>
-<script defer src="cineteca/app.js?v=directors1"></script>
-<script defer src="cineteca/menu.js?v=zoom1"></script>
+<script defer src="cineteca/app.js?v=format1"></script>
+<script defer src="cineteca/menu.js?v=format1brand4"></script>
 </head><body>
 <header><div class="wrap bar">
 <a class="brand" href="index.php?shelf=<?= $defaultShelf ?>">
 <?php if ($logoUrl !== ''): ?>
 <img id="siteLogo" hidden alt="" src="<?= catalogueHtml($logoUrl) ?>">
 <?php endif; ?>
-<svg width="37" height="37" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="var(--accent)"/><g fill="#fff"><path d="M10 17h20v11q0 3-3 3H13q-3 0-3-3z"/><path d="M9 10l20-4 1 6-20 4z"/></g><path stroke="var(--accent)" stroke-width="2.6" d="M13 8l5 8m2-10 5 8"/><path fill="var(--accent)" d="M18 20l6 4-6 4z"/></svg>phpDVDProfiler</a>
+<svg width="37" height="37" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="var(--accent)"/><g fill="#fff"><path d="M10 17h20v11q0 3-3 3H13q-3 0-3-3z"/><path d="M9 10l20-4 1 6-20 4z"/></g><path stroke="var(--accent)" stroke-width="2.6" d="M13 8l5 8m2-10 5 8"/><path fill="var(--accent)" d="M18 20l6 4-6 4z"/></svg><span><?= $siteBrand ?></span></a>
 <nav><button id="library" aria-current="page"><i data-i="shelf"></i><?= $t('library') ?></button><button id="stats"><i data-i="stats"></i><?= $t('stats') ?></button></nav>
 <div class="tools">
 <button id="admin" aria-haspopup="dialog" aria-label="<?= $t('MENU') ?>"><i data-i="menu"></i><span><?= $t('MENU') ?></span></button>
@@ -692,7 +697,7 @@ foreach ($sortFields as $field=>$label):
 <option value="<?= $field ?>-<?= $direction ?>"><?= $suffix ?> <?= $t($label) ?></option>
 <?php endforeach; endforeach; ?>
 </select></label>
-<div class="switch"><button id="grid" aria-label="<?= $t('grid') ?>" aria-pressed="true"><i data-i="grid"></i></button><button id="list" aria-label="<?= $t('list') ?>" aria-pressed="false"><i data-i="list"></i></button></div>
+<div class="switch"><button id="grid" aria-label="<?= $t('grid') ?>" aria-pressed="true"><i data-i="grid"></i></button><button id="list" aria-label="<?= $t('list') ?>" aria-pressed="false"><i data-i="list"></i></button><button id="table" aria-label="<?= $t('table') ?>" aria-pressed="false"><i data-i="table"></i></button></div>
 </div>
 <div id="panel" hidden>
 <label><?= $t('GENRE') ?><select id="genre"></select></label><label><?= $t('FORMAT') ?><select id="format"></select></label><label><?= $t('productionYear') ?><select id="year"></select></label>

@@ -2,6 +2,16 @@
 
 This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](https://github.com/superciuk65/phpDVDProfiler/blob/58e8e5c/CHANGES) for earlier releases.
 
+## Unreleased
+
+- Group the catalogue into month sections, with the number of titles, when sorting by purchase or release date. Purchase dates remain restricted to eligible private connections.
+- Add a compact table view next to grid and list: one row per title, sortable column headers, month sections and 200 rows per page. Choose the list and table fields under tabs in the preferences; the choice stays in the browser.
+- Add an optional Format column to the table with the classic DVD, HD DVD, Blu-ray and 4K UHD icons. SVG icons placed in `gfx/formats/` (dvd, bluray, 4k; not in the repository) replace them.
+- Change the header name and logo in a new Appearance section under Menu > Privacy, with the update credentials. Rename the Italian Riservatezza menu entry to Privacy. Uploaded PNG, JPEG or WebP logos are checked, re-encoded and scaled to 256 pixels, SVG logos are rebuilt without scripts or external references; `$sitebrand` sets the default name.
+
+- Fall back to cast and crew photos without a birth year when no exact match exists.
+- Preserve manually installed logos when replacing or resetting uploads.
+
 ## 1.1.0
 
 Remote installation was tested on a remote server. Both 1.0.0 and 1.0.1 can upgrade directly without a database migration or XML reimport.
@@ -10,7 +20,6 @@ Remote installation was tested on a remote server. Both 1.0.0 and 1.0.1 can upgr
 - Separate fresh WAMP installation, XML import and upgrades from optional test kits in both installation guides.
 - Set film titles to medium weight (500) in the gallery, list and film details.
 - Open a director-only filmography from each director name in the film details and Credits.
-
 ## 1.0.1
 
 - Restrict local-only catalogue data to direct connections. Reject forwarded requests and empty network entries for local access. Match complete IP addresses exactly.
