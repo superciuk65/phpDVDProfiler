@@ -459,3 +459,6 @@ h1{font-size:clamp(27px,8.4vw,36px)}.heading{gap:10px;justify-content:space-betw
 #menuPage .photoOutcome label{display:flex;align-items:center;gap:8px;margin-top:12px}
 #menuPage .photoOutcome input[type=checkbox]{width:20px;height:20px;flex:none}
 .photoPanel .photoOutcome details{font-size:.9em;font-weight:400}
+
+#menuPage .photoPanel .coverageRow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;font-variant-numeric:tabular-nums}
+#menuPage .photoPanel button.coverageMissing{width:10rem;max-width:100%;margin:0 0 0 auto;min-height:40px;padding:5px 8px;font-size:.875rem;line-height:1.2;font-variant-numeric:tabular-nums}

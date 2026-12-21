@@ -2,6 +2,19 @@
 
 This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](https://github.com/superciuk65/phpDVDProfiler/blob/58e8e5c/CHANGES) for earlier releases.
 
+## 1.3.1
+
+- Order shared review queue writes consistently across movie scans. Retry deadlocked queue upserts up to twice and include numeric database codes in optional private diagnostics.
+- Resume portrait coverage or reopen its last result in the same tab. Use compact, uniform Missing buttons and show the Italian TMDB notice and birth-year ambiguity guidance.
+- Open paginated missing portrait lists from localized coverage totals and thresholds. Search TMDB or upload a photo without editing DVD Profiler identities or credits.
+- Show cumulative portrait coverage for people credited in at least 2, 5, 10 and 20 distinct owned profiles.
+- Skip box sets with owned children in automatic movie scans and retries. Allow administrators to ignore and restore individual profiles across sessions.
+- Reduce portrait coverage query costs and retry temporary failures with smaller batches. Show errors beside the affected group instead of suggesting a password change.
+- Localize Photo Manager in all ten catalogue languages and retire outdated skin and loan highlighting examples from siteconfig.php.
+- Show active time and estimated time remaining for photo scans. Distinguish cumulative request times from elapsed time.
+- Resume unidentified movie scans after reopening Photo Manager, including pending downloads for films already identified.
+- Add optional PHP log references for HTTP 500 errors during photo scans.
+
 ## 1.3.0
 
 - Show format icons in movie details, including multiple formats for combo editions. Flip between enlarged front and back covers.

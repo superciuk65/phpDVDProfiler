@@ -74,20 +74,44 @@ function filmResult($people,$unmatched=false) {
 $cacheHits=$remoteCalls=0;
 $fields="id,title,originaltitle,productionyear";
 $where="collectiontype='owned'";
-if ($op==='deepFilms') {
-    $queue=photoQueue();
-    $items=libraryRows("SELECT $fields FROM $DVD_TABLE WHERE $where AND BINARY id IN
-        (SELECT BINARY profile FROM $queue WHERE kind='film') ORDER BY id");
-    photoReply(['items'=>$items,'version'=>hash('sha256',json_encode($items))]);
+function photoExclusions() {
+    global $db,$table_prefix;
+    $table=$table_prefix.'dvd_tmdb_ignored';
+    if (!$db->sql_query("CREATE TABLE IF NOT EXISTS $table (profile_key CHAR(64) PRIMARY KEY) ENGINE=InnoDB"))
+        photoError('storage');
+    return $table;
 }
-if ($op==='films') {
-    $q=trim($photoInput['q'] ?? '');
-    if ($q!=='') {
-        $needle='_utf8mb4 0x'.bin2hex($q);
+if (in_array($op,['films','deepFilms','ignoredMovies'],true)) {
+    $excluded=photoExclusions();
+    $ignored=array_fill_keys(array_column(libraryRows("SELECT profile_key FROM $excluded"),'profile_key'),true);
+    $boxes=array_fill_keys(array_column(libraryRows("SELECT DISTINCT b.id FROM $DVD_BOXSET_TABLE b
+        JOIN $DVD_TABLE d ON d.id=b.child WHERE d.collectiontype='owned' AND b.child<>b.id"),'id'),true);
+    $search=$op==='films'?trim($photoInput['q'] ?? ''):'';
+    if ($search!=='') {
+        $needle='_utf8mb4 0x'.bin2hex($search);
         $where.=" AND (LOCATE($needle,title)>0 OR LOCATE($needle,originaltitle)>0)";
     }
-    $items=libraryRows("SELECT $fields FROM $DVD_TABLE WHERE $where ORDER BY id");
-    photoReply(['items'=>$items,'version'=>hash('sha256',json_encode($items))]);
+    // Prefetch may remove identified films before downloads finish. On resume
+    // the browser intersects the saved pending keys with current owned profiles.
+    if ($op==='deepFilms' && ($photoInput['resume'] ?? '')!=='1') {
+        $queue=photoQueue();
+        $where.=" AND BINARY id IN (SELECT BINARY profile FROM $queue WHERE kind='film')";
+    }
+    $items=$skipped=[];
+    foreach (libraryRows("SELECT $fields FROM $DVD_TABLE WHERE $where ORDER BY id") as $item) {
+        $key=hash('sha256',$item['id']);
+        $item['ignored']=isset($ignored[$key]);
+        $item['container']=isset($boxes[$item['id']]);
+        if ($op==='ignoredMovies') {
+            if (!$item['ignored']) continue;
+        } elseif ($search==='' && ($item['ignored'] || $item['container'])) {
+            $skipped[$key]=$item['ignored']?'manual':'box';
+            continue;
+        }
+        if ($op==='deepFilms') $item['resumeKey']=$key;
+        $items[]=$item;
+    }
+    photoReply(['items'=>$items,'excluded'=>$skipped,'version'=>hash('sha256',json_encode($items))]);
 }
 // Fast positive check for files written by this manager. Uncertain cases
 // always fall through to the complete alias and profile-specific lookup.
@@ -136,6 +160,14 @@ if (!preg_match('/^[a-zA-Z0-9._-]+$/D',$profile) || str_contains($profile,'..'))
 $fid=$db->sql_escape($profile);
 $film=libraryRows("SELECT $fields FROM $DVD_TABLE WHERE $where AND id='$fid'")[0] ?? null;
 if (!$film) photoError('changed');
+if ($op==='ignoreMovie' || $op==='restoreMovie') {
+    $excluded=photoExclusions();
+    $key=hash('sha256',$film['id']);
+    $sql=$op==='ignoreMovie'?"INSERT IGNORE INTO $excluded (profile_key) VALUES ('$key')"
+        :"DELETE FROM $excluded WHERE profile_key='$key'";
+    if (!$db->sql_query($sql)) photoError('storage');
+    photoReply(['ignored'=>$op==='ignoreMovie']);
+}
 $year=(int)$film['productionyear'];
 $language=$locale==='it'?'it-IT':'en-US';
 $movies=$table_prefix.'dvd_tmdb_movies';

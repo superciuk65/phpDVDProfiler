@@ -525,23 +525,9 @@ $DisplayNotesAsHTML = true;
 // eg.
 // $GDFontPathOverride = '../jpgraph/fonts/truetype/';
 
-// This feature controls the Highlighting of titles in the main menu. Different effects can
-// be added to titles depending on certain conditions. The idea is that one specifies an
-// HTML tag pair to surround the title if the condition is met. For example, if the title
-// is currently loaned, then the title would be displayed surrounded by the values of the
-// $Highlight['loaned'] entry.
-//$Highlight['loaned']['open'] = '<i><del>';
-//$Highlight['loaned']['close'] = '</del></i>';
-//$Highlight['overdue']['open'] = '<b>';
-//$Highlight['overdue']['close'] = '</b>';
-//$Highlight_Last_N_Days = 14;      // Highlight profiles recent in the last 14 days
-//$Highlight['last_n_days']['open'] = '<b>';
-//$Highlight['last_n_days']['close'] = '</b>';
-//$Highlight_Last_X_PurchaseDates = 5;      // Highlight profiles purchased in the last 5 acquisitions
-// The system can store up to the last 22 purchasedates, so any value of $Highlight_Last_X_PurchaseDates
-// larger than that will be the same as $Highlight_Last_X_PurchaseDates = 22;
-//$Highlight['last_x_purchasedates']['open'] = '<span style="font-variant: small-caps">';
-//$Highlight['last_x_purchasedates']['close'] = '</span>';
+// Classic menu highlighting and loan markers are retired.
+// The importer still reads this compatibility limit for distinct purchase dates.
+// $Highlight_Last_X_PurchaseDates = 5;
 
 // Default language to use. This also controls date formats via the system's locale settings
 // Currently supported languages include:
@@ -622,7 +608,6 @@ $AddBannerOnThumbnails = 0;
 //               command line, you may want to set this variable to false in localsiteconfig.php
 //$createthumbs
 //$debugimageuploads - tries to create a file with the image comparison upload data. Mostly for ajm
-//$debugskin - emits skin debugging info. Mostly for skin authors.
 //$debugSQL - emits SQL debug info. Unlikely to help anyone else
 //$displayreviewsEQ0 - true/false; indicates whether or not to Display reviews that are == 0
 //$EPGTagname - name of tag to look for to indicate that there is an EPG file for the profile

@@ -63,7 +63,11 @@ $basicLogin = !$force_formlogin && preg_match('/Apache/i', $_SERVER['SERVER_SOFT
 <?php if (defined('PHPDVD_TMDB') && PHPDVD_TMDB): ?>
 <img class="tmdbMark" src="<?= is_file(__DIR__ . "/../gfx/tmdb.svg") ? "gfx/tmdb.svg" : "gfx/tmdb-logo.svg" ?>" width="136" alt="TMDB">
 <a href="https://www.themoviedb.org/" rel="noopener noreferrer" target="_blank">TMDB <i data-i="out"></i></a>
-<p class="tmdbNotice">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+<p class="tmdbNotice"><?= $t('tmdbNotice') ?></p>
+<?php if ($pageLanguage === 'it'): ?>
+<details><summary>Testo originale TMDB</summary>
+<p lang="en" class="tmdbNotice">This product uses the TMDB API but is not endorsed or certified by TMDB.</p></details>
+<?php endif; ?>
 <?php endif; ?>
 <a href="https://github.com/julmud/phpDVDProfiler" target="_blank" rel="noopener noreferrer"><?= $t('upstream') ?><i data-i="out"></i></a>
 <a href="https://github.com/superciuk65/phpDVDProfiler" target="_blank" rel="noopener noreferrer">phpDVDProfiler · GitHub<i data-i="out"></i></a>

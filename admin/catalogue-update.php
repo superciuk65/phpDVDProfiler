@@ -54,7 +54,7 @@ if ($catalogueRoute === 'upload') {
 $catalogueSource = $_POST['source'] ?? '';
 if (!in_array($catalogueSource, ['settingsLogout','photos','device','server','privacyRead','privacySave','privacyRestore',
     'brandIcon','brandRead','brandSave','brandRestore'], true)) catalogueReject(400);
-$photoInput = array_intersect_key($_POST, array_flip(['op','batch','film','ticket','kind','bulk','after','min','q','person','ref','candidate','image']));
+$photoInput = array_intersect_key($_POST, array_flip(['op','resume','batch','film','ticket','kind','bulk','after','min','q','person','ref','candidate','image']));
 $privacyInput = $_POST['visibility'] ?? null;
 // Appearance fields stay out of the global request extractor.
 $brandInput = ['format'=>$_POST['format'] ?? null, 'reset'=>$_POST['reset_icon'] ?? null, 'name'=>$_POST['brand_name'] ?? null, 'logo'=>$_POST['brand_logo'] ?? null,
@@ -143,8 +143,34 @@ if ($catalogueSource==='photos') {
     }
     session_write_close();
     $photoAuthMs=(hrtime(true)-$photoAuthStart)/1000000;
-    require dirname(__DIR__).'/includes/catalogue-portraits.php';
-    require __DIR__.'/catalogue-photos.php';
+    try {
+        require dirname(__DIR__).'/includes/catalogue-portraits.php';
+        require __DIR__.'/catalogue-photos.php';
+    } catch (Throwable $failure) {
+        http_response_code(500);
+        header('Content-Type: application/json');
+        $reply=['error'=>'hosting'];
+        if (defined('PHPDVD_PHOTO_DIAGNOSTICS') && PHPDVD_PHOTO_DIAGNOSTICS===true) {
+            $ref=bin2hex(random_bytes(6));
+            $operation=in_array($op,['coverage','film','films','inventory','deepFilm','deepFilms','portraits','deep'],true)?$op:'other';
+            $type=$failure instanceof mysqli_sql_exception?'database':($failure instanceof Error?'runtime':'exception');
+            $location=basename($failure->getFile()).':'.$failure->getLine();
+            if ($failure instanceof mysqli_sql_exception) {
+                $location.=' errno='.(int)$failure->getCode();
+                foreach ($failure->getTrace() as $frame) {
+                    $file=basename($frame['file'] ?? '');
+                    if (preg_match('/^catalogue-photo[a-z-]*\.php$/D',$file)) {
+                        $location.=' caller='.$file.':'.(int)($frame['line'] ?? 0);
+                        break;
+                    }
+                }
+            }
+            error_log("phpDVDProfiler photos $ref $operation $type $location");
+            $reply['reference']=$ref;
+        }
+        echo json_encode($reply);
+        exit;
+    }
     exit;
 }
 $sessionReply=[];

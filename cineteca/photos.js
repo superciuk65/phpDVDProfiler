@@ -1,6 +1,10 @@
 'use strict';
 function missingPhotos(parent,updateToken,formLogin){
- const tr=(it,en)=>locale.startsWith('it')?it:en;
+ const tr=(it,en)=>{
+  if(locale.startsWith('it'))return it;
+  const text=labels.photoText?.[en.trim()];
+  return text?en.replace(en.trim(),()=>text):en;
+ };
  const root=node('dialog'),panel=node('div'),status=node('div',null,'photoStatus');
  const title=tr('Gestore fotografie','Photo manager');
  const launch=node('button',title+'  ›','photoLaunch'),header=node('div',null,'photoHeader');
@@ -47,7 +51,7 @@ function missingPhotos(parent,updateToken,formLogin){
  root.className='photoPanel';
  status.setAttribute('role','status');
  root.append(status,panel);
- const notice=node('small','This product uses the TMDB API but is not endorsed or certified by TMDB.');
+ const notice=node('small',labels.tmdbNotice);
  const logo=node('img');
  Object.assign(logo,{src:'gfx/tmdb-logo.svg',alt:'TMDB',width:136});
  notice.prepend(logo);
@@ -123,11 +127,16 @@ function missingPhotos(parent,updateToken,formLogin){
   }
   const retry=response.headers.get('Retry-After');
   const delay=retry?(/^\d+$/.test(retry)?Number(retry):Math.ceil((Date.parse(retry)-Date.now())/1000)):0;
+  if(response.status===500){
+   const data=await response.json().catch(()=>null);
+   const ref=typeof data?.reference==='string'&&/^[a-f0-9]{12}$/.test(data.reference)?data.reference:'';
+   throw Object.assign(Error('hosting'),{http:500,ref,delay});
+  }
   if(response.status===422||response.status===429||response.status===408||response.status>=500){
    const code=response.status===422?(await response.json()).error:response.status===429?'limit':'hosting';
    throw Object.assign(Error(code),{delay,http:response.status===422?null:response.status});
   }
-  if(!response.ok)throw Error();
+  if(!response.ok)throw Object.assign(Error('hosting'),{http:response.status});
   const data=await response.json();
   if(delay>0)data.delay=delay;
   return data;
@@ -211,11 +220,49 @@ function missingPhotos(parent,updateToken,formLogin){
   if(page.after)panel.append(button(tr('Pagina successiva','Next page'),()=>savedPage(page.after,q)));
   root.scrollTop=0;
  }
+ // Only work completed in this session contributes to the estimate.
+ function scanClock(counts){
+  const label=node('small');
+  let elapsed=0,start=null,timer;
+  const seconds=()=> (elapsed+(start===null?0:performance.now()-start))/1000;
+  function duration(value){
+   const n=Math.floor(value),minutes=Math.floor(n/60);
+   if(minutes>=60)return Math.floor(minutes/60)+' h '+minutes%60+' min';
+   return (minutes?minutes+' min ':'')+n%60+' s';
+  }
+  function update(){
+   const [done,left]=counts(),time=seconds();
+   let estimate='';
+   if(start!==null&&left>0){
+    estimate=done>=5&&time>=5
+     ?tr('Tempo residuo stimato ','Estimated remaining ')+duration(Math.ceil(time*left/done))
+     :tr('Stima in corso…','Estimating…');
+   }
+   label.textContent=group(tr('Tempo attivo ','Active time ')+duration(time),estimate);
+  }
+  function pause(){
+   if(start===null)return;
+   elapsed+=performance.now()-start;
+   start=null;
+   clearInterval(timer);
+   update();
+  }
+  function resume(){
+   if(start!==null)return;
+   start=performance.now();
+   timer=setInterval(()=>{if(!root.open||!root.isConnected)pause();else update()},1000);
+   update();
+  }
+  return {label,seconds,update,pause,resume};
+ }
  async function deepPeople(scope,minimum){
   if(!confirm(tr('Inviare a TMDB i nomi in sospeso e salvare le foto confermate?','Send pending names to TMDB and save confirmed portraits?')))return;
   let stop=false,paused=false,total=0,skipped=0,checked=0,saved=0,retries=0,deferred=0,consecutive=0;
   let deadline=0,nextStart=0,limit=3,healthy=0,failure=null;
-  let started=performance.now(),pausedAt=0;
+  const clock=scanClock(()=>{
+   const done=checked+skipped+deferred;
+   return [done,total-done];
+  });
   const waiters=new Set();
   const wake=()=>{for(const resolve of waiters)resolve();waiters.clear()};
   const active=()=>!stop&&!failure&&root.open&&root.isConnected;
@@ -231,9 +278,10 @@ function missingPhotos(parent,updateToken,formLogin){
    bar.max=total||1;
    bar.value=total?done:1;
    count.textContent=tr('Voci in coda ','Queue ')+done+' / '+total+' · '+(total?Math.floor(done*100/total):100)+'%';
-   const minutes=((paused?pausedAt:performance.now())-started)/60000;
+   clock.update();
+   const minutes=clock.seconds()/60;
    const rate=minutes>0?checked/minutes:0;
-   progress.textContent=group(checked>=3?rate.toFixed(1)+tr(' persone/min',' people/min'):'',tr('Esaminate ')+checked,tr('Saltate ')+skipped,tr('Salvate ')+saved,
+   progress.textContent=group(checked>=3?rate.toFixed(1)+tr(' persone/min',' people/min'):'',tr('Esaminate ','Examined ')+checked,tr('Saltate ','Skipped ')+skipped,tr('Salvate ','Saved ')+saved,
     tr('Tentativi extra ','Retries ')+retries,tr('Rinviate ','Deferred ')+deferred);
   }
   async function recover(values){
@@ -257,7 +305,7 @@ function missingPhotos(parent,updateToken,formLogin){
       paint();
       return null;
      }
-     status.textContent=(e.http?'HTTP '+e.http:errors[e.message])+' '+tr('Nuovo tentativo tra ','Retry in ')+seconds+' s ('+(attempt+1)+'/3)';
+     status.textContent=(e.http?'HTTP '+e.http+(e.ref?' #'+e.ref:''):errors[e.message])+' '+tr('Nuovo tentativo tra ','Retry in ')+seconds+' s ('+(attempt+1)+'/3)';
      deadline=Math.max(deadline,Date.now()+seconds*1000);
      limit=1;healthy=0;
      if(active()){retries++;if(total)paint()}
@@ -267,7 +315,7 @@ function missingPhotos(parent,updateToken,formLogin){
   const pause=node('button',tr('Pausa','Pause')),progress=node('p'),bar=node('progress'),count=node('strong');
   bar.setAttribute('aria-label',tr('Avanzamento ricerca','Search progress'));
   const back=button('‹ '+title,()=>{finish();filmHome()});
-  function finish(){stop=true;wake()}
+  function finish(){clock.pause();stop=true;wake()}
   root.onclose=finish;
   back.hidden=true;
   pause.onclick=()=>{
@@ -275,10 +323,11 @@ function missingPhotos(parent,updateToken,formLogin){
    back.hidden=!paused;
    pause.textContent=paused?tr('Riprendi','Resume'):tr('Pausa','Pause');
    status.textContent=paused?tr('Pausa dopo la richiesta in corso','Pausing after the current request'):labels.LOADING;
-   if(paused)pausedAt=performance.now();
-   else{started+=performance.now()-pausedAt;wake()}
+   if(paused)clock.pause();
+   else{clock.resume();wake()}
   };
-  panel.replaceChildren(count,bar,progress,pause,back);
+  panel.replaceChildren(count,bar,clock.label,progress,pause,back);
+  clock.resume();
   status.textContent=tr('Conteggio delle voci in coda…','Counting queued entries…');
   const filter={op:'review',bulk:1,kind:scope,min:minimum};
   try{
@@ -317,7 +366,7 @@ function missingPhotos(parent,updateToken,formLogin){
    }
    if(active())status.textContent=!total?tr('Nessuna voce da esaminare','Nothing queued'):deferred?tr('Ripeti la ricerca per le persone rinviate','Run again for deferred people'):tr('Ricerca completata','Search complete');
   }catch(e){if(active())status.textContent=errors[e.message]||labels.privacyError}
-  finally{pause.remove();back.hidden=false}
+  finally{clock.pause();pause.remove();back.hidden=false}
  }
  function connectionTest(parent){
   const result=node('p');
@@ -332,33 +381,199 @@ function missingPhotos(parent,updateToken,formLogin){
   }),result);
  }
  function addCoverage(parent){
+  const integer=new Intl.NumberFormat(locale,{useGrouping:'always'});
+  const percent=new Intl.NumberFormat(locale,{minimumFractionDigits:1,maximumFractionDigits:1});
+  const number=integer.format;
+  const ratio=(covered,total)=>group(number(covered)+' / '+number(total),total?percent.format(100*covered/total)+'%':'—');
+  const threshold=min=>tr('Almeno ','At least ')+min+tr(' film',' movies');
+  const missing=n=>tr('Mancanti ','Missing ')+number(n);
+  async function showMissing(kind,band,absent,refresh){
+   const previous=Array.from(panel.children),scroll=root.scrollTop;
+   const heading=kind==='cast'?labels.CAST:labels.CREDITS;
+   const title=node('h3'),rows=node('div'),navigation=node('div');
+   const ids=Array.from(absent.keys()).filter(id=>absent.get(id)>=band.min)
+    .sort((a,b)=>absent.get(b)-absent.get(a)||a-b);
+   const back=button('‹ '+tr('Calcola copertura fotografica','Calculate portrait coverage'),()=>{
+    panel.replaceChildren(...previous);root.scrollTop=scroll;
+   });
+   const updateTitle=()=>title.textContent=group(heading,band.min>1?threshold(band.min):'',missing(band.total-band.covered));
+   async function loadPage(offset){
+    const page=ids.slice(offset,offset+40);
+    const data=await request({op:'list',kind,min:band.min,batch:JSON.stringify(page)});
+    const entries=new Map(data.items.map(item=>[item.person,item]));
+    rows.replaceChildren();
+    for(const id of page){
+     const entry=entries.get(id);
+     if(!entry||!absent.has(id))continue;
+     const row=button(group(entry.name,entry.year||tr('Anno ignoto','Unknown year'),number(entry.total)+tr(' film',' movies')),
+      ()=>select(entry,kind,row,undefined,person=>{
+       if(!absent.has(person))return;
+       const count=absent.get(person);
+       absent.delete(person);
+       refresh(count);
+       updateTitle();
+       for(const item of Array.from(rows.children))if(item.dataset.person===String(person))item.remove();
+      }));
+     row.dataset.person=String(id);
+     row.className='photoRow';
+     row.append(node('small',entry.titles.join(' · ')));
+     rows.append(row);
+    }
+    if(!rows.childElementCount)rows.append(node('p',tr('Nessun risultato','No results')));
+    navigation.replaceChildren();
+    if(offset)navigation.append(button('‹ '+tr('Indietro','Previous page'),()=>loadPage(offset-40)));
+    if(offset+40<ids.length)navigation.append(button(tr('Pagina successiva','Next page')+' ›',()=>loadPage(offset+40)));
+    root.scrollTop=0;
+   }
+   await loadPage(0);
+   updateTitle();
+   panel.replaceChildren(back,title,node('small',tr('Correggi nomi, anni e crediti in DVD Profiler. Qui puoi assegnare solo fotografie.','Edit names, years and credits in DVD Profiler. Only photos can be assigned here.')),rows,navigation);
+  }
   const report=node('div'),start=node('button',tr('Calcola copertura fotografica','Calculate portrait coverage'));
   report.setAttribute('role','status');
   start.type='button';
-  start.onclick=async()=>{
+  const key='dvdCoverage1:'+location.pathname;
+  const restore=node('button');
+  restore.type='button';
+  let snapshot=null;
+  try{
+   const saved=JSON.parse(sessionStorage.getItem(key));
+   if(saved?.time>Date.now()-7200000&&saved.cast)snapshot=saved;
+   else sessionStorage.removeItem(key);
+  }catch{}
+  function offer(){
+   restore.hidden=!snapshot;
+   const complete=snapshot?.crew?.after===null;
+   restore.textContent=group(complete?tr('Ultima copertura','Last coverage report'):tr('Riprendi','Resume'),
+    snapshot?new Date(snapshot.time).toLocaleTimeString(locale,{hour:'2-digit',minute:'2-digit'}):'');
+  }
+  offer();
+  start.onclick=()=>calculate(false);
+  restore.onclick=()=>calculate(true);
+  async function calculate(resuming){
+   if(start.disabled)return;
+   if(!resuming){
+    snapshot=null;
+    try{sessionStorage.removeItem(key)}catch{}
+   }
+   const state=snapshot||{};
+   let lastWrite=0;
+   function persist(){
+    state.time=Date.now();
+    snapshot=state;
+    lastWrite=state.time;
+    try{sessionStorage.setItem(key,JSON.stringify(state))}catch{}
+   }
    start.disabled=true;
+   restore.hidden=true;
    const cancel=node('button',tr('Interrompi','Stop'));
    cancel.type='button';
    cancel.onclick=()=>cancel.remove();
    report.replaceChildren(cancel);
    const active=()=>root.open&&cancel.isConnected;
+   const ready=[];
+   let row,summary='',small=false;
    try{
     for(const kind of ['cast','crew']){
-     let after=0,covered=0,total=0;
-     const row=node('p',labels.LOADING);
-     report.append(row);
-     do{
-      if(!active())return;
-      const data=await request({op:'coverage',kind,after});
-      covered+=data.covered;total+=data.scanned;after=data.after;
-      row.textContent=group(kind==='cast'?labels.CAST:labels.CREDITS,covered+' / '+total,
-       total?(covered*100/total).toFixed(1)+'%':'',after?labels.LOADING:tr('Mancanti ','Missing ')+(total-covered));
-     }while(after);
+     const prior=state[kind];
+     let {after=0,covered=0,total=0}=prior||{};
+     summary=kind==='cast'?labels.CAST:labels.CREDITS;
+     row=node('p',group(summary,labels.LOADING));
+     const details=node('details');
+     const absent=new Map(prior?.absent);
+     details.append(node('summary',tr('Presenze in collezione','Collection appearances')));
+     const bands=[2,5,10,20].map(min=>{
+      const line=node('p');
+      details.append(line);
+      return {min,line,covered:prior?.bands[min].covered||0,total:prior?.bands[min].total||0};
+     });
+     report.append(row,details);
+     function checkpoint(){
+      state[kind]={after,covered,total,absent:Array.from(absent),
+       bands:Object.fromEntries(bands.map(b=>[b.min,{covered:b.covered,total:b.total}]))};
+      persist();
+     }
+     let dirty=false;
+     try{
+      while(after!==null){
+       let data;
+       for(let attempt=0;;attempt++){
+        if(!active())return;
+        try{
+         data=await request({op:'coverage',kind,after,...(small?{batch:'small'}:{})});
+         if(!data||!Number.isInteger(data.scanned)||!Number.isInteger(data.covered)||
+            data.covered<0||data.covered>data.scanned||
+            (data.after!==null&&(!Number.isSafeInteger(data.after)||data.after<=after)))throw new SyntaxError();
+         break;
+        }catch(e){
+         const temporary=e instanceof TypeError||e instanceof SyntaxError||
+          (e.message==='hosting'&&(!e.http||e.http===408||e.http>=500));
+         if(!temporary||attempt>=2||!active()||e.delay>10)throw e;
+         small=true;
+         const seconds=Math.max(e.delay||0,2**attempt);
+         row.textContent=group(summary,tr('Nuovo tentativo tra ','Retry in ')+seconds+' s');
+         await new Promise(resolve=>setTimeout(resolve,seconds*1000));
+        }
+       }
+       if(!active())return;
+       for(const [id,count] of data.absent||[])absent.set(id,count);
+       for(const band of bands){
+        const counts=data.bands?.[band.min];
+        if(!counts){details.hidden=true;continue}
+        band.total+=counts.scanned;band.covered+=counts.covered;
+        band.line.textContent=group(threshold(band.min),ratio(band.covered,band.total),missing(band.total-band.covered));
+       }
+       covered+=data.covered;total+=data.scanned;after=data.after;
+       summary=group(kind==='cast'?labels.CAST:labels.CREDITS,ratio(covered,total));
+       row.textContent=group(summary,after?labels.LOADING:missing(total-covered));
+       dirty=true;
+       if(Date.now()-lastWrite>=5000){checkpoint();dirty=false}
+      }
+     }finally{if(dirty)checkpoint()}
+     const all=[{min:1,line:row,covered,total},...bands];
+     function refresh(savedCount=0){
+      for(const band of all){
+       if(savedCount>=band.min)band.covered++;
+       const left=band.total-band.covered;
+       const caption=band.min>1?threshold(band.min):(kind==='cast'?labels.CAST:labels.CREDITS);
+       band.line.className='coverageRow';
+       band.line.replaceChildren(node('span',group(caption,ratio(band.covered,band.total))));
+       if(!left||!absent.size){band.line.append(missing(left));continue}
+       const open=button(missing(left),()=>showMissing(kind,band,absent,refresh));
+       open.className='coverageMissing';
+       open.setAttribute('aria-label',group(caption,missing(left)));
+       band.line.append(open);
+      }
+      if(savedCount){covered=all[0].covered;checkpoint()}
+     }
+     ready.push(refresh);
     }
-   }catch(e){if(active())report.append(node('p',errors[e.message]||labels.privacyError))}
-   finally{if(!cancel.isConnected)report.replaceChildren();cancel.remove();start.disabled=false}
-  };
-  parent.append(start,report);
+   }catch(e){
+    if(active()){
+     const detail=e instanceof SyntaxError?tr('Risposta del sito non valida','Invalid site response'):
+      e instanceof TypeError?tr('Errore di rete o richiesta bloccata','Network error or blocked request'):
+      errors[e.message]||errors.hosting;
+     row.textContent=group(summary,detail,e.http?'HTTP '+e.http:'',e.ref?'#'+e.ref:'');
+    }
+   }
+   finally{
+    if(!cancel.isConnected)report.replaceChildren();
+    else for(const refresh of ready)refresh();
+    cancel.remove();start.disabled=false;
+    offer();
+    if(report.childElementCount&&snapshot?.crew?.after===null)restore.hidden=true;
+   }
+  }
+  parent.append(start,report,restore);
+ }
+ function ignoreControl(film){
+  const caption=()=>film.ignored?tr('Riammetti nelle scansioni','Include in scans'):tr('Ignora nelle prossime scansioni','Ignore in future scans');
+  const toggle=button(caption(),async()=>{
+   const result=await request({op:film.ignored?'restoreMovie':'ignoreMovie',film:film.id});
+   film.ignored=result.ignored;
+   toggle.textContent=caption();
+  });
+  return toggle;
  }
  function movieLink(film){
   const box=node('details'),input=node('input'),result=node('div');
@@ -394,8 +609,25 @@ function missingPhotos(parent,updateToken,formLogin){
   panel.append(start);
   connectionTest(panel);
   addCoverage(panel);
+  const ignored=node('div');
+  panel.append(button(tr('Profili ignorati','Ignored profiles'),async()=>{
+   const {items}=await request({op:'ignoredMovies'});
+   hits.replaceChildren();
+   ignored.replaceChildren();
+   if(!items.length)ignored.append(node('p',tr('Nessun risultato','No results')));
+   for(const film of items)ignored.append(node('p',group(film.title,film.productionyear,film.id)),ignoreControl(film));
+  }),ignored);
   const retry=node('button',tr('Cerca di nuovo i film non riconosciuti da TMDB','Retry unidentified movies'));
   retry.onclick=()=>filmBatch(null,0,true);
+  try{
+   const keys=JSON.parse(localStorage.getItem(resumeKey+'.deep.keys'));
+   const next=Number(localStorage.getItem(resumeKey+'.deep'));
+   if(Array.isArray(keys)&&Number.isSafeInteger(next)&&next>=0&&next<keys.length&&
+      keys.every(key=>typeof key==='string'&&/^[a-f0-9]{64}$/.test(key))){
+    panel.append(button(tr('Riprendi film non riconosciuti','Resume unidentified movies')+' · '+next+' / '+keys.length,
+     ()=>filmBatch(null,0,true,keys.slice(next))));
+   }
+  }catch{}
   const deep=node('button',tr('Cerca su TMDB i nomi rimasti senza foto','Deep search by person'));
   const scope=node('select');
   scope.add(new Option(tr('Attori e registi','Cast and directors'),'leads'));
@@ -417,24 +649,28 @@ function missingPhotos(parent,updateToken,formLogin){
    e.preventDefault();
    run(async()=>{
     const {items}=await request({op:'films',q:query.value.trim()});
+    ignored.replaceChildren();
     hits.replaceChildren();
     if(!items.length)return tr('Nessun titolo trovato','No title found');
     for(const film of items){
      const choice=node('button',group(film.title,film.productionyear,film.id));
      choice.onclick=()=>filmBatch(film,0);
      hits.append(choice,movieLink(film));
+     if(film.container)hits.append(node('small',tr('Contenitore escluso automaticamente','Container automatically skipped')));
+     if(!film.container||film.ignored)hits.append(ignoreControl(film));
     }
    });
   };
  }
- function filmBatch(single,offset,deepMovies=false){
+ function filmBatch(single,offset,deepMovies=false,remaining=null){
   const checkpointKey=deepMovies?resumeKey+'.deep':resumeKey;
   if(!confirm(tr('Inviare a TMDB titoli e anni dei film con foto mancanti e scaricare i ritratti riconosciuti?','Send titles and years for movies missing portraits to TMDB and download matching portraits?')))return;
   const progress=node('progress'),summary=node('p'),current=node('p'),pause=node('button'),review=node('div');
   const back=button(tr('Torna alla ricerca','Back to search'),filmHome);
-  panel.replaceChildren(progress,summary,current,pause,back,review);
+  const clock=scanClock(()=>[completed,(films?.length??0)-offset]);
+  panel.replaceChildren(progress,summary,clock.label,current,pause,back,review);
   let films=single?[single]:null,paused=false,running=false,done=false,saved=0;
-  let lastIssue='',retries=0,waitUntil=0,filmMs=0,photoMs=0,skipped=0,hits=0,remote=0,elapsed=0,started=0,completed=0;
+  let exclusions='',lastIssue='',retries=0,waitUntil=0,filmMs=0,photoMs=0,skipped=0,hits=0,remote=0,completed=0;
   const timing={image:0,metadata:0,write:0,php:0,auth:0,startup:0,sql:0,sqlCount:0};
   const stats=node('small');
   const diagnostics=node('details');
@@ -453,10 +689,11 @@ function missingPhotos(parent,updateToken,formLogin){
    if(key!=='movie')box.ontoggle=()=>render(bucket);
   }
   function paint(){
-   const seconds=(elapsed+(running?performance.now()-started:0))/1000;
+   clock.update();
+   const seconds=clock.seconds();
    const rate=seconds>0?60*completed/seconds:0;
    stats.textContent=group(tr('Ricerche TMDB ','TMDB lookups ')+remote,tr('Riutilizzate ','Reused ')+hits,tr('Film senza ricerche ','Films skipped ')+skipped,
-    tr('Tentativi extra ','Retries ')+retries,tr('Ricerche ','Lookups ')+(filmMs/1000).toFixed(1)+' s',
+    tr('Tentativi extra ','Retries ')+retries,tr('Tempi cumulativi delle richieste parallele','Cumulative parallel request times'),tr('Ricerche ','Lookups ')+(filmMs/1000).toFixed(1)+' s',
     tr('Foto ','Photos ')+(photoMs/1000).toFixed(1)+' s',lastIssue);
    if(timing.php){
     const sec=value=>(Math.max(0,value)/1000).toFixed(1)+' s';
@@ -469,7 +706,7 @@ function missingPhotos(parent,updateToken,formLogin){
    }
    progress.max=films?.length||1;
    progress.value=offset;
-   summary.textContent=group(rate?rate.toFixed(1)+' film/min':'','Film '+offset+' / '+(films?.length??'…'),tr('Salvate ','Saved ')+saved);
+   summary.textContent=group(rate?rate.toFixed(1)+tr(' film/min',' movies/min'):'',tr('Film ','Movies ')+offset+' / '+(films?.length??'…')+(films?.length?' ('+Math.floor(offset*100/films.length)+'%)':''),tr('Salvate ','Saved ')+saved,exclusions);
    for(const bucket of Object.values(buckets)){
     const {box,head,body,label,entries}=bucket;
     const count=bucket===buckets.movie?body.childElementCount:entries.size;
@@ -510,7 +747,7 @@ function missingPhotos(parent,updateToken,formLogin){
    box.append(node('summary',group(film.title,film.productionyear)));
    box.ontoggle=()=>{
     if(!box.open||box.childElementCount>1)return;
-    box.append(movieLink(film));
+    box.append(movieLink(film),ignoreControl(film));
     for(const p of items){
      if(savedRefs.has(p.ref))continue;
      const row=button(p.name,()=>select(p,p.kind,row,()=>{savedRefs.add(p.ref);clearRow(p);saved++;paint()}));
@@ -520,7 +757,7 @@ function missingPhotos(parent,updateToken,formLogin){
    buckets.movie.body.append(box);
   }
   async function process(){
-   started=performance.now();
+   clock.resume();
    running=true;paused=false;status.textContent='';paint();
    // Only prepare future films. Commit photos and checkpoints in catalogue order.
    const prepared=new Map(),waiting=[];
@@ -545,7 +782,7 @@ function missingPhotos(parent,updateToken,formLogin){
       batch=batch.slice(failed);
       throw Object.assign(Error(data.items[failed].error),{delay:data.delay});
      }catch(error){
-      let detail=error.http?'HTTP '+error.http:errors[error.message];
+      let detail=error.http?'HTTP '+error.http+(error.ref?' #'+error.ref:''):errors[error.message];
       if(error instanceof TypeError || error instanceof SyntaxError){
        detail=error instanceof SyntaxError?tr('Risposta del sito non valida','Invalid site response'):tr('Errore di rete o richiesta bloccata','Network error or blocked request');
        error=Error('hosting');
@@ -596,10 +833,24 @@ function missingPhotos(parent,updateToken,formLogin){
    }
    try{
     if(!films){
-     const result=await limited({op:deepMovies?'deepFilms':'films'});
+     const result=await limited({op:deepMovies?'deepFilms':'films',resume:remaining?1:0});
      if(!result)return;
      films=result.items;
+     const pending=remaining?new Set(remaining):null;
+     const skippedProfiles=Object.entries(result.excluded||{}).filter(([key])=>!pending||pending.has(key));
+     const manual=skippedProfiles.filter(([,reason])=>reason==='manual').length;
+     const boxes=skippedProfiles.length-manual;
+     exclusions=group(manual?tr('Profili ignorati','Ignored profiles')+' '+manual:'',
+      boxes?tr('Cofanetti esclusi','Skipped containers')+' '+boxes:'');
+     if(pending){
+      films=films.filter(f=>pending.has(f.resumeKey));
+     }
      try{
+      if(deepMovies){
+       localStorage.removeItem(checkpointKey+'.keys');
+       localStorage.setItem(checkpointKey,'0');
+       localStorage.setItem(checkpointKey+'.keys',JSON.stringify(films.map(f=>f.resumeKey)));
+      }
       if(offset && localStorage.getItem(checkpointKey+'.version')!==result.version)offset=0;
       localStorage.setItem(checkpointKey,String(offset));
       localStorage.setItem(checkpointKey+'.version',result.version);
@@ -674,17 +925,21 @@ function missingPhotos(parent,updateToken,formLogin){
     done=offset===films.length;
     if(done){
      current.textContent=tr('Scansione completata','Scan complete');
-     if(!single)try{localStorage.removeItem(checkpointKey)}catch{}
+     if(!single)try{
+      if(deepMovies)localStorage.removeItem(checkpointKey+'.keys');
+      localStorage.removeItem(checkpointKey);
+      localStorage.removeItem(checkpointKey+'.version');
+     }catch{}
     }
    }catch(e){status.textContent=errors[e.message]||labels.privacyError}
    finally{
     await Promise.allSettled(prepared.values());
-    elapsed+=performance.now()-started;
+    clock.pause();
     running=false;paint();
    }
   }
-  pause.onclick=()=>{if(running){paused=true;paint()}else process()};
-  root.onclose=()=>{paused=true};
+  pause.onclick=()=>{if(running){paused=true;clock.pause();paint()}else process()};
+  root.onclose=()=>{paused=true;clock.pause()};
   process();
  }
  const resumeKey='dvdPhotos12:'+location.pathname;
@@ -705,8 +960,10 @@ function missingPhotos(parent,updateToken,formLogin){
   let total=0,after=0,scanned=0,present=0,saved=0,none=0,checked=0,paused=false,running=false,complete=false;
   const retry=button(tr('Torna ai filtri','Back to filters'),()=>load());
   pause.type='button';
-  panel.replaceChildren(bar,summary,pause,retry,review);
+  const clock=scanClock(()=>[checked+present,total-checked-present]);
+  panel.replaceChildren(bar,summary,clock.label,pause,retry,review);
   function paint(){
+   clock.update();
    bar.max=Math.max(total,scanned,1);
    bar.value=checked+present;
    summary.textContent=[
@@ -720,6 +977,7 @@ function missingPhotos(parent,updateToken,formLogin){
    review.inert=running;
   }
   async function process(){
+   clock.resume();
    running=true;
    paused=false;
    status.textContent='';
@@ -768,16 +1026,16 @@ function missingPhotos(parent,updateToken,formLogin){
      if(pending.length || after!==null)await new Promise(resolve=>setTimeout(resolve,Math.max(0,600-performance.now()+started)));
     }
    }catch(e){status.textContent=errors[e.message]||labels.privacyError}
-   finally{running=false;paused=!complete;pause.disabled=false;paint()}
+   finally{clock.pause();running=false;paused=!complete;pause.disabled=false;paint()}
   }
   pause.onclick=()=>{
-   if(running){paused=true;pause.disabled=true}
+   if(running){paused=true;clock.pause();pause.disabled=true}
    else process();
   };
-  root.onclose=()=>{paused=true};
+  root.onclose=()=>{paused=true;clock.pause()};
   process();
  }
- function select(entry,groupName,row,onSaved){
+ function select(entry,groupName,row,onSaved,onAssigned){
   const previous=Array.from(panel.children),scroll=root.scrollTop;
   const target={kind:groupName,person:entry.person,ref:entry.ref};
   const form=node('form'),input=node('input'),choices=node('div');
@@ -798,8 +1056,9 @@ function missingPhotos(parent,updateToken,formLogin){
      output.scrollIntoView({block:'nearest'});
     };
     const failure=e=>errors[e.message]||labels.privacyError;
-    function saved(reply,ref){
+    function saved(reply,ref,person=entry.person){
      if(!reply.saved)throw Error('changed');
+     if(onAssigned)onAssigned(Number(person));
      if(ref===entry.ref){
       row.remove();
       if(onSaved)onSaved();
@@ -814,6 +1073,9 @@ function missingPhotos(parent,updateToken,formLogin){
      const reply=await request(values);
      if(!reply.namesakes){show(saved(reply,entry.ref));return}
      show(tr('Foto non salvata. Seleziona solo i profili della stessa persona.','Photo not saved. Select only profiles of the same person.'));
+     if(locale.startsWith('it')&&reply.namesakes.some(p=>!p.year)&&reply.namesakes.some(p=>p.year)){
+      output.append(node('p','Lo stesso nome compare con e senza anno di nascita. Confronta i film prima di assegnare la foto. Per correggere i dati usa DVD Profiler.'));
+     }
      const selections=[];
      for(const person of reply.namesakes){
       const box=node('input'),line=node('label'),titles=node('details');
@@ -832,7 +1094,7 @@ function missingPhotos(parent,updateToken,formLogin){
        let message;
        try{
         const result=await request({...values,person:person.person,ref:person.ref,batch:person.signature});
-        message=saved(result,person.ref);
+        message=saved(result,person.ref,person.person);
         box.disabled=true;
        }catch(e){message=failure(e)}
        report.append(node('p','#'+person.person+' · '+message));
