@@ -26,6 +26,27 @@ function databaseFailure(int $code): never {
     exit(1);
 }
 
+function catalogueSettingsConnection(): bool {
+    if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') return true;
+    if (!in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1','::1'], true)) return false;
+    foreach ($_SERVER as $key=>$value) {
+        if ($key==='HTTP_FORWARDED' || str_starts_with($key,'HTTP_X_FORWARDED_')
+            || $key==='HTTP_X_REAL_IP') return false;
+    }
+    if (!preg_match('/^([a-z0-9.-]+|\[::1\])(?::[0-9]{1,5})?$/iD',$_SERVER['HTTP_HOST'] ?? '',$parts)) return false;
+    $host=strtolower($parts[1]);
+    if (in_array($host,['localhost','127.0.0.1','[::1]'],true)) return true;
+    if (defined('PHPDVD_LOCAL_HOSTS') && is_array(PHPDVD_LOCAL_HOSTS)) {
+        foreach (PHPDVD_LOCAL_HOSTS as $allowed)
+            if (is_string($allowed) && strtolower(trim($allowed))===$host) return true;
+    }
+    return false;
+}
+function cataloguePhotosEnabled(): bool {
+    return defined('PHPDVD_TMDB') && is_string(PHPDVD_TMDB) && trim(PHPDVD_TMDB)!==''
+        && catalogueSettingsConnection();
+}
+
 function webUpdatesEnabled(): bool {
     global $allowupdate, $update_login, $update_pass;
     return $allowupdate && (string)$update_login !== '' && (string)$update_pass !== '';
@@ -845,18 +866,47 @@ function FindHeadImage($headdir, &$subdirs, &$filename, $UPC = '') {
     return($imagename);
 }
 
+// Try equivalent spellings without removing accents or changing the order of names.
+function portraitSpellings(string $name): array {
+    $variants = [];
+    foreach (array_unique([$name, html_entity_decode($name, ENT_QUOTES | ENT_HTML5, 'UTF-8')]) as $value) {
+        if (strpbrk($value, "/\\\0:") !== false || !preg_match('//u', $value)) continue;
+        $clean = trim(preg_replace('/[\p{Z}\s]+/u', ' ', $value));
+        if ($clean === '') continue;
+        $forms = [$value, $clean];
+        if (preg_match('/^[\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul} ]+$/u', $clean)) {
+            $forms[] = str_replace(' ', '', $clean);
+            $forms[] = str_replace(' ', '　', $clean);
+        }
+        foreach (array_unique($forms) as $form) {
+            $variants[] = $form;
+            if (class_exists('Normalizer') && preg_match('/[^\x00-\x7f]/', $form)) {
+                $variants[] = Normalizer::normalize($form, Normalizer::FORM_C);
+                $variants[] = Normalizer::normalize($form, Normalizer::FORM_D);
+            }
+        }
+    }
+    return array_unique(array_filter($variants, 'strlen'));
+}
+
 function HeadImage(&$person, $headdir, &$subdirs, &$filename, $UPC = '') {
-    $fullname = $person['fullname'];
+    $fullname = (string)$person['fullname'];
     $underscored = "$person[lastname]_$person[firstname]_$person[middlename]";
     $birthyear = trim((string)($person['birthyear'] ?? ''));
-    // Exact matches (with birth year) win; files named without the year are a fallback.
+    $names = portraitSpellings($fullname);
+    $legacy = trim($underscored, '_ ') === '' ? [] : portraitSpellings($underscored);
+    $alias = portraitSpellings((string)($person['creditedas'] ?? ''));
     $candidates = [];
-    if ($birthyear !== '' && $birthyear !== '0') {
-        $candidates[] = "$fullname $birthyear.jpg";
-        $candidates[] = "{$underscored}_$birthyear.jpg";
+    $years = preg_match('/^[1-9][0-9]{0,3}$/D', $birthyear) ? [$birthyear, ''] : [''];
+    foreach ($years as $year) {
+        $stems = [];
+        foreach ($names as $name) $stems[] = $name.($year ? " $year" : '');
+        foreach ($legacy as $name) $stems[] = $name.($year ? "_$year" : '');
+        foreach ($alias as $name) $stems[] = $name.($year ? " $year" : '');
+        foreach (['jpg','JPG','jpeg','JPEG'] as $ext) {
+            foreach (array_unique($stems) as $stem) $candidates[] = "$stem.$ext";
+        }
     }
-    $candidates[] = "$fullname.jpg";
-    $candidates[] = "$underscored.jpg";
 
     $imagename = '';
     $tried = [];

@@ -375,6 +375,34 @@ person 41 director | web php -r 'exit((json_decode(stream_get_contents(STDIN),tr
 person 42 cast | web php -r 'exit(array_column(json_decode(stream_get_contents(STDIN),true),"photo")===[] ? 0 : 1);'
 detail | web php -r 'exit(json_decode(stream_get_contents(STDIN),true)["cast"][0]["photo"]==="headshots/cast/TEST00000001/Ada%20Luna.jpg" ? 0 : 1);'
 echo 'PASS filmography portraits from visible profiles and separate cast and crew directories'
+# Test a disposable copy with a fixed transport instead of making external requests.
+web sh -ec 'mkdir photo-test
+    cp -R *.php installer cineteca gfx languages includes import admin headshots tests photo-test/
+    cd photo-test
+    echo "define(\"PHPDVD_TMDB\",\"testfixture\"); define(\"PHPDVD_TMDB_BULK\",true);" >> localsiteconfig.php
+    sed -i "/^function photoFetch.*{/a\    return json_encode([\"id\"=>88,\"title\"=>\"Test Film\"]);" admin/catalogue-photos.php
+    php -S 127.0.0.1:8124 >server.log 2>&1 & pid=$!
+    trap "kill $pid" EXIT
+    sleep 1
+    php tests/import/photos.php'
+
+web php -r '
+    define("IN_SCRIPT", 1);
+    require "includes/functions.php";
+    $dir="headshots/cast/";
+    $dirs=[];
+    $person=["fullname"=>"Kō Ren","firstname"=>"Kō","middlename"=>"","lastname"=>"Ren","birthyear"=>"1971","creditedas"=>"星　海"];
+    $alias=$dir."星海.JPG";
+    $other=$dir."Kō Ren 1972.jpg";
+    $exact=$dir."Ko\u{0304} Ren 1971.jpg";
+    touch($other);
+    if (HeadImage($person,$dir,$dirs,$log)!=="") exit(1);
+    touch($alias);
+    if (HeadImage($person,$dir,$dirs,$log)!==$alias) exit(1);
+    touch($exact);
+    if (HeadImage($person,$dir,$dirs,$log)!==$exact) exit(1);
+    if (portraitSpellings("a&#47;b")[0]!=="a&#47;b" || in_array("a/b",portraitSpellings("a&#47;b"),true)) exit(1);
+    echo "PASS portrait Unicode normalization, alias and birth year priority\n";'
 test "$(person 41 invalid)" = 'null'
 test "$(person -1 cast)" = 'null'
 rankings() {
@@ -567,7 +595,9 @@ echo 'PASS UTF-8 credit alias fixture'
 test "$(credits 'Ada Luna Blu' '')" = '["TEST00000001"]'
 echo 'PASS accent-insensitive alias lookup'
 test "$(credits 'Ada Luna' 'Mori' | web php -r '$ids=json_decode(stream_get_contents(STDIN),true); sort($ids); echo implode(",",$ids);')" = 'TEST00000001,TEST00000003'
-echo 'PASS repeated actor aliases and combined director search'
+test "$(credits 'Luna Ada' 'Mori Nilo')" = "$(credits 'Ada Luna' 'Nilo Mori')"
+test "$(credits 'Luna Ada' 'Mori Nilo')" != '[]'
+echo 'PASS repeated actor aliases, alternate name order and combined director search'
 test "$(credits 'Eva' '')" = '["TEST00000001"]'
 test "$(web php -r '$_GET=["credits"=>1,"crewName"=>"Nilo Mori","actor"=>"Lia"]; include "cineteca.php";')" = '["TEST00000002"]'
 sql <<'SQL'

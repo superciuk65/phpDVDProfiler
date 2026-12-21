@@ -407,3 +407,55 @@ h1{font-size:clamp(27px,8.4vw,36px)}.heading{gap:10px;justify-content:space-betw
 #menuPage .formatIcons label{margin:18px 0 8px}
 #menuPage .formatIcons input{display:block;width:100%;margin-top:8px;font-weight:400}
 #menuPage .formatIcons button:disabled{opacity:.55}
+
+.formatSuffix{white-space:nowrap}
+.detailFormat{display:inline-flex;align-items:center;vertical-align:middle;height:1.55em}
+.detailFormat img{width:auto;height:1.55em;max-width:5em;object-fit:contain}
+.detailFormat + .detailFormat{margin-inline-start:10px}
+@media(min-width:900px){
+ .detailFormat img{height:2.325em;max-width:7.5em}
+}
+
+#large .flipCover{display:block;width:100%;padding:0;border:0;border-radius:0;background:transparent;cursor:pointer;touch-action:manipulation}
+#large .flipCover:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+
+#menuPage .photoPanel{overflow-wrap:anywhere}
+#menuPage .photoPanel form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#menuPage .photoPanel form>*{grid-column:1/-1;margin:0;min-width:0}
+#menuPage .photoPanel form:has(select) label:nth-child(-n+2){grid-column:auto}
+#menuPage .photoPanel article{display:grid;grid-template-columns:clamp(72px,22%,128px) minmax(0,1fr);gap:14px;padding:18px 0;border-bottom:1px solid var(--border);line-height:1.55}
+.photoPanel article img{width:100%;border-radius:8px}
+.photoPanel article a,.photoStatus{color:var(--accent);font-weight:600}
+#menuPage .photoRow{display:grid;gap:4px}
+#menuPage .photoRow small,.photoPanel>small{max-width:100%;text-align:left;color:var(--secondary)}
+.photoPanel>small{display:block;margin-top:22px}
+.photoStatus:not(:empty){margin-bottom:16px}
+.photoPanel progress{width:100%;accent-color:var(--accent)}
+#menuPage .photoLaunch{margin:0 0 18px;background:var(--tint);color:var(--accent);border:1px solid currentColor}
+#menuPage dialog.photoPanel{width:min(680px,95vw);max-height:90dvh;padding:0 clamp(14px,4vw,24px) 20px;overscroll-behavior:contain}
+.photoHeader{position:sticky;top:0;background:var(--paper);z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);margin-bottom:18px}
+.photoHeader h2{margin:0;font:600 1.18rem/1.2 var(--film-title)}
+#menuPage .photoPanel button{border:1px solid var(--accent);color:var(--accent);background:var(--tint);justify-content:center;text-align:center;padding:11px 14px}
+#menuPage .photoPanel .photoHeader button{width:auto;margin:0}
+#menuPage .photoPanel button.primary{background:var(--accent);color:var(--paper)}
+#menuPage .photoPanel button:hover{box-shadow:inset 0 0 0 2px var(--ink)}
+#menuPage .photoPanel button[hidden]{display:none}
+#menuPage .photoPanel button.photoRow{grid-template-columns:1fr auto;justify-items:start;text-align:left;background:var(--paper);color:var(--ink);border-color:var(--border)}
+#menuPage .photoRow small{grid-column:1}
+#menuPage .photoRow:after{content:"›";grid-area:1/2/3/3;color:var(--accent);font-size:24px}
+#menuPage .photoPanel form{margin:14px 0}
+#menuPage .photoPanel>small{max-width:none;text-align:center}
+.aboutApp .tmdbNotice{text-align:center}
+.aboutApp .tmdbMark{display:block;margin:0 auto 10px}
+.photoPanel details{border-top:1px solid var(--border);margin-top:12px}
+.photoPanel summary{padding:12px 0;cursor:pointer;font-weight:600;color:var(--accent)}
+.photoPanel>small>img{display:block;max-width:100%;height:auto;margin:0 auto 10px}
+
+.photoPanel details summary{cursor:pointer;color:var(--accent);font-weight:600;padding:12px 0}
+.photoPanel details input[type=file]{max-width:100%;min-width:0}
+.photoPanel canvas:not([hidden]){display:block;max-width:100%;max-height:260px;margin:12px auto;border-radius:8px}
+
+.photoPanel .photoOutcome{margin:10px 0;color:var(--ink);font-weight:600;overflow-wrap:anywhere}
+#menuPage .photoOutcome label{display:flex;align-items:center;gap:8px;margin-top:12px}
+#menuPage .photoOutcome input[type=checkbox]{width:20px;height:20px;flex:none}
+.photoPanel .photoOutcome details{font-size:.9em;font-weight:400}

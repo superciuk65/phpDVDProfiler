@@ -28,7 +28,10 @@ if ($catalogueRoute === 'update' && $_SERVER['REQUEST_METHOD'] === 'GET') {
 if ($_SERVER['REQUEST_METHOD'] === 'POST' &&
     (!isset($_SESSION['csrf']) || !hash_equals($_SESSION['csrf'], $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '')))
     catalogueReject(403);
-session_write_close();
+// Photo grants live in the CSRF session. Release the lock before TMDB I/O.
+$settingsToken=$_POST['auth_session'] ?? '';
+$remember=($_POST['rememberSettings'] ?? '')==='1';
+if ($catalogueRoute!=='update' || (($_POST['source'] ?? '')!=='photos' && !$remember && $settingsToken==='')) session_write_close();
 if (!$_POST && !$_FILES && !empty($_SERVER['CONTENT_LENGTH'])) catalogueReject(413);
 // Optional plug-in owns its form and authentication. Never route its fields
 // through the global request extractor or the built-in XML importer.
@@ -49,8 +52,9 @@ if ($catalogueRoute === 'upload') {
     exit;
 }
 $catalogueSource = $_POST['source'] ?? '';
-if (!in_array($catalogueSource, ['device','server','privacyRead','privacySave','privacyRestore',
+if (!in_array($catalogueSource, ['settingsLogout','photos','device','server','privacyRead','privacySave','privacyRestore',
     'brandIcon','brandRead','brandSave','brandRestore'], true)) catalogueReject(400);
+$photoInput = array_intersect_key($_POST, array_flip(['op','batch','film','ticket','kind','bulk','after','min','q','person','ref','candidate','image']));
 $privacyInput = $_POST['visibility'] ?? null;
 // Appearance fields stay out of the global request extractor.
 $brandInput = ['format'=>$_POST['format'] ?? null, 'reset'=>$_POST['reset_icon'] ?? null, 'name'=>$_POST['brand_name'] ?? null, 'logo'=>$_POST['brand_logo'] ?? null,
@@ -60,6 +64,7 @@ $_GET = [];
 $_POST = array_intersect_key($_POST, array_flip(['auth_login','auth_pass','complete','remove_missing_fromui']));
 foreach ($_POST as $value) if (!is_string($value)) catalogueReject(400);
 $_POST['action'] = 'update';
+if ($catalogueSource==='photos') define('DVD_PHOTO_REQUEST',true);
 define('IN_SCRIPT', 1);
 require_once dirname(__DIR__).'/global.php';
 if (!$inbrowser || !webUpdatesEnabled())
@@ -67,10 +72,88 @@ if (!$inbrowser || !webUpdatesEnabled())
 $basic = !$force_formlogin && preg_match('/Apache/i', $_SERVER['SERVER_SOFTWARE'] ?? '');
 $login = $basic ? ($_SERVER['PHP_AUTH_USER'] ?? '') : ($_POST['auth_login'] ?? '');
 $password = $basic ? ($_SERVER['PHP_AUTH_PW'] ?? '') : ($_POST['auth_pass'] ?? '');
-if (!updateCredentialsMatch($login, $password)) {
+function photoGrantBinding(string $token): string {
+    global $update_login,$update_pass,$basic;
+    return hash_hmac('sha256',serialize([__DIR__,$update_login,$update_pass,
+        defined('DVD_HASHED_UPDATE_PASSWORD'),$basic,$_SESSION['csrf']]),$token);
+}
+
+$settingsAllowed=!$basic && catalogueSettingsConnection();
+$settingsAuthorized=false;
+if ($settingsToken!=='') {
+    if (!$settingsAllowed || !is_string($settingsToken) || !preg_match('/^[a-f0-9]{64}$/D',$settingsToken)
+        || !(str_starts_with($catalogueSource,'privacy') || str_starts_with($catalogueSource,'brand')
+          || $catalogueSource==='settingsLogout' || ($catalogueSource==='photos' && ($photoInput['op'] ?? '')==='open'))) catalogueReject(401);
+    $grant=$_SESSION['settingsGrant'] ?? [];
+    if (!hash_equals($grant['binding'] ?? '',photoGrantBinding($settingsToken))) catalogueReject(401);
+    if ($catalogueSource==='settingsLogout') {
+        unset($_SESSION['settingsGrant'],$_SESSION['photoGrants']);
+        session_write_close();
+        exit;
+    }
+    if ($grant['expires']<=time() || $grant['idle']<=time()) catalogueReject(401);
+    $_SESSION['settingsGrant']['idle']=time()+1800;
+    $settingsAuthorized=true;
+}
+if ($catalogueSource==='settingsLogout') catalogueReject(401);
+$photoAuthStart=hrtime(true);
+$photoAuthorized=false;
+if ($catalogueSource==='photos') {
+    if (!cataloguePhotosEnabled()) catalogueReject(403);
+    if ($WeCannotContinue) catalogueReject(503);
+    $now=time();
+    $op=$photoInput['op'] ?? '';
+    $grants=$_SESSION['photoGrants'] ?? [];
+    foreach ($grants as $id=>$grant) {
+        if ($grant['expires']<=$now || $grant['idle']<=$now) unset($grants[$id]);
+    }
+    $_SESSION['photoGrants']=$grants;
+    if (isset($_SERVER['HTTP_X_PHOTO_TOKEN'])) {
+        $token=$_SERVER['HTTP_X_PHOTO_TOKEN'];
+        if (!preg_match('/^[a-f0-9]{64}$/D',$token) || $op==='open') catalogueReject(401);
+        $id=hash('sha256',$token);
+        if (!isset($grants[$id]) || !hash_equals($grants[$id]['binding'],photoGrantBinding($token))) {
+            unset($_SESSION['photoGrants'][$id]);
+            catalogueReject(401);
+        }
+        if ($op==='close') {
+            unset($_SESSION['photoGrants'][$id]);
+            session_write_close();
+            http_response_code(204);
+            exit;
+        }
+        $_SESSION['photoGrants'][$id]['idle']=$now+900;
+        $photoAuthorized=true;
+    }
+}
+if (!$settingsAuthorized && !$photoAuthorized && !updateCredentialsMatch($login,$password)) {
     if ($basic) header('WWW-Authenticate: Basic realm="phpDVDprofiler Update"');
     catalogueReject(401);
 }
+if ($catalogueSource==='photos') {
+    if ($op==='open') {
+        // Require an independent in-memory secret even when the cookie is shared.
+        $token=bin2hex(random_bytes(32));
+        $grants[hash('sha256',$token)]=['binding'=>photoGrantBinding($token),'expires'=>$now+7200,'idle'=>$now+900];
+        $_SESSION['photoGrants']=array_slice($grants,-4,null,true);
+        if (!session_write_close()) catalogueReject(503);
+        header('Content-Type: application/json; charset=UTF-8');
+        echo json_encode(['token'=>$token]);
+        exit;
+    }
+    session_write_close();
+    $photoAuthMs=(hrtime(true)-$photoAuthStart)/1000000;
+    require dirname(__DIR__).'/includes/catalogue-portraits.php';
+    require __DIR__.'/catalogue-photos.php';
+    exit;
+}
+$sessionReply=[];
+if ($catalogueSource==='privacyRead' && $remember && !$settingsAuthorized && $settingsAllowed && !$WeCannotContinue) {
+    $secret=bin2hex(random_bytes(32));
+    $_SESSION['settingsGrant']=['binding'=>photoGrantBinding($secret),'expires'=>time()+7200,'idle'=>time()+1800];
+    $sessionReply=['session'=>$secret];
+}
+if (session_status()===PHP_SESSION_ACTIVE && !session_write_close()) catalogueReject(503);
 if (str_starts_with($catalogueSource, 'brand')) {
     require __DIR__.'/catalogue-brand.php';
     exit;
@@ -93,7 +176,7 @@ if (str_starts_with($catalogueSource, 'privacy')) {
         $privacySaved = false;
     }
     header('Content-Type: application/json; charset=UTF-8');
-    echo json_encode(['values'=>$privacySettings, 'saved'=>$privacySaved]);
+    echo json_encode(['values'=>$privacySettings, 'saved'=>$privacySaved]+$sessionReply);
     exit;
 }
 $action = 'update';

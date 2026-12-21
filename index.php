@@ -2,6 +2,7 @@
 defined('IN_SCRIPT') || define('IN_SCRIPT', 1);
 include_once __DIR__.'/includes/version.php';
 include_once('global.php');
+require_once __DIR__.'/includes/catalogue-portraits.php';
 
 // Standalone bookmarks and old RSS entries. Never resolve a profile before
 // applying the catalogue's visibility rules or reveal its actual shelf.
@@ -97,14 +98,6 @@ function catalogueHtml($value) {
     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
-function libraryRows($query) {
-    global $db;
-    $result = $db->sql_query($query);
-    $rows = [];
-    while ($row = $db->sql_fetchrow($result)) $rows[] = $row;
-    $db->sql_freeresult($result);
-    return $rows;
-}
 // Stable URL keys keep imported labels out of URLs and SQL identifiers.
 function catalogueShelves($scope, $allowTabs, $profileId = null) {
     global $DVD_TABLE, $db, $hideowned, $hideordered, $hidewishlist, $removetabbed, $handleadult;
@@ -142,20 +135,6 @@ function catalogueShelves($scope, $allowTabs, $profileId = null) {
         }
     }
     return $items;
-}
-// Use the classic naming rules, including profile-specific portraits.
-function cataloguePortrait($person, $dir, $dirs, $filmId) {
-    if (!preg_match('/^[a-zA-Z0-9._-]+$/D', $filmId) || str_contains($filmId, '..')) return null;
-    foreach (['fullname','firstname','middlename','lastname','birthyear'] as $key) {
-        if (strpbrk($person[$key] ?? '', "/\\\0") !== false) return null;
-    }
-    $dir = rtrim(str_replace('\\', '/', $dir), '/').'/';
-    $photo = HeadImage($person, $dir, $dirs, $filename, $filmId);
-    if (!$photo || !is_file($photo)) return null;
-    $path = str_replace('\\', '/', $photo);
-    if (str_starts_with($path, './')) $path = substr($path, 2);
-    if (str_starts_with($path, '/') || str_contains($path, ':') || in_array('..', explode('/', $path), true)) return null;
-    return implode('/', array_map('rawurlencode', explode('/', $path)));
 }
 function catalogueRegions($region) {
     global $lang;
@@ -297,7 +276,7 @@ if (isset($_GET['person'])) {
         $fields = 'a.credittype,a.creditsubtype,a.customrole';
     }
     $role = $rankingRoles[$kind] ?? '';
-    $works = libraryRows("SELECT a.id,$fields FROM $table a
+    $works = libraryRows("SELECT a.id,a.creditedas,$fields FROM $table a
         JOIN $DVD_TABLE d ON d.id=a.id
         WHERE a.caid=$id AND $whereVisible $role
         ORDER BY d.productionyear+0 DESC,d.sorttitle,d.id,a.lineno");
@@ -306,10 +285,11 @@ if (isset($_GET['person'])) {
         [$names,$dir,$dirs] = $kind === 'cast'
             ? [$DVD_COMMON_ACTOR_TABLE,$headcast,$castsubs]
             : [$DVD_COMMON_CREDITS_TABLE,$headcrew,$crewsubs];
-        $person = libraryRows("SELECT fullname,firstname,middlename,lastname,birthyear FROM $names WHERE caid=$id")[0] ?? null;
+        $person = libraryRows("SELECT caid,fullname,firstname,middlename,lastname,birthyear FROM $names WHERE caid=$id")[0] ?? null;
         if ($person) {
-            foreach (array_unique(array_column($works, 'id')) as $filmId) {
-                $photo = cataloguePortrait($person, $dir, $dirs, $filmId);
+            foreach ($works as $work) {
+                $person['creditedas'] = $work['creditedas'];
+                $photo = cataloguePortrait($person, $names, $dir, $dirs, $work['id']);
                 if ($photo !== null) {
                     $works[0]['photo'] = $photo;
                     break;
@@ -317,6 +297,7 @@ if (isset($_GET['person'])) {
             }
         }
     }
+    foreach ($works as $key=>$work) unset($works[$key]['creditedas']);
     libraryJson($works);
 }
 if (isset($_GET['technical'])) {
@@ -443,7 +424,7 @@ if (isset($_GET['film'])) {
             FROM $table a JOIN $names c ON a.caid=c.caid WHERE a.id=$quoted AND a.caid>0 ORDER BY a.lineno");
         foreach ($people as $person) {
             $person['actorname']=$person['creditedas'] ?: $person['fullname'];
-            $photo = cataloguePortrait($person, $dir, $dirs, $filmId);
+            $photo = cataloguePortrait($person, $names, $dir, $dirs, $filmId);
             if ($photo !== null) $person['photo'] = $photo;
             $film[$section][]=array_diff_key($person,array_flip(['creditedas','fullname','firstname','middlename','lastname','birthyear']));
         }
@@ -478,25 +459,37 @@ if (isset($_GET['credits'])) {
         }
         if (trim($value) === '') continue;
         // LIKE follows the column collation. Treat user-supplied wildcards literally.
-        $literal = strtr(trim($value), ['!'=>'!!','%'=>'!%','_'=>'!_']);
-        $pattern = "LIKE _utf8mb4 0x" . bin2hex('%'.str_replace(' ', '%', $literal).'%') . " ESCAPE '!'";
+        $patternFor = static function ($text) {
+            $literal = strtr($text, ['!'=>'!!','%'=>'!%','_'=>'!_']);
+            return "LIKE _utf8mb4 0x".bin2hex('%'.str_replace(' ', '%', $literal).'%')." ESCAPE '!'";
+        };
+        $terms = preg_split('/[\s\p{Z}]+/u', $value, -1, PREG_SPLIT_NO_EMPTY);
+        if (!$terms) continue;
+        $pattern = $patternFor(implode(' ', $terms));
+        // Also accept a leading family name. Never reorder character names.
+        $alternate = count($terms)>1 ? $patternFor(implode(' ', array_slice($terms,1)).' '.$terms[0]) : null;
+        $nameMatch = static fn($column) => $alternate
+            ? "($column $pattern OR $column $alternate)" : "$column $pattern";
+        $full = $nameMatch('c.fullname');
+        $alias = $nameMatch('a.creditedas');
+        $primary = $nameMatch('d.primedirector');
         // On smaller shelves a correlated lookup avoids scanning the entire cast.
         if ($key === 'actor' && in_array($shelf, ['owned','all'], true)) {
             // Search names once per person and aliases once per credit. UNION removes repeated roles.
             $actorJoin = " JOIN (
                 SELECT a.id AS film_id FROM $table a JOIN $names c ON c.caid=a.caid
-                WHERE a.caid>0 AND c.fullname $pattern
+                WHERE a.caid>0 AND $full
                 UNION
                 SELECT a.id FROM $table a STRAIGHT_JOIN $names c ON c.caid=a.caid
-                WHERE a.caid>0 AND (a.creditedas $pattern OR a.role $pattern)
+                WHERE a.caid>0 AND ($alias OR a.role $pattern)
             ) hits ON hits.film_id=d.id";
         } else {
             $role = $key === 'director' ? "AND (a.creditsubtype='Director' OR a.credittype='Direction')" : '';
             $character = $key === 'actor' ? " OR a.role $pattern" : '';
             $match = "EXISTS (SELECT 1 FROM $table a JOIN $names c ON c.caid=a.caid
                 WHERE a.id=d.id AND a.caid>0 $role
-                AND (c.fullname $pattern OR a.creditedas $pattern$character))";
-            $conditions[] = $key === 'director' ? "(d.primedirector $pattern OR $match)" : $match;
+                AND ($full OR $alias$character))";
+            $conditions[] = $key === 'director' ? "($primary OR $match)" : $match;
         }
     }
     libraryJson(array_column(libraryRows("SELECT d.id FROM $DVD_TABLE d$actorJoin WHERE " .
@@ -649,6 +642,11 @@ $labels['tableFields'] = ['format'=>'FORMAT'] + $labels['listFields'];
 // Optional local SVG icons in gfx/formats/ (not in the repository) replace the classic ones.
 $vectorFormats = [MEDIA_TYPE_DVD=>'dvd', MEDIA_TYPE_BLURAY=>'bluray', MEDIA_TYPE_BLURAY_DVD=>'bluray',
     MEDIA_TYPE_ULTRAHD=>'4k', MEDIA_TYPE_ULTRAHD_BLURAY=>'4k', MEDIA_TYPE_ULTRAHD_BLURAY_DVD=>'4k'];
+$labels['detailFormats'] = [
+    MEDIA_TYPE_BLURAY_DVD => [[MEDIA_TYPE_BLURAY,'Blu-ray'], [MEDIA_TYPE_DVD,'DVD']],
+    MEDIA_TYPE_ULTRAHD_BLURAY => [[MEDIA_TYPE_ULTRAHD,'4K UHD'], [MEDIA_TYPE_BLURAY,'Blu-ray']],
+    MEDIA_TYPE_ULTRAHD_BLURAY_DVD => [[MEDIA_TYPE_ULTRAHD,'4K UHD'], [MEDIA_TYPE_BLURAY,'Blu-ray']],
+];
 $labels['formatIcons'] = [];
 foreach ($MediaTypes as $type=>$settings) {
     $vector = isset($vectorFormats[$type]) ? 'gfx/formats/'.$vectorFormats[$type].'.svg' : '';
@@ -668,10 +666,13 @@ $t = static fn($key) => catalogueHtml($labels[$key]);
 <html lang="<?= catalogueHtml($pageLanguage) ?>"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= $siteHeading === $siteBrand ? $siteHeading : $siteHeading.' · '.$siteBrand ?></title>
-<link rel="stylesheet" href="cineteca/stile.css?v=iconsdate2">
+<link rel="stylesheet" href="cineteca/stile.css?v=release130">
 <script type="application/json" id="catalogueLabels"><?= json_encode($labels, JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE) ?></script>
-<script defer src="cineteca/app.js?v=iconsdate2"></script>
-<script defer src="cineteca/menu.js?v=iconsdate2"></script>
+<script defer src="cineteca/app.js?v=names7"></script>
+<?php if (cataloguePhotosEnabled()): ?>
+<script defer id="photoScript" data-bulk="<?= defined('PHPDVD_TMDB_BULK') && PHPDVD_TMDB_BULK===true ? 1 : 0 ?>" src="cineteca/photos.js?v=release130"></script>
+<?php endif; ?>
+<script defer id="catalogueMenuScript" data-settings="<?= catalogueSettingsConnection() ? 1 : 0 ?>" src="cineteca/menu.js?v=release130"></script>
 </head><body>
 <header><div class="wrap bar">
 <a class="brand" href="index.php?shelf=<?= $defaultShelf ?>">

@@ -1,0 +1,40 @@
+<?php
+if (PHP_SAPI !== 'cli') exit;
+define('PORTRAIT_TEST',true);
+require __DIR__.'/brand.php';
+function verifyPortrait($ok,$label) {
+    if (!$ok) throw new Exception($label);
+}
+$auth=brandPost(200,['source'=>'privacyRead','rememberSettings'=>'1']);
+$session=['auth_login'=>'','auth_pass'=>'','auth_session'=>$auth['session']];
+brandPost(401,$session+['source'=>'server']);
+$a=['source'=>'photos'];
+brandPost(403,$a+['op'=>'open'],null,false);
+$grant=brandPost(200,$session+$a+['op'=>'open']);
+$header.="X-Photo-Token: ".$grant['token']."\r\n";
+$a+=['auth_login'=>'','auth_pass'=>''];
+$lookup=$a+['film'=>'TEST00000001','candidate'=>'88'];
+$preview=brandPost(200,$lookup+['op'=>'previewMovie']);
+verifyPortrait($preview['title']==='Test Film','preview');
+brandPost(422,$lookup+['op'=>'linkMovie','ticket'=>'invalid']);
+brandPost(200,$lookup+['op'=>'linkMovie','ticket'=>$preview['ticket']]);
+verifyPortrait(brandPost(200,$lookup+['op'=>'previewMovie'])['current']===88,'movie association');
+$cast=$a+['kind'=>'cast'];
+$counts=brandPost(200,$cast+['op'=>'coverage']);
+verifyPortrait($counts['covered']===1 && $counts['scanned']===2,'namesake coverage');
+$list=$cast+['op'=>'list','q'=>'Ada'];
+$entry=brandPost(200,$list)['present'][0];
+$replace=$cast+['op'=>'replace','person'=>$entry['person'],'ref'=>$entry['ref']];
+brandPost(422,$replace,['bad.jpg','image/jpeg','invalid']);
+$canvas=imagecreatetruecolor(90,120);
+ob_start();
+imagejpeg($canvas);
+$file=['local.jpg','image/jpeg',ob_get_clean()];
+$saved=brandPost(200,$replace,$file);
+verifyPortrait(is_file($saved['path']) && filesize($entry['path'])===0,'original unchanged');
+brandPost(422,$replace,$file);
+$rows=brandPost(200,$list);
+verifyPortrait(count($rows['items'])===1 && $rows['present'][0]['path']===$saved['path'],'isolated replacement');
+brandPost(200,$session+['source'=>'settingsLogout']);
+brandPost(401,$cast+['op'=>'coverage']);
+echo "PASS settings scope, CSRF, manual movie ID, coverage, isolated replacement, stale selection and logout\n";
