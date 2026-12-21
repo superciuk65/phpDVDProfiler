@@ -419,7 +419,7 @@
      headers:{'X-Catalogue':'update','X-CSRF-Token':csrf}});
     if(!res.ok)throw Error();
     if(source==='settingsLogout'){
-     try{sessionStorage.removeItem(key)}catch{}
+     try{sessionStorage.removeItem(key);sessionStorage.removeItem('dvdCoverage1:'+location.pathname)}catch{}
      location.reload();return;
     }
     const data=await res.json();
@@ -465,7 +465,7 @@
      return;
     }
     if(token){
-     try{sessionStorage.removeItem(key)}catch{}
+     try{sessionStorage.removeItem(key);sessionStorage.removeItem('dvdCoverage1:'+location.pathname)}catch{}
      if(source!=='privacyRead'){location.reload();return}
      token='';
      status.textContent=tr('Accesso non disponibile. Accedi di nuovo.','Session unavailable. Sign in again.');return;

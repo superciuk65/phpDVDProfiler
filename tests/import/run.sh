@@ -49,6 +49,7 @@ web sh -ec 'mkdir remote-test; cp -R install.php schema.sql installer includes r
     php ../tests/import/remote-setup.php'
 web php tests/import/italian.php
 web php tests/import/direct-client.php
+web php tests/import/photo-queue.php
 web sh -ec 'test ! -e lang_en.php
     for code in de dk en fi fr it nl no ru sv; do
         php -l "languages/$code.php" >/dev/null
@@ -375,16 +376,19 @@ person 41 director | web php -r 'exit((json_decode(stream_get_contents(STDIN),tr
 person 42 cast | web php -r 'exit(array_column(json_decode(stream_get_contents(STDIN),true),"photo")===[] ? 0 : 1);'
 detail | web php -r 'exit(json_decode(stream_get_contents(STDIN),true)["cast"][0]["photo"]==="headshots/cast/TEST00000001/Ada%20Luna.jpg" ? 0 : 1);'
 echo 'PASS filmography portraits from visible profiles and separate cast and crew directories'
+sql <<< "INSERT INTO DVDPROFILER_dvd_boxset (id,child) VALUES ('TEST00000003','TEST00000002');"
 # Test a disposable copy with a fixed transport instead of making external requests.
 web sh -ec 'mkdir photo-test
     cp -R *.php installer cineteca gfx languages includes import admin headshots tests photo-test/
     cd photo-test
-    echo "define(\"PHPDVD_TMDB\",\"testfixture\"); define(\"PHPDVD_TMDB_BULK\",true);" >> localsiteconfig.php
+    echo "define(\"PHPDVD_TMDB\",\"testfixture\"); define(\"PHPDVD_TMDB_BULK\",true); define(\"PHPDVD_PHOTO_DIAGNOSTICS\",true);" >> localsiteconfig.php
+    sed -i "3i if (\$op===\"fixtureFailure\") throw new RuntimeException(\"fixture-private\");" admin/catalogue-photos.php
     sed -i "/^function photoFetch.*{/a\    return json_encode([\"id\"=>88,\"title\"=>\"Test Film\"]);" admin/catalogue-photos.php
     php -S 127.0.0.1:8124 >server.log 2>&1 & pid=$!
     trap "kill $pid" EXIT
     sleep 1
     php tests/import/photos.php'
+sql <<< "DELETE FROM DVDPROFILER_dvd_boxset WHERE id='TEST00000003' AND child='TEST00000002';"
 
 web php -r '
     define("IN_SCRIPT", 1);

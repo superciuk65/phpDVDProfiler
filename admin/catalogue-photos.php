@@ -181,7 +181,7 @@ if ($op==='review' || $op==='deep') {
 function photoTicket($ref,$film,$id,$image) {
     return hash_hmac('sha256',json_encode([$ref,$film,$id,$image]),PHPDVD_TMDB);
 }
-if (in_array($op,['previewMovie','linkMovie'],true) || $op==='films' || $op==='film' || $op==='inventory' || $op==='deepFilms' || $op==='deepFilm') {
+if (in_array($op,['ignoreMovie','restoreMovie','ignoredMovies','previewMovie','linkMovie'],true) || $op==='films' || $op==='film' || $op==='inventory' || $op==='deepFilms' || $op==='deepFilm') {
     require __DIR__.'/catalogue-photo-films.php';
     exit;
 }
@@ -280,6 +280,13 @@ function cataloguePhotoPerson(array $photoInput, ?array $batchPeople=null): arra
                 $filter=" AND (LOCATE($needle,c.fullname)>0 OR LOCATE($needle,CONCAT_WS(' ',c.lastname,c.firstname))>0)";
             }
             $where="c.caid>$after $filter";
+            // Fetch only the requested page of missing portraits. Recheck current credits and files.
+            if (!$coverage && isset($photoInput['batch'])) {
+                $page=json_decode($photoInput['batch'],true,3);
+                if (!is_array($page) || !array_is_list($page) || !$page || count($page)>40) catalogueReject(400);
+                foreach ($page as $personId) if (!is_int($personId) || $personId<1) catalogueReject(400);
+                $where.=' AND c.caid IN ('.implode(',',$page).')';
+            }
         } else {
             if (!in_array($op,['search','inspect','save','auto','upload','replace'],true) || $id<1) catalogueReject(400);
             $where="c.caid=$id";
@@ -290,20 +297,47 @@ function cataloguePhotoPerson(array $photoInput, ?array $batchPeople=null): arra
          WHERE d.collectiontype='owned' AND c.fullname<>'' AND $where
          GROUP BY c.caid,c.fullname,c.firstname,c.middlename,c.lastname,c.birthyear
          HAVING COUNT(DISTINCT a.id)>=$min";
-        $pageSize=$coverage?240:60;
+        $pageSize=60;
+        if ($coverage) {
+            // Coverage needs only one owned credit, not a count across the entire catalogue.
+            $pageSize=($photoInput['batch'] ?? '')==='small'?24:120;
+            $people="SELECT c.caid,c.fullname,c.firstname,c.middlename,c.lastname,c.birthyear
+             FROM $names c WHERE c.caid>$after AND c.fullname<>'' AND EXISTS (
+                SELECT 1 FROM $table a JOIN $DVD_TABLE d ON d.id=a.id
+                WHERE a.caid=c.caid AND d.collectiontype='owned')";
+        }
         $rows=libraryRows("$people ORDER BY c.caid LIMIT $pageSize");
         $total=null;
-        if ($op==='list' && !$after && isset($photoInput['bulk'])) {
+        if (!$coverage && $op==='list' && !$after && isset($photoInput['bulk'])) {
             $total=(int)libraryRows("SELECT COUNT(*) AS n FROM ($people) AS filtered")[0]['n'];
         }
         if (!$rows && $op!=='list') photoError('changed');
         $credits=[];
         if ($rows) {
             $ids=implode(',',array_map('intval',array_column($rows,'caid')));
-            foreach (libraryRows("SELECT DISTINCT a.caid,a.id,a.creditedas,d.title,d.originaltitle,d.productionyear
+            $extra=$coverage?'':',d.title,d.originaltitle,d.productionyear';
+            $order=$coverage?'a.caid':'a.caid,d.title';
+            foreach (libraryRows("SELECT DISTINCT a.caid,a.id,a.creditedas$extra
               FROM $table a JOIN $DVD_TABLE d ON d.id=a.id WHERE a.caid IN ($ids) AND d.collectiontype='owned'
-              ORDER BY a.caid,d.title") as $credit) $credits[$credit['caid']][]=$credit;
+              ORDER BY $order") as $credit) $credits[$credit['caid']][]=$credit;
         }
+    }
+    if ($coverage) {
+        $absent=[];
+        $bands=array_fill_keys([1,2,5,10,20],['scanned'=>0,'covered'=>0]);
+        foreach ($rows as $person) {
+            $pid=(int)$person['caid'];
+            $works=$credits[$pid] ?? [];
+            $titles=count(array_unique(array_column($works,'id')));
+            $found=photoHasPortrait($person,$works,$names,$dir,$subs);
+            if (!$found) $absent[]=[$pid,$titles];
+            foreach ($bands as $min=>$counts) {
+                if ($min>$titles) break;
+                $bands[$min]['scanned']++;
+                if ($found) $bands[$min]['covered']++;
+            }
+        }
+        photoReply($bands[1]+['absent'=>$absent,'bands'=>$bands,'after'=>count($rows)===$pageSize?$pid:null]);
     }
     $present=$missing=[];
     foreach ($rows as $person) {
@@ -333,8 +367,6 @@ function cataloguePhotoPerson(array $photoInput, ?array $batchPeople=null): arra
         $missing[]=['person'=>$pid,'name'=>$name,'year'=>$year,'total'=>(int)$person['total'],'ref'=>$ref,
             'filename'=>$filename,'titles'=>array_slice(array_values(array_unique(array_column($works,'title'))),0,4)];
     }
-    if ($coverage) photoReply(['scanned'=>count($rows),'covered'=>count($rows)-count($missing),
-        'after'=>count($rows)===$pageSize?$pid:null]);
     if ($op==='list') photoReply(['present'=>$present,'total'=>$total,'scanned'=>count($rows),'bulk'=>defined('PHPDVD_TMDB_BULK') && PHPDVD_TMDB_BULK===true,'items'=>$missing,'after'=>count($rows)===60?$pid:null]);
     if (!$missing || !hash_equals($ref,$photoInput['ref'] ?? '')) photoError('changed');
     if ($op==='search') {

@@ -39,14 +39,27 @@ function photoQueueSave($profile,$items,$movie=false) {
         $ref=hash('sha256','movie|'.$profile);
         $rows[]="('$ref','$fid','film',0,'movie','',0)";
     } elseif (!$db->sql_query("DELETE FROM $table WHERE profile='$fid' AND kind='film'")) photoReply(['error'=>'storage'],422);
+    // The first field is the unique ref. Concurrent films can share credits
+    // in different billing orders. Acquire their locks in the same order.
+    sort($rows,SORT_STRING);
     foreach (array_chunk($rows,100) as $chunk) {
         $values=implode(',',$chunk);
         // Keep a useful suggestion if the next film has no matching credit.
-        if (!$db->sql_query("INSERT INTO $table (ref,profile,kind,person,reason,hint,retry_at) VALUES $values
+        $statement="INSERT INTO $table (ref,profile,kind,person,reason,hint,retry_at) VALUES $values
             ON DUPLICATE KEY UPDATE profile=IF(VALUES(hint)='' AND hint<>'',profile,VALUES(profile)),
             hint=IF(VALUES(hint)='',hint,VALUES(hint)),
             reason=IF(retry_at>UNIX_TIMESTAMP(),reason,VALUES(reason)),
-            retry_at=IF(retry_at>UNIX_TIMESTAMP(),retry_at,VALUES(retry_at))")) photoReply(['error'=>'storage'],422);
+            retry_at=IF(retry_at>UNIX_TIMESTAMP(),retry_at,VALUES(retry_at))";
+        // Retry only this standalone upsert after InnoDB rolled it back.
+        for ($attempt=0;;$attempt++) {
+            try {
+                if (!$db->sql_query($statement)) photoReply(['error'=>'storage'],422);
+                break;
+            } catch (mysqli_sql_exception $error) {
+                if ($error->getCode()!==1213 || $attempt>=2) throw $error;
+                usleep(random_int(10000,30000)*($attempt+1));
+            }
+        }
     }
 }
 

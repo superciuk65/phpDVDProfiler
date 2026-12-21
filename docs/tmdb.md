@@ -1,8 +1,13 @@
 # Foto mancanti / Missing photos
 
+Il gestore fotografie segue la lingua del catalogo. Il danese usa `dk` nella configurazione e `da` nella pagina. Se manca una traduzione viene mostrato il testo inglese.
+
+Photo Manager follows the catalogue language. Danish uses `dk` in configuration and `da` on the page. Missing translations fall back to English.
+
+
 ## Italiano
 
-Installa la 1.3.0 e conserva le cartelle dei ritratti. Servono amministrazione web abilitata, HTTPS riconosciuto da PHP oppure localhost diretto, GD con JPEG, cURL oppure stream HTTPS PHP abilitati e cartelle locali di cast e crew scrivibili da PHP.
+Installa la 1.3.1 e conserva le cartelle dei ritratti. Servono amministrazione web abilitata, HTTPS riconosciuto da PHP oppure localhost diretto, GD con JPEG, cURL oppure stream HTTPS PHP abilitati e cartelle locali di cast e crew scrivibili da PHP.
 
 In localsiteconfig.php, dentro il blocco PHP, aggiungi
 
@@ -21,7 +26,7 @@ Prima dell'uso pubblico verifica condizioni, diritti sulle immagini e attribuzio
 
 ## English
 
-Install 1.3.0 and preserve your portrait directories. Enable web administration, HTTPS detected by PHP or direct localhost, GD with JPEG, cURL or PHP HTTPS streams and writable local cast and crew directories.
+Install 1.3.1 and preserve your portrait directories. Enable web administration, HTTPS detected by PHP or direct localhost, GD with JPEG, cURL or PHP HTTPS streams and writable local cast and crew directories.
 
 Add the PHP lines above inside localsiteconfig.php. Set TMDB_TOKEN on the server to a read token without the Bearer prefix or a v3 API key. Keep secrets out of version control. The optional size defaults to w185. Alternatives are w45 and h632.
 
@@ -87,6 +92,34 @@ The full scan checks standard portrait files in groups of 32 profiles, once per 
 Nella scansione per film, gli errori transitori attivano fino a tre nuovi tentativi con attese crescenti. Le nuove richieste attendono insieme. In caso di limite HTTP 429 le attese di base sono 15, 30 e 60 secondi. Per altri errori temporanei sono 2, 4 e 8 secondi. Se Retry-After indica più di cinque minuti, la scansione si ferma per la ripresa manuale. Un ritratto 404 viene segnalato senza fermare il gruppo. Dopo una risposta parziale vengono ritentati solo gli elementi rimasti. I tempi Ricerche e Foto sommano le durate delle rispettive richieste, anche parallele, esclusa la pausa fra tentativi. Il logo incluso è gfx/tmdb-logo.svg.
 
 Film scans retry transient failures up to three times with shared backoff. HTTP 429 delays start at 15, 30 and 60 seconds, other transient errors at 2, 4 and 8 seconds. A Retry-After above five minutes pauses the scan for manual resumption. A missing portrait (404) does not stop the batch. Partial responses retry remaining items. Lookup and photo times sum concurrent requests and exclude retry delays. The included logo is gfx/tmdb-logo.svg.
+
+### Copertura ed esclusioni / Coverage and exclusions
+
+In **Calcola copertura fotografica**, apri **Presenze in collezione** sotto Cast o Credits. Il totale include tutti. Le righe successive richiedono almeno 2, 5, 10 o 20 profili posseduti distinti. Più ruoli nello stesso profilo contano una volta. Edizioni con ID diversi contano separatamente. Le soglie sono cumulative e si calcolano in una sola scansione locale.
+
+Al termine del calcolo, premi **Mancanti** nel totale o nella fascia desiderata. Le persone sono ordinate per numero di profili posseduti, 40 per pagina. Scegli una persona per cercare una fotografia su TMDB o caricarla dal dispositivo. Il salvataggio aggiorna le fasce interessate. Ripeti il calcolo dopo una nuova importazione o modifiche esterne alle fotografie.
+
+DVD Profiler resta la fonte per identità, anno di nascita, cast, ruoli e crediti. Correggi lì i dati, esporta nuovamente la collezione e reimporta il file XML. Modificare il testo della ricerca TMDB cambia soltanto la ricerca. Assegnare una fotografia non unisce gli omonimi e non modifica i crediti.
+
+Le scansioni automatiche per film saltano i contenitori con almeno un figlio posseduto, anche quando si riprovano i film non riconosciuti. Puoi cercare un singolo profilo per titolo e scegliere **Ignora nelle prossime scansioni**, oppure aprire un film non riconosciuto a fine scansione. Per annullare, apri **Profili ignorati** e scegli **Riammetti nelle scansioni**. Le modifiche valgono dal prossimo avvio. Il ripristino manuale non annulla la regola dei cofanetti. La ricerca singola, le ricerche per persona, la copertura e le foto già salvate restano invariate.
+
+Il sito salva le esclusioni manuali per ID di profilo nella tabella InnoDB con suffisso `dvd_tmdb_ignored`, creata al primo uso. Includila nel backup. Servono CREATE, SELECT, INSERT e DELETE. Le esclusioni sono indipendenti tra WAMP e sito remoto se usano database diversi.
+
+In **Calculate portrait coverage**, expand **Collection appearances** under Cast or Credits. The overall result counts everyone. Cumulative rows require at least 2, 5, 10 or 20 distinct owned profiles. Multiple roles in the same profile count once. Editions with different IDs count separately. All rows use one local scan.
+
+After counting finishes, select **Missing** in either the overall result or a threshold. People appear in descending order of owned profile count, 40 per page. Select a person to search TMDB or upload a portrait. Saving updates the affected counts. Recalculate after a new import or external photo changes.
+
+DVD Profiler remains authoritative for identities, birth years, cast, roles and crew credits. Correct the data there, export the collection again and reimport the XML file. Editing the TMDB search text affects only the search. Assigning a portrait does not merge namesakes or change credits.
+
+Automatic movie scans and retries skip containers with at least one owned child. Search by title or expand an unmatched film after scanning and choose **Ignore in future scans**. Use **Ignored profiles → Include in scans** to undo this for the next run. Restoring a profile does not override the container rule. Single movie searches, person searches, coverage and existing photos are unaffected.
+
+Manual exclusions use profile IDs and are stored per database in the prefixed InnoDB table `dvd_tmdb_ignored`. Include it in backups. First use creates the table. Required privileges are CREATE, SELECT, INSERT and DELETE.
+
+### Avanzamento / Progress
+
+Il tempo attivo esclude le pause e include le attese per i nuovi tentativi. Dopo almeno cinque secondi e cinque voci completate, il tempo residuo è stimato dalla velocità media della sessione corrente. Le voci saltate e rinviate fanno avanzare la coda. La velocità in persone al minuto conta solo quelle esaminate. Riaprendo il gestore, la stima riparte dai nuovi dati. Nei dettagli tecnici i tempi delle richieste parallele si sommano e possono superare il tempo attivo.
+
+Active time excludes pauses and includes retry delays. After at least five seconds and five completed entries, the remaining time uses the current session’s average throughput. Skipped and deferred entries advance the queue. People per minute counts only examined people. Reopening the manager starts a new estimate. Technical details add parallel request durations together, so totals can exceed active time.
 
 ### Tempi foto / Portrait timings
 
@@ -198,10 +231,28 @@ Up to three people are processed concurrently with at least 100 ms between start
 
 ## Gestione dei ritratti / Managing portraits
 
-- **Calcola copertura fotografica** esamina i profili locali posseduti senza contattare TMDB. Conta una persona per identificativo in ciascun gruppo. Chi compare sia nel cast sia nella troupe conta in entrambi. Basta un ritratto leggibile in un film. Interrompi per annullare.
+- **Calcola copertura fotografica** esamina i profili locali posseduti senza contattare TMDB. Conta una persona per identificativo in ciascun gruppo. Chi compare sia nel cast sia nella troupe conta in entrambi. Basta un ritratto leggibile in un film. Dopo un’interruzione usa **Riprendi**.
+  Il conteggio procede in gruppi di 120 persone. Dopo un errore temporaneo può riprovare due volte dallo stesso punto con gruppi di 24. In caso di interruzione, annota il gruppo, il conteggio e l’eventuale codice HTTP o riferimento. **Ultima copertura** riapre il risultato senza ripetere il conteggio. **Calcola copertura fotografica** riparte da zero. La scheda conserva per due ore dall’ultimo salvataggio conteggi, posizioni e identificativi numerici con il numero di presenze in sessionStorage, se disponibile. Esci dalle impostazioni per cancellarli. Ricalcola dopo un’importazione. Se lo stesso nome compare con e senza anno di nascita, confronta i film prima di confermare la foto.
 - **Sostituisci foto** compare nella ricerca locale per nome. Verifica persona, film, immagine corrente e anteprima, poi conferma. La nuova foto ha priorità in tutti i film della persona. I file condivisi rimangono intatti. Una nuova sostituzione aggiorna la copia in `assigned/`. Salva prima un backup.
 - Con la ricerca per film attiva, cerca il titolo nella collezione o apri un film non riconosciuto. In **Associa tramite ID film TMDB** inserisci il numero da un indirizzo TMDB /movie/, verifica titolo e data, conferma e ripeti la scansione del film. Puoi correggere un’associazione allo stesso modo. Il collegamento vale per codice profilo, titoli e anno invariati. Le foto già presenti non vengono riassegnate. **Dettagli tecnici** espande le metriche della scansione.
 
-- **Calculate portrait coverage** checks owned profiles locally. Each person ID counts once per group. Someone credited in both cast and crew counts in each. One readable portrait on any owned film suffices. Stop cancels the count.
+- **Calculate portrait coverage** checks owned profiles locally. Each person ID counts once per group. Someone credited in both cast and crew counts in each. One readable portrait on any owned film suffices. Use **Resume** after stopping.
+  Coverage runs in batches of 120 people. A temporary failure can trigger two retries at the same position with batches of 24. If counting stops, note the group, count and any HTTP status or reference. **Last coverage report** reopens the result without recounting. **Calculate portrait coverage** starts over. When available, sessionStorage holds counts, cursors and numeric IDs with appearance counts in this tab for two hours after the last save. Sign out of settings to clear them. Recalculate after importing. When a name appears with and without a birth year, compare the credits before confirming a portrait.
 - **Replace portrait** appears in local name search. Compare the person, credits, current portrait and preview before confirming. The override applies across this person's films. Shared files remain intact. A subsequent replacement updates the copy under `assigned/`. Back up first.
 - With movie scanning enabled, search the collection or expand an unmatched movie. Choose **Link by TMDB movie ID**, enter the numeric ID from a TMDB /movie/ URL, verify title and date, confirm and rescan the film. Repeat to correct a match. The link persists while profile ID, titles and year remain unchanged. Existing photos are not reassigned. Expand **Technical details** for scan metrics.
+
+### Ripresa dei film non riconosciuti e diagnostica / Resume and diagnostics
+
+Dalla 1.3.1, scegli **Riprendi film non riconosciuti** nello stesso browser e sullo stesso sito. Il browser conserva in localStorage la posizione e le impronte degli identificativi dei film. La ripresa include i film già riconosciuti con download ancora da completare ed esclude i profili rimossi. Il conteggio riparte dai film rimasti. Per includere nuovi film avvia una nuova ricerca. I tentativi iniziati con la 1.3.0 non hanno le impronte necessarie.
+
+Per diagnosticare un HTTP 500, aggiungi temporaneamente la riga seguente in `localsiteconfig.php`, poi rimuovila dopo la prova.
+
+```php
+define('PHPDVD_PHOTO_DIAGNOSTICS', true);
+```
+
+Per le eccezioni intercettate durante la scansione cerca il codice dopo HTTP 500 nel log PHP privato. La voce aggiunta contiene riferimento, operazione, categoria, nome del file e riga. Per gli errori del database aggiunge il codice numerico `errno` e, se disponibile, il punto di chiamata `caller`. Condividi solo la parte che inizia con `phpDVDProfiler photos`, senza IP o intestazioni HTTP. Il codice 1213 indica un deadlock. Per la coda delle verifiche il gestore ritenta soltanto la scrittura annullata, al massimo due volte. Gli errori del proxy, i processi terminati e gli errori precedenti all'autenticazione possono essere privi di codice.
+
+Choose **Resume unidentified movies** on the same site and browser. Local storage holds the position and hashed profile IDs. Resume includes pending downloads for already identified films and skips removed profiles. Progress counts the remaining films. Start a new search to include new films. Scans started on 1.3.0 lack the required hashes.
+
+For temporary diagnostics, add the line above to `localsiteconfig.php` and remove it after testing. Match the reference after HTTP 500 to the private PHP log. For caught scan exceptions the new entry records the reference, operation, category, source filename and line. Database errors also include numeric `errno` and the calling location (`caller`) when available. Share only the part starting with `phpDVDProfiler photos`, omitting IP addresses and HTTP metadata. Error 1213 indicates a deadlock. The review queue retries only the rolled-back write, at most twice. Proxy errors, terminated processes and failures before authentication may have no reference.

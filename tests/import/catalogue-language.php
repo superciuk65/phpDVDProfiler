@@ -76,3 +76,17 @@ if ($argv[1] === 'en') {
         }
     }
 }
+
+$photoText = (static function ($pageLanguage) {
+    return require __DIR__.'/../../includes/catalogue-photo-text.php';
+})($expectedLanguage);
+if (in_array($expectedLanguage, ['en','it'], true)) {
+    if ($photoText !== []) throw new Exception('Unexpected photo translation override');
+} else {
+    $script = file_get_contents(__DIR__.'/../../cineteca/photos.js');
+    preg_match_all("~tr\\('[^']*','([^']*)'\\)~", $script, $matches);
+    if (!$matches[1]) throw new Exception('No photo labels found');
+    foreach (array_unique(array_map('trim', $matches[1])) as $key) {
+        if (empty($photoText[$key])) throw new Exception("Missing photo label: $expectedLanguage / $key");
+    }
+}
