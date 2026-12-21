@@ -6,7 +6,8 @@ This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](ht
 
 - Show format icons in movie details, including multiple formats for combo editions. Flip between enlarged front and back covers.
 - Improve portrait lookup and credit searches across name order, Unicode spellings, birth years and credited aliases.
-- Add an optional administrator photo manager with TMDB attribution, local upload, film-first scans, saved reviews, manual namesake assignments and scoped sessions. Support explicitly trusted loopback virtual hosts on WAMP.
+- Add an optional administrator photo manager with TMDB attribution, local upload, film-first scans, saved reviews and manual namesake assignments. Support explicitly trusted loopback virtual hosts on WAMP.
+- Add “Stay signed in on this tab (up to 2 hours)” to the administrator login form. Administrators can reopen Privacy, Appearance and Photo Manager without re-entering their password. Access expires after 30 minutes of inactivity in settings or two hours after sign-in, whichever comes first. The tab stores a temporary token and no password.
 - Add manual movie ID preview and confirmation, cast and crew coverage, per-profile photo replacement and expandable technical details. Protect shared originals and reject stale edits.
 - Consolidate the 28 temporary 1.2.0 patches. Optional TMDB tables are created on demand. No XML reimport or core schema migration is required.
 
