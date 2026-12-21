@@ -19,7 +19,7 @@ function brandPost($status, array $fields, ?array $file=null, bool $csrf=true, ?
     foreach ($fields + ['auth_login'=>$login, 'auth_pass'=>$pass ?? $secret] as $key=>$value)
         $body .= "--$boundary\r\nContent-Disposition: form-data; name=\"$key\"\r\n\r\n$value\r\n";
     if ($file)
-        $body .= "--$boundary\r\nContent-Disposition: form-data; name=\"brand_file\"; filename=\"{$file[0]}\"\r\nContent-Type: {$file[1]}\r\n\r\n{$file[2]}\r\n";
+        $body .= "--$boundary\r\nContent-Disposition: form-data; name=\"".(defined('PORTRAIT_TEST')?'portrait':'brand_file')."\"; filename=\"{$file[0]}\"\r\nContent-Type: {$file[1]}\r\n\r\n{$file[2]}\r\n";
     $body .= "--$boundary--\r\n";
     $headers = $header."Content-Type: multipart/form-data; boundary=$boundary\r\n";
     if ($csrf) $headers .= "X-CSRF-Token: $token\r\n";
@@ -30,6 +30,7 @@ function brandPost($status, array $fields, ?array $file=null, bool $csrf=true, ?
         throw new Exception("Unexpected response $code for ".($fields['source'] ?? '?').": $result");
     return $result === '' ? null : json_decode($result, true, 512, JSON_THROW_ON_ERROR);
 }
+if (defined('PORTRAIT_TEST')) return;
 function brandRead() { return brandPost(200, ['source'=>'brandRead']); }
 function brandSave($status, $name, $logo, $file=null) {
     return brandPost($status, ['source'=>'brandSave', 'brand_name'=>$name, 'brand_logo'=>$logo], $file);

@@ -22,3 +22,9 @@ localsiteconfig.php*
 # Locally licensed format icons: kept on the site only, classic icons are the fallback
 /gfx/formats/*
 !/gfx/formats/README.md
+
+/headshots/**/*.[jJ][pP][gG]
+/gfx/tmdb.svg
+
+/headshots/**/.portrait.lock
+/headshots/**/*.[jJ][pP][eE][gG]

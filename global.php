@@ -738,13 +738,15 @@ if ($db_Errors['code'] == 0) {
             $item = $db->sql_fetchrow($result);
             $db->sql_query("INSERT IGNORE INTO $DVD_PROPERTIES_TABLE (property,value) VALUES ('CurrentPosition','0||0|0|0|0|".$db->sql_escape($item['Id'])."')") or die($db->sql_error());
         }
-        $result = $db->sql_query("SELECT DISTINCT realcollectiontype FROM $DVD_TABLE ORDER BY realcollectiontype", 0, true);
-        while ($item = $db->sql_fetchrow($result)) {
-            $rct = strtolower(str_replace(' ', '', $item['realcollectiontype']));
-            if ($rct != 'owned' && $rct != 'ordered' && $rct != 'wishlist')
-                $collectiontypelist[] = $item['realcollectiontype'];
+        if (!defined('DVD_PHOTO_REQUEST')) {
+            $result = $db->sql_query("SELECT DISTINCT realcollectiontype FROM $DVD_TABLE ORDER BY realcollectiontype", 0, true);
+            while ($item = $db->sql_fetchrow($result)) {
+                $rct = strtolower(str_replace(' ', '', $item['realcollectiontype']));
+                if ($rct != 'owned' && $rct != 'ordered' && $rct != 'wishlist')
+                    $collectiontypelist[] = $item['realcollectiontype'];
+            }
+            $db->sql_freeresult($result);
         }
-        $db->sql_freeresult($result);
     }
 }
 
@@ -765,7 +767,7 @@ if ($privacySaved) {
         static fn($mode) => $mode === 1 && !$directPrivate ? 2 : $mode, $privacySettings
     );
 }
-if (!$WeCannotContinue && (DisplayIfIsPrivateOrAlways($searchtags) || DisplayIfIsPrivateOrAlways($displaytags))) {
+if (!defined('DVD_PHOTO_REQUEST') && !$WeCannotContinue && (DisplayIfIsPrivateOrAlways($searchtags) || DisplayIfIsPrivateOrAlways($displaytags))) {
     $sql = "SELECT COUNT(*) AS num FROM $DVD_TAGS_TABLE";
     $result = $db->sql_query($sql) or die($db->sql_error());
     $item = $db->sql_fetchrow($result);

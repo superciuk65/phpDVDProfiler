@@ -169,8 +169,8 @@ function tableHead(key,direction){
  head.append(row);
  return head;
 }
-function formatCell(f){
- const cell=node('td',null,'col-format'),icon=labels.formatIcons[f.builtinmediatype];
+function formatIndicator(f,tag='td'){
+ const cell=node(tag,null,tag==='td'?'col-format':'detailFormat'),icon=labels.formatIcons[f.builtinmediatype];
  // Custom media types have no classic icon: show their name instead.
  if(f.custommediatype||!icon){cell.textContent=f.format||'';return cell}
  const img=node('img',null,icon.split('?')[0].endsWith('.svg')?'vector':'');
@@ -187,7 +187,7 @@ function tableRow(f){
  open.onclick=e=>{e.stopPropagation();openFilm(f)};
  title.append(open);
  row.append(title);
- for(const column of tableColumns())row.append(column==='format'?formatCell(f):node('td',tableValue(f,column),'col-'+column));
+ for(const column of tableColumns())row.append(column==='format'?formatIndicator(f):node('td',tableValue(f,column),'col-'+column));
  row.onclick=()=>openFilm(f);
  return row;
 }
@@ -278,7 +278,10 @@ function textFilter() {
  const title=fold($('titleOnly').value.trim());
  const edition=fold($('editionText').value.trim());
  const term=fold($('query').value.trim());
- return f=>(!creditIds||creditIds.has(f.id))&&f.search.includes(term)
+ const parts=term.split(/\s+/);
+ const director=parts.length>1?[...parts.slice(1),parts[0]].join(' '):'';
+ return f=>(!creditIds||creditIds.has(f.id))
+  &&(f.search.includes(term)||(director&&fold(f.primedirector).includes(director)))
   &&(!title||f.titles.some(v=>title.startsWith('^')?v.startsWith(title.slice(1)):v.includes(title)))
   &&f.editionSearch.includes(edition);
 }
@@ -396,12 +399,12 @@ async function get(url,signal) {
  if(!response.ok) throw Error();
  return response.json();
 }
-function zoomCover(f,src,rear){
+function zoomCover(f,src,rear,sides){
  const dialog=$('zoom'),large=$('large');
  const picture=poster({...f,cover:src},src,rear);
  const cover=picture.querySelector('img');
  function fit(){
-  if(large.firstChild!==picture)return;
+  if(!large.contains(picture))return;
   const banner=picture.querySelector('.mediaBanner');
   const ratio=img=>img?.naturalWidth?img.naturalHeight/img.naturalWidth:0;
   // Both images share the same width. CSS keeps their combined height in view.
@@ -414,7 +417,26 @@ function zoomCover(f,src,rear){
  }
  large.replaceChildren(picture);
  fit();
- dialog.showModal();
+ if(!dialog.open)dialog.showModal();
+ // The sheet may open before the opposite image finishes loading.
+ const opposite=rear?sides?.front:sides?.back;
+ if(!opposite)return;
+ function enableFlip(){
+  if(!dialog.open||large.firstChild!==picture||!opposite.naturalWidth)return;
+  const flip=node('button',null,'flipCover');
+  flip.type='button';
+  flip.title=rear?labels.zoomFront:labels.zoomBack;
+  flip.setAttribute('aria-label',flip.title);
+  flip.onclick=()=>{
+   const focused=document.activeElement===flip;
+   zoomCover(f,opposite.currentSrc||opposite.src,!rear,sides);
+   if(focused)large.querySelector('button')?.focus({preventScroll:true});
+  };
+  large.replaceChildren(flip);
+  flip.append(picture);
+ }
+ if(opposite.complete)enableFlip();
+ else opposite.addEventListener('load',enableFlip,{once:true});
 }
 $('shrink').onclick=()=>$('zoom').close();
 $('zoom').onclick=e=>{if(e.target===$('zoom')) $('zoom').close()};
@@ -455,6 +477,7 @@ function artwork(f,d){
  const side=node('div',null,'sleeve');
  const cover=d.cover||f.fullCover||f.cover;
  const front=poster(f,cover);
+ const sides={front:front.querySelector('img')};
  const controls=node('div',null,'coverActions');
  side.append(front,controls);
  function control(short,label,src,rear=false){
@@ -462,7 +485,7 @@ function artwork(f,d){
   button.insertAdjacentHTML('afterbegin',icon('search'));
   button.setAttribute('aria-label',label);
   button.title=label;
-  button.onclick=()=>zoomCover(f,src,rear);
+  button.onclick=()=>zoomCover(f,src,rear,sides);
   controls.append(button);
   return button;
  }
@@ -474,6 +497,7 @@ function artwork(f,d){
  }
  if(d.back){
   const probe=new Image();
+  sides.back=probe;
   probe.onload=()=>control(labels.coverBack,labels.zoomBack,d.back,true);
   probe.src=d.back;
  }
@@ -739,7 +763,20 @@ async function openFilm(f) {
   history.replaceState(history.state,'',filmLink(f));
  const content=node('div',null,'description');
  const title=node('h2',f.title); title.id='name';
- content.append(title,node('p',group(f.productionyear,f.primegenre,duration(f.runningtime),f.format),'meta'));
+ const meta=node('p',group(f.productionyear,f.primegenre,duration(f.runningtime)),'meta');
+ if(f.format){
+  const suffix=node('span',null,'formatSuffix');
+  if(meta.textContent)suffix.append(' · ');
+  const formats=!f.custommediatype && labels.detailFormats?.[f.builtinmediatype];
+  if(formats){
+   suffix.title=f.format;
+   for(const [builtinmediatype,format] of formats){
+    suffix.append(formatIndicator({builtinmediatype,format},'span'));
+   }
+  }else suffix.append(formatIndicator(f,'span'));
+  meta.append(suffix);
+ }
+ content.append(title,meta);
  if(f.description)content.append(node('p',f.description,'editionName'));
  const extra=node('div',labels.LOADING);
  content.append(extra);

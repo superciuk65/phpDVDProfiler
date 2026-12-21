@@ -36,7 +36,7 @@ When hideowned is enabled the default owned list is empty and direct detail requ
 
 Selecting an actor in Cast or Statistics opens the filmography for that cast ID on the active shelf. Each credited profile appears once with its roles. A box-set child stays separate from its container. The Actor / Roles filter also matches aliases and character names and can show a matching child under its box. Neither lookup searches the overview.
 
-General search covers titles, original titles and primary directors. Titles accepts a leading `^` for prefix matching. Edition searches the edition description separately. The random chooser applies these text filters too.
+General search covers titles, original titles and primary directors. Director and credit searches also accept a leading family name (Kim Ki-duk or Ki-duk Kim). Character names retain their original order. Titles accepts a leading `^` for prefix matching. Edition searches the edition description separately. The random chooser applies these text filters too.
 
 ### Privacy settings
 
@@ -50,6 +50,14 @@ Settings are stored as one CataloguePrivacyV1 row in the existing dvd_properties
 
 ### Appearance
 
+4K UHD + Blu-ray and Blu-ray + DVD editions show both icons in film details. The table shows only the primary format.
+
+Le edizioni 4K UHD + Blu-ray e Blu-ray + DVD mostrano entrambe le icone nella scheda. La tabella mostra solo il formato principale.
+
+Film details show the format icon after the running time. If the icon is unavailable, the format name is shown.
+
+Nella scheda, dopo la durata, appare l’icona del formato. Se manca, resta visibile il nome del formato.
+
 Upload format icons under Appearance. See [SVG instructions / Istruzioni SVG](../gfx/formats/README.md).
 
 After logging in under Menu → Administration → Privacy, the Appearance section below the privacy choices changes the header name (also used in the browser tab) and the logo. Upload PNG, JPEG, WebP or SVG up to 1 MB. The server checks raster images, re-encodes them with GD and scales them to 256 pixels. SVG files are rebuilt from an allow-list of shapes, gradients, filters and styles: scripts, event handlers, foreignObject, images, links, animation, DOCTYPE/entities and every external reference are removed. The logo is stored as `images/site-logo-<id>.<ext>`, so PHP needs write access to `images/`. `$sitebrand` sets the default name. Restore configuration values removes the saved name and logo.
@@ -60,13 +68,19 @@ Edition shows tag paths according to `$displaytags`. The filter independently fo
 
 Purchase place follows `$displayplace` (0 public, 1 private, 2 hidden). Positive purchase prices appear only in private detail requests for non-gifts, independently of purchase place. Private purchase fields require a direct connection recognized by the classic private network settings. Requests with Client-IP or X-Forwarded-For headers are excluded. Behind a reverse proxy, ensure that public requests cannot appear as direct local connections.
 
-Front and back zoom buttons use magnifying glass icons and share one row. A single available cover uses the full row. Use **Copy link** under the cover to share a profile, including a disc inside a box set. The link keeps the shelf and profile ID. It opens only if the recipient can access that shelf and profile. A localhost address works only on the same host. When clipboard access is unavailable, copy the selected address manually. Closing the film clears the profile parameter.
+Front and back zoom buttons use magnifying glass icons and share one row. A single available cover uses the full row. When both sides are available, click or tap the enlarged cover in film details to switch sides. Keyboard users can focus the image and press Enter or Space. Use **Copy link** under the cover to share a profile, including a disc inside a box set. The link keeps the shelf and profile ID. It opens only if the recipient can access that shelf and profile. A localhost address works only on the same host. When clipboard access is unavailable, copy the selected address manually. Closing the film clears the profile parameter.
 
 Usa **Copia link** sotto la copertina per condividere una scheda. Se il browser blocca gli appunti, copia manualmente il testo selezionato. Un indirizzo localhost funziona solo sul computer che ospita la collezione.
 
 Open a card to read the overview and see the director and related box sets. Select a director in the heading or Credits to list only the visible films they directed. Each co-director has a separate button. If the profile has only a primary director name, the list uses an exact name match within the current shelf. Expand Edition, Technical details, Cast or Credits individually with a click, tap, Enter or Space. Empty sections are omitted. Edition includes the original title, genres, origins, studios, distributors, locality, release date, rating, regions, UPC/EAN and collection number when available. The card and gallery titles use a medium-weight (500) sans-serif font installed on the device. No font download is required.
 
+Portraits support JPG and JPEG in lower or upper case. The catalogue tries the original name and the credited name, including equivalent Unicode forms. Birth-year matches take priority. When structured name fields are available, a family-first filename is a fallback unless the primary name or its reversal also identifies another person in the same cast or crew directory. For names written in Chinese, Japanese or Korean scripts, the search also tries joined characters and full-width spaces.
+
+La ricerca generale per regista e i filtri per attori, registi e altri credits accettano anche il cognome in prima posizione, ad esempio Kim Ki-duk o Ki-duk Kim. I nomi dei personaggi mantengono il proprio ordine.
+
 ## Scheda film
+
+Le foto possono avere estensione .jpg, .JPG, .jpeg o .JPEG. La ricerca considera anche il nome accreditato e forme Unicode equivalenti, con precedenza per l’anno di nascita. Se nome e cognome sono separati nei dati, in mancanza di foto prova anche il cognome prima del nome, evitando corrispondenze ambigue nello stesso archivio. Per i nomi in caratteri cinesi, giapponesi o coreani prova anche la grafia senza spazi e con spazi a larghezza intera.
 
 La filmografia conserva la foto associata al film selezionato. Dalle classifiche, o se la foto manca nella scheda, cerca il ritratto nei profili visibili della stessa persona. In assenza di una foto leggibile mostra le iniziali. Le cartelle predefinite sono `headshots/cast/` e `headshots/crew/`. Se è presente l’anno di nascita, includilo nel nome del file, ad esempio `Ada Luna 1970.jpg`.
 
@@ -212,8 +226,12 @@ I vecchi link ai film, anche con `classic=1`, aprono la scheda in Tutti rispetta
 
 Enlarged covers fit the window with the banner directly above the artwork. The close button stays visible when rotating the device.
 
-La copertina ingrandita si adatta alla finestra, con il banner a contatto con il bordo superiore della copertina. Il pulsante Chiudi resta visibile anche ruotando il dispositivo.
+Se sono disponibili entrambi i lati, fai clic o tocca la copertina ingrandita nella scheda per alternare fronte e retro. Da tastiera seleziona l’immagine con Tab e premi Invio o Spazio. La copertina ingrandita si adatta alla finestra, con il banner a contatto con il bordo superiore della copertina. Il pulsante Chiudi resta visibile anche ruotando il dispositivo.
 
 Grid, list and cover galleries show the format after the genre on the line below each title when available, independently of banners. Clear the media type checkbox in Preferences to hide the format on this browser. It is enabled by default. Cineteca uses the existing local artwork for HD editions, including Blu-ray and 4K UHD combinations. Each side uses its own imported MediaBanners setting. Off suppresses the extra strip when the artwork already includes it. Auto and Automatic use the existing case and slipcover rules. Keep `$AddBannerOnThumbnails = 0;` when importing to follow the XML and `$AddHDLogos = true;` for display. Reimport changed profiles after editing the XML settings. If a previous import stored Auto as off, a full import may be needed. No schema change is required. Flags indicate production countries, edition locality beside the distribution country, audio and subtitle languages. Missing flags leave the text intact.
 
 In griglia, in lista e nelle gallerie il formato, se disponibile, compare dopo il genere nella riga sotto il titolo anche senza banner. In Preferenze utente, togli la spunta a Tipo di supporto per nascondere il formato in questo browser. L’opzione è attiva per impostazione predefinita. Cineteca usa i banner grafici locali per le edizioni HD, compresi Blu-ray e 4K UHD combinati. Fronte e retro seguono separatamente le impostazioni MediaBanners importate. Se il banner è già stampato sulla copertina, disattivalo in DVD Profiler. Auto e Automatic seguono le regole esistenti per custodie e sovracopertine. Per rispettare l’XML mantieni `$AddBannerOnThumbnails = 0;` durante l’importazione e `$AddHDLogos = true;` per la visualizzazione. Reimporta i profili modificati. Se un vecchio import ha memorizzato Auto come disattivato, può servire un’importazione completa. Le bandiere indicano paesi di produzione, paese di distribuzione, audio e sottotitoli. Se manca la bandiera resta il testo.
+
+## Optional portrait search
+
+See [Missing photos with TMDB / Foto mancanti](tmdb.md) for administrator setup and testing.

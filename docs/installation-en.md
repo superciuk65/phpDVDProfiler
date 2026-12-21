@@ -1,14 +1,15 @@
 # phpDVDProfiler · Installation
 
-[Italiano](installation-it.md) · [Download packages](https://github.com/superciuk65/phpDVDProfiler/releases/tag/1.2.0)
+[Italiano](installation-it.md) · [Download packages](https://github.com/superciuk65/phpDVDProfiler/releases/tag/1.3.0)
 
 | Starting point | What to do |
 |---|---|
 | Web hosting | See [Remote hosting](#remote-hosting). |
-| First installation on Windows | Download [phpDVDProfiler-1.2.0.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.2.0/phpDVDProfiler-1.2.0.zip) and follow [WAMP](#wamp). |
-| Already running 1.1.0 | Download the [update ZIP](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.2.0/phpDVDProfiler-1.1.0-to-1.2.0.zip) and follow [Upgrade](#upgrade). |
-| Already running 1.0.1 | Download the [update ZIP](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.2.0/phpDVDProfiler-1.0.1-to-1.2.0.zip) and follow [Upgrade](#upgrade). |
-| Already running 1.0.0 | Download the [update ZIP](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.2.0/phpDVDProfiler-1.0.0-to-1.2.0.zip) and follow [Upgrade](#upgrade). |
+| First installation on Windows | Download [phpDVDProfiler-1.3.0.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.3.0/phpDVDProfiler-1.3.0.zip) and follow [WAMP](#wamp). |
+| Already running 1.2.0 | Download the [update ZIP](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.3.0/phpDVDProfiler-1.2.0-to-1.3.0.zip) and follow [Upgrade](#upgrade). |
+| Already running 1.1.0 | Download the [update ZIP](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.3.0/phpDVDProfiler-1.1.0-to-1.3.0.zip) and follow [Upgrade](#upgrade). |
+| Already running 1.0.1 | Download the [update ZIP](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.3.0/phpDVDProfiler-1.0.1-to-1.3.0.zip) and follow [Upgrade](#upgrade). |
+| Already running 1.0.0 | Download the [update ZIP](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.3.0/phpDVDProfiler-1.0.0-to-1.3.0.zip) and follow [Upgrade](#upgrade). |
 | Release candidate or earlier version | See [Earlier versions](#earlier-versions). |
 | Try the catalogue with synthetic data | See [Test kits](#test-kits). |
 
@@ -20,7 +21,7 @@
 
 1. Enable HTTPS and temporarily restrict site access in the hosting panel. Check PHP 8.2 or newer and the extensions listed under [WAMP](#wamp). The server must execute PHP files.
 2. Create an **empty** MySQL or MariaDB database with InnoDB and `utf8mb4_unicode_520_ci`. Assign a dedicated user privileges on this database only, including creating tables and temporary tables. Use the exact host, port and full names assigned by the provider.
-3. Download the [full package](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.2.0/phpDVDProfiler-1.2.0.zip). Upload the application by SFTP or file manager to a new directory such as `public_html/film/`. Ensure `index.php` is directly inside `film/`. Avoid the demo kits.
+3. Download the [full package](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.3.0/phpDVDProfiler-1.3.0.zip). Upload the application by SFTP or file manager to a new directory such as `public_html/film/`. Ensure `index.php` is directly inside `film/`. Avoid the demo kits.
 4. Choose **one** method below. Neither requires SSH on the server.
 
 ### Method A · Remote wizard
@@ -67,9 +68,9 @@ Follow [First import](#first-import) over HTTPS. Upload covers to `images/` and 
 
 **Before you start**, run Apache and MySQL or MariaDB in Wampserver. Use a browser on the same PC without a proxy. Enable PHP 8.2 or newer with `mysqli`, `mbstring`, `intl`, `gd`, `xml`, `xmlreader`, sessions and file uploads.
 
-1. **Extract the ZIP** into `D:\wamp64\www` or your WAMP `www` directory. Check for `www\phpdvdprofiler-1.2.0\install.php` without an extra nested directory.
+1. **Extract the ZIP** into `D:\wamp64\www` or your WAMP `www` directory. Check for `www\phpdvdprofiler-1.3.0\install.php` without an extra nested directory.
 2. **Create an empty database** in phpMyAdmin. Give a dedicated user privileges on that database only, including creating tables and temporary tables. Use InnoDB and `utf8mb4_unicode_520_ci`. The installer creates the tables. **Do not run `schema.sql`.**
-3. **Open the [local installer](http://localhost/phpdvdprofiler-1.2.0/install.php?lang=en)**. Adjust the URL if you renamed the directory. Check requirements and enter the host, actual port, database name and dedicated database credentials.
+3. **Open the [local installer](http://localhost/phpdvdprofiler-1.3.0/install.php?lang=en)**. Adjust the URL if you renamed the directory. Check requirements and enter the host, actual port, database name and dedicated database credentials.
 4. **Create the administrator account** for updates. Use ASCII letters, digits, dots, underscores or hyphens and a separate 12–72 byte password.
 5. **Choose the title and language**. The logo is optional. Verify the target database and confirm. The installer creates 20 tables, `localsiteconfig.php` and `.install.lock`. Restrict write access to the site directory again.
 
@@ -82,7 +83,9 @@ Follow [First import](#first-import) over HTTPS. Upload covers to `images/` and 
 
 ## Upgrade
 
-**From 1.0.0, 1.0.1 or 1.1.0 choose only the ZIP matching your installed version.** Keep the existing database. Skip the installer, SQL script and XML reimport.
+For temporary patches v1–v28 use the update from 1.2.0. Keep all `headshots/` subfolders and TMDB tables. See [Photo manager](tmdb.md) for WAMP, HTTPS and optional configuration.
+
+**From 1.0.0, 1.0.1, 1.1.0 or 1.2.0 choose only the ZIP matching your installed version.** Keep the existing database. Skip the installer, SQL script and XML reimport.
 
 1. Pause site access and back up the application and database outside the web root.
 2. Extract the update ZIP beside `index.php`. Compare local changes to `siteconfig.php` before replacing it. Keep `localsiteconfig.php` and `.install.lock`.
@@ -161,8 +164,8 @@ Supported formats include SVG, PNG, JPEG and WebP. Use a relative path with lett
 
 Use only synthetic data in isolation. Choose one kit. WAMP users can skip this section.
 
-- [phpDVDProfiler-Docker-1.2.0.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.2.0/phpDVDProfiler-Docker-1.2.0.zip) — Docker Compose v2. PHP and MariaDB run in containers. Stopping the database erases the demo data.
-- [phpDVDProfiler-Manuale-1.2.0.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.2.0/phpDVDProfiler-Manuale-1.2.0.zip) — Bash, PHP 8.2 CLI and MariaDB 10.11 on a dedicated local test machine. Data persists after shutdown.
+- [phpDVDProfiler-Docker-1.3.0.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.3.0/phpDVDProfiler-Docker-1.3.0.zip) — Docker Compose v2. PHP and MariaDB run in containers. Stopping the database erases the demo data.
+- [phpDVDProfiler-Manuale-1.3.0.zip](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.3.0/phpDVDProfiler-Manuale-1.3.0.zip) — Bash, PHP 8.2 CLI and MariaDB 10.11 on a dedicated local test machine. Data persists after shutdown.
 
 Compare the ZIP digest with SHA256SUMS.txt using `sha256sum` (Linux), `shasum -a 256` (macOS) or `Get-FileHash` (PowerShell) followed by the filename. Extract into a new directory and open a terminal there. Keep port 8123 free.
 

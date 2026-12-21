@@ -390,6 +390,15 @@
   const login=node('button',labels.privacyOpen,'primary');
   for(const input of $('updateForm').content.querySelectorAll('input[name^="auth_"]'))
    form.append(input.parentElement.cloneNode(true));
+  const tr=(it,en)=>locale.startsWith('it')?it:en;
+  const key='dvd-settings:'+location.pathname;
+  const remember=node('input'),label=node('label',tr('Resta connesso in questa scheda (max 2 ore)','Stay signed in on this tab (up to 2 hours)'));
+  remember.type='checkbox';
+  label.prepend(remember);
+  let token='';
+  if(form.querySelector('[name=auth_login]')&&$('catalogueMenuScript')?.dataset.settings==='1'){
+   try{token=sessionStorage.getItem(key)||'';form.append(label)}catch{}
+  }
   form.append(login,fields,status);
   root.append(form);
   let controls=[];
@@ -398,6 +407,8 @@
    if(source==='privacyRestore'&&!confirm(labels.privacyRestore+'?'))return;
    const body=new FormData(form);
    body.set('source',source);
+   if(token)body.set('auth_session',token);
+   else if(remember.checked)body.set('rememberSettings','1');
    if(source==='privacySave')body.set('visibility',controls.map(s=>s.value).join(''));
    busy=back.disabled=$('menuClose').disabled=true;
    form.querySelectorAll('button,input,select').forEach(el=>el.disabled=true);
@@ -407,10 +418,25 @@
     const res=await fetch(endpoint,{method:'POST',body,redirect:'error',cache:'no-store',
      headers:{'X-Catalogue':'update','X-CSRF-Token':csrf}});
     if(!res.ok)throw Error();
+    if(source==='settingsLogout'){
+     try{sessionStorage.removeItem(key)}catch{}
+     location.reload();return;
+    }
     const data=await res.json();
     if(source!=='privacyRead'){location.reload();return}
     login.remove();
+    label.remove();
     for(const input of form.querySelectorAll('input'))input.parentElement.hidden=true;
+    if(data.session)token=data.session;
+    if(token){
+     try{sessionStorage.setItem(key,token)}catch{}
+     for(const input of form.querySelectorAll('input[name^="auth_"]'))input.parentElement.remove();
+     const hidden=node('input');
+     Object.assign(hidden,{name:'auth_session',type:'hidden',value:token});
+     const logout=action(tr('Esci dalle impostazioni','Sign out of settings'),()=>submit('settingsLogout'));
+     logout.type='button';
+     form.prepend(logout,hidden);
+    }
     fields.replaceChildren(node('p',labels.privacyHelp,'privacyHelp'));
     const options=[labels.privacyAll,labels.privacyLocal,labels.privacyNone].map((v,i)=>[i,v]);
     controls=[labels.PURCHASEPLACE,labels.PURCHASEPRICE,labels.privacySearch,labels.privacyTags,
@@ -429,8 +455,21 @@
     }
     status.textContent='';
     controls[0].focus();
-    if(!form.nextElementSibling)queueMicrotask(()=>brand(root,form));
+    if(!form.nextElementSibling)queueMicrotask(()=>{
+     brand(root,form);
+     if(typeof missingPhotos==="function")missingPhotos(root,updateToken,form);
+    });
    }catch{
+    if(source==='settingsLogout'){
+     status.textContent=tr('Uscita non confermata. Riprova.','Sign-out not confirmed. Try again.');
+     return;
+    }
+    if(token){
+     try{sessionStorage.removeItem(key)}catch{}
+     if(source!=='privacyRead'){location.reload();return}
+     token='';
+     status.textContent=tr('Accesso non disponibile. Accedi di nuovo.','Session unavailable. Sign in again.');return;
+    }
     for(const input of form.querySelectorAll('input'))input.parentElement.hidden=false;
     status.textContent=labels.privacyError;
    }
@@ -440,6 +479,7 @@
    }
   }
   form.onsubmit=e=>{e.preventDefault();submit(controls.length?'privacySave':'privacyRead')};
+  if(token)submit('privacyRead');
  }
  // Appearance section shown under Privacy once the administrator has logged in there.
  function brand(root,credentials){

@@ -2,6 +2,14 @@
 
 This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](https://github.com/superciuk65/phpDVDProfiler/blob/58e8e5c/CHANGES) for earlier releases.
 
+## 1.3.0
+
+- Show format icons in movie details, including multiple formats for combo editions. Flip between enlarged front and back covers.
+- Improve portrait lookup and credit searches across name order, Unicode spellings, birth years and credited aliases.
+- Add an optional administrator photo manager with TMDB attribution, local upload, film-first scans, saved reviews, manual namesake assignments and scoped sessions. Support explicitly trusted loopback virtual hosts on WAMP.
+- Add manual movie ID preview and confirmation, cast and crew coverage, per-profile photo replacement and expandable technical details. Protect shared originals and reject stale edits.
+- Consolidate the 28 temporary 1.2.0 patches. Optional TMDB tables are created on demand. No XML reimport or core schema migration is required.
+
 ## 1.2.0
 
 Tested on WAMP and remote hosting. Direct upgrades from 1.0.0, 1.0.1 and 1.1.0 keep the existing database and imported collection.

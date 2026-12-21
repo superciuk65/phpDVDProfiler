@@ -1,0 +1,930 @@
+'use strict';
+function missingPhotos(parent,updateToken,formLogin){
+ const tr=(it,en)=>locale.startsWith('it')?it:en;
+ const root=node('dialog'),panel=node('div'),status=node('div',null,'photoStatus');
+ const title=tr('Gestore fotografie','Photo manager');
+ const launch=node('button',title+'  ›','photoLaunch'),header=node('div',null,'photoHeader');
+ const heading=node('h2',title),close=node('button',tr('Chiudi','Close'));
+ heading.id='photoHeading';
+ root.setAttribute('aria-labelledby',heading.id);
+ launch.type=close.type='button';
+ launch.setAttribute('aria-haspopup','dialog');
+ launch.onclick=()=>root.showModal();
+ close.onclick=()=>root.close();
+ header.append(heading,close);
+ root.append(header);
+ parent.prepend(launch,root);
+ const errors={
+  expired:tr('Sessione scaduta. Riapri Privacy e accedi di nuovo.','Session expired. Reopen Privacy and sign in again.'),
+  storage:tr('Verifica i permessi della tabella dvd_tmdb_links.','Check dvd_tmdb_links permissions.'),
+  key:tr('Controlla la chiave o il token TMDB.','Check your TMDB key or token.'),
+  limit:tr('Limite TMDB raggiunto. Riprova più tardi.','TMDB rate limit reached. Try later.'),
+  missingImage:tr('Foto non più disponibile (404).','Photo unavailable (404).'),
+  missingRecord:tr('Scheda TMDB non trovata (404).','TMDB record not found (404).'),
+  certificate:tr('Certificato HTTPS di TMDB non verificato. Controlla data, ora e certificati CA di PHP.','TMDB certificate verification failed. Check the clock and PHP CA certificates.'),
+  caFile:tr('PHP non riesce a leggere il file dei certificati. Verifica curl.cainfo in php.ini.','Cannot read the CA file. Check curl.cainfo in php.ini.'),
+  dns:tr('Il server non riesce a risolvere il nome del sito TMDB. Controlla il DNS.','TMDB DNS lookup failed.'),
+  proxyDns:tr('Il server non trova il proxy configurato.','Proxy DNS lookup failed.'),
+  connect:tr('Connessione HTTPS a TMDB non riuscita. Verifica rete, firewall e proxy.','Cannot connect to TMDB over HTTPS. Check network, firewall and proxy.'),
+  tls:tr('Connessione TLS a TMDB non riuscita. Verifica OpenSSL e proxy.','TLS handshake failed. Check OpenSSL and proxy.'),
+  transfer:tr('Trasferimento dati con TMDB interrotto.','TMDB transfer interrupted.'),
+  connection:tr('Connessione tra server e TMDB interrotta.','Server connection to TMDB failed.'),
+  timeout:tr('Tempo di risposta TMDB scaduto.','TMDB timed out.'),
+  upstream:tr('Errore temporaneo TMDB (5xx).','Temporary TMDB error (5xx).'),
+  rejected:tr('Richiesta rifiutata da TMDB.','TMDB rejected the request.'),
+  hosting:tr('Il sito non risponde o ha restituito un errore temporaneo.','Site unavailable or temporary server error.'),
+  service:tr('TMDB non disponibile. Controlla la connessione HTTPS del server.','Cannot reach TMDB. Check server HTTPS access.'),
+  transport:tr('Abilita cURL o gli stream HTTPS di PHP.','Enable cURL or PHP HTTPS streams.'),
+  gd:tr('Abilita PHP GD.','Enable PHP GD.'),
+  image:tr('Immagine JPEG non valida.','Invalid JPEG.'),
+  verify:tr('Impossibile verificare il file dopo la scrittura.','Could not verify the saved file.'),
+  write:tr('Controlla cartella e permessi di scrittura dei ritratti.','Check portrait folder and write permissions.'),
+  ambiguous:tr('Omonimi non distinguibili. Foto non salvata.','Ambiguous name. Photo not saved.'),
+  filename:tr('Nome file non valido.','Invalid filename.'),
+  size:tr('Dimensione TMDB non valida.','Invalid TMDB size.'),
+  changed:tr('Dati cambiati o foto già presente. Ripeti la ricerca.','Data changed or photo already present. Search again.')
+ };
+ root.className='photoPanel';
+ status.setAttribute('role','status');
+ root.append(status,panel);
+ const notice=node('small','This product uses the TMDB API but is not endorsed or certified by TMDB.');
+ const logo=node('img');
+ Object.assign(logo,{src:'gfx/tmdb-logo.svg',alt:'TMDB',width:136});
+ notice.prepend(logo);
+ root.append(notice);
+ let session=null,expired=false;
+ async function openSession(){
+  const {endpoint,csrf}=await updateToken();
+  const body=new FormData(formLogin);
+  body.set('source','photos');
+  body.set('op','open');
+  const headers={'X-Catalogue':'update','X-CSRF-Token':csrf};
+  const response=await fetch(endpoint,{method:'POST',body,redirect:'error',cache:'no-store',headers});
+  if(response.status===401||response.status===403)throw Error('expired');
+  if(!response.ok)throw Error('hosting');
+  const {token}=await response.json();
+  if(!/^[a-f0-9]{64}$/.test(token))throw Error('expired');
+  return {endpoint,headers:{...headers,'X-Photo-Token':token}};
+ }
+ function revoke(){
+  const pending=session;
+  session=null;
+  if(!pending)return;
+  pending.then(({endpoint,headers})=>{
+   const body=new URLSearchParams({source:'photos',op:'close'});
+   return fetch(endpoint,{method:'POST',body,headers,keepalive:true,redirect:'error',cache:'no-store'});
+  }).catch(()=>{});
+ }
+ root.addEventListener('close',revoke);
+ window.addEventListener('pagehide',revoke);
+ const removed=new MutationObserver(()=>{
+  if(root.isConnected)return;
+  removed.disconnect();
+  window.removeEventListener('pagehide',revoke);
+  revoke();
+ });
+ removed.observe($('menuPage'),{childList:true});
+ let locked=false;
+ async function run(task){
+  if(locked)return;
+  locked=true;
+  const before=document.activeElement;
+  panel.inert=true;
+  status.textContent=labels.LOADING;
+  try{
+   const message=await task();
+   status.textContent=message||'';
+  }catch(e){
+   status.textContent=errors[e.message]||labels.privacyError;
+   status.scrollIntoView({block:'nearest'});
+  }finally{
+   locked=false;
+   panel.inert=false;
+   if(before?.isConnected)before.focus({preventScroll:true});
+  }
+ }
+ async function request(values){
+  const body=new FormData();
+  body.set('source','photos');
+  for(const [k,v] of Object.entries(values))body.set(k,v);
+  if(expired||!root.open||!root.isConnected)throw Error('expired');
+  const pending=session??=openSession();
+  let grant;
+  try{grant=await pending}catch(error){
+   if(session===pending)session=null;
+   if(error.message==='expired')expired=true;
+   throw error;
+  }
+  if(session!==pending||!root.open||!root.isConnected)throw Error('expired');
+  const response=await fetch(grant.endpoint,{method:'POST',body,redirect:'error',cache:'no-store',headers:grant.headers});
+  if(response.status===401||response.status===403){
+   if(session===pending){expired=true;revoke()}
+   throw Error('expired');
+  }
+  const retry=response.headers.get('Retry-After');
+  const delay=retry?(/^\d+$/.test(retry)?Number(retry):Math.ceil((Date.parse(retry)-Date.now())/1000)):0;
+  if(response.status===422||response.status===429||response.status===408||response.status>=500){
+   const code=response.status===422?(await response.json()).error:response.status===429?'limit':'hosting';
+   throw Object.assign(Error(code),{delay,http:response.status===422?null:response.status});
+  }
+  if(!response.ok)throw Error();
+  const data=await response.json();
+  if(delay>0)data.delay=delay;
+  return data;
+ }
+ function button(text,fn){
+  const el=node('button',text);
+  el.type='button';
+  el.onclick=()=>run(fn);
+  return el;
+ }
+ function field(title,input){
+  const label=node('label',title);
+  label.append(input);
+  return label;
+ }
+ const filters=node('form'),kind=node('select'),name=node('input'),min=node('input'),results=node('div');
+ kind.add(new Option(labels.CAST,'cast'));
+ kind.add(new Option(labels.CREDITS,'crew'));
+ Object.assign(min,{type:'number',min:1,value:1,required:true});
+ Object.assign(name,{type:'search',maxLength:100});
+ filters.append(field(tr('Gruppo','Group'),kind),field(tr('Numero minimo di film in collezione','Minimum titles'),min),
+  field(tr('Nome in DVD Profiler','DVD Profiler name'),name),node('button',tr('Cerca in collezione','Find missing photos'),'primary'));
+ name.placeholder=tr('Nome o cognome','First or last name');
+ const list=node('div');
+ list.append(filters,results);
+ filters.onsubmit=e=>{e.preventDefault();run(()=>load())};
+ async function load(after=0){
+  const filter={kind:kind.value,min:min.value,q:name.value.trim()};
+  const data=await request({op:'list',after,...filter});
+  panel.replaceChildren(list);
+  results.replaceChildren();
+  if(!data.items.length)results.append(node('p',tr('Nessuna foto mancante in questo gruppo.','No missing photos in this batch.')));
+  for(const entry of data.present||[]){
+   const change=button(group(entry.name,tr('Sostituisci foto','Replace portrait')),()=>select(entry,filter.kind,change));
+   change.append(node('small',entry.path));
+   change.className='photoRow';
+   results.append(change);
+  }
+  for(const entry of data.items){
+   const b=button(group(entry.name,entry.year||''),()=>select(entry,filter.kind,b));
+   b.className='photoRow';
+   b.append(node('small',entry.total+' · '+entry.titles.join(', ')));
+   results.append(b);
+  }
+  if(data.after)results.append(button(tr('Controlla i prossimi 60','Check next 60'),()=>load(data.after)));
+  root.scrollTop=0;
+ }
+  if($('photoScript').dataset.bulk==='1'){
+   const start=node('button',tr('Scarica foto affidabili in serie','Download all confident matches'));
+   start.type='button';
+   start.dataset.bulk='1';
+   start.onclick=()=>{if(filters.reportValidity())batch({kind:kind.value,min:min.value,q:name.value.trim()})};
+   filters.append(start);
+  }
+ const reasons={
+  movie:tr('Film non riconosciuto','Unidentified movie'),role:tr('Il ruolo coincide, il nome è diverso','Role only'),
+  review:tr('Da verificare','Needs review'),multiple:tr('Più candidati','Multiple candidates'),
+  noPhoto:tr('Profilo TMDB senza fotografia','No TMDB photo'),unlisted:tr('Nome non trovato nei crediti TMDB del film','Name missing from credits'),
+  noCandidatePhoto:tr('Nessuna foto tra i candidati TMDB','No photos among TMDB candidates'),
+  noResult:tr('Nessun risultato','No results'),credits:tr('Nessun film in comune confermato','Unconfirmed credits'),
+  spelling:tr('Il nome e gli alias TMDB non coincidono','Name mismatch'),birth:tr('Anno di nascita diverso','Birth year mismatch'),
+  ambiguous:tr('Più profili con lo stesso nome in DVD Profiler','Local namesake'),missingImage:tr('Immagine assente','Missing image'),
+  missingRecord:tr('Profilo assente','Missing profile'),filename:tr('Nome file non valido','Invalid filename'),
+  image:tr('Immagine non valida','Invalid image'),changed:tr('Profilo cambiato','Changed profile')
+ };
+ const reasonLabel=key=>key?(reasons[key]||errors[key]||reasons.review):'';
+ async function savedPage(after=0,q=''){
+  const page=await request({op:'review',after,q});
+  const filter=node('select');
+  filter.add(new Option(tr('Tutti i motivi','All reasons'),''));
+  for(const [key,label] of Object.entries(reasons))filter.add(new Option(label,key));
+  filter.value=q;
+  filter.onchange=()=>run(()=>savedPage(0,filter.value));
+  panel.replaceChildren(button('‹ '+title,filmHome),field(tr('Motivo','Reason'),filter));
+  for(const p of page.items){
+   const row=button(group(p.name,p.titles[0],reasonLabel(p.reason),p.hint),()=>select(p,p.kind,row));
+   panel.append(row);
+  }
+  if(!page.items.length)panel.append(node('p',tr('Nessuna verifica in questa pagina','No reviews on this page')));
+  if(after)panel.append(button(tr('Prima pagina','First page'),()=>savedPage(0,q)));
+  if(page.after)panel.append(button(tr('Pagina successiva','Next page'),()=>savedPage(page.after,q)));
+  root.scrollTop=0;
+ }
+ async function deepPeople(scope,minimum){
+  if(!confirm(tr('Inviare a TMDB i nomi in sospeso e salvare le foto confermate?','Send pending names to TMDB and save confirmed portraits?')))return;
+  let stop=false,paused=false,total=0,skipped=0,checked=0,saved=0,retries=0,deferred=0,consecutive=0;
+  let deadline=0,nextStart=0,limit=3,healthy=0,failure=null;
+  let started=performance.now(),pausedAt=0;
+  const waiters=new Set();
+  const wake=()=>{for(const resolve of waiters)resolve();waiters.clear()};
+  const active=()=>!stop&&!failure&&root.open&&root.isConnected;
+  async function ready(){
+   if(paused&&active()){
+    status.textContent=tr('In pausa','Paused');
+    await new Promise(resolve=>waiters.add(resolve));
+   }
+   return active();
+  }
+  function paint(){
+   const done=checked+skipped+deferred;
+   bar.max=total||1;
+   bar.value=total?done:1;
+   count.textContent=tr('Voci in coda ','Queue ')+done+' / '+total+' · '+(total?Math.floor(done*100/total):100)+'%';
+   const minutes=((paused?pausedAt:performance.now())-started)/60000;
+   const rate=minutes>0?checked/minutes:0;
+   progress.textContent=group(checked>=3?rate.toFixed(1)+tr(' persone/min',' people/min'):'',tr('Esaminate ')+checked,tr('Saltate ')+skipped,tr('Salvate ')+saved,
+    tr('Tentativi extra ','Retries ')+retries,tr('Rinviate ','Deferred ')+deferred);
+  }
+  async function recover(values){
+   for(let attempt=0;await ready();attempt++){
+    while(active()){
+     const delay=Math.max(deadline,nextStart)-Date.now();
+     if(delay<=0)break;
+     await new Promise(resolve=>setTimeout(resolve,Math.min(delay,200)));
+     if(!await ready())return;
+    }
+    if(!active())return;
+    if(values.op==='deep')nextStart=Date.now()+100;
+    try{return await request(values)}
+    catch(e){
+     if(e instanceof TypeError||e instanceof SyntaxError)e=Error('hosting');
+     if(!['limit','service','connection','dns','connect','transfer','timeout','upstream','hosting'].includes(e.message))throw e;
+     const seconds=Math.max(e.delay||0,(e.message==='limit'?15:2)*2**attempt);
+     if(attempt>=3||seconds>300){
+      if(values.op!=='deep'||e.message==='limit'||e.delay||++consecutive>=3)throw e;
+      deferred++;
+      paint();
+      return null;
+     }
+     status.textContent=(e.http?'HTTP '+e.http:errors[e.message])+' '+tr('Nuovo tentativo tra ','Retry in ')+seconds+' s ('+(attempt+1)+'/3)';
+     deadline=Math.max(deadline,Date.now()+seconds*1000);
+     limit=1;healthy=0;
+     if(active()){retries++;if(total)paint()}
+    }
+   }
+  }
+  const pause=node('button',tr('Pausa','Pause')),progress=node('p'),bar=node('progress'),count=node('strong');
+  bar.setAttribute('aria-label',tr('Avanzamento ricerca','Search progress'));
+  const back=button('‹ '+title,()=>{finish();filmHome()});
+  function finish(){stop=true;wake()}
+  root.onclose=finish;
+  back.hidden=true;
+  pause.onclick=()=>{
+   paused=!paused;
+   back.hidden=!paused;
+   pause.textContent=paused?tr('Riprendi','Resume'):tr('Pausa','Pause');
+   status.textContent=paused?tr('Pausa dopo la richiesta in corso','Pausing after the current request'):labels.LOADING;
+   if(paused)pausedAt=performance.now();
+   else{started+=performance.now()-pausedAt;wake()}
+  };
+  panel.replaceChildren(count,bar,progress,pause,back);
+  status.textContent=tr('Conteggio delle voci in coda…','Counting queued entries…');
+  const filter={op:'review',bulk:1,kind:scope,min:minimum};
+  try{
+   const snapshot=await recover({...filter,batch:'snapshot'});
+   if(!active())return;
+   if(!Array.isArray(snapshot.queue))throw Error('service');
+   total=snapshot.queue.length;
+   paint();
+   for(let start=0;start<total&&await ready();start+=60){
+    const ids=snapshot.queue.slice(start,start+60);
+    const page=await recover({...filter,batch:JSON.stringify(ids)});
+    if(!active())return;
+    skipped+=ids.length-page.items.length;
+    paint();
+    let cursor=0;
+    async function worker(slot){
+     try{
+      while(cursor<page.items.length&&await ready()){
+       if(slot>=limit||cursor>=page.items.length)return;
+       const entry=page.items[cursor++];
+       status.textContent=entry.name;
+       const reply=await recover({op:'deep',ref:entry.ref});
+       if(!active())return;
+       if(!reply)continue;
+       consecutive=0;
+       if(++healthy>=20&&limit<3){limit++;healthy=0}
+       if(reply.saved)saved++;
+       if(reply.skipped)skipped++;else checked++;
+       paint();
+      }
+     }catch(e){failure??=e;wake()}
+    }
+    await Promise.all([worker(0),worker(1),worker(2)]);
+    if(stop)return;
+    if(failure)throw failure;
+   }
+   if(active())status.textContent=!total?tr('Nessuna voce da esaminare','Nothing queued'):deferred?tr('Ripeti la ricerca per le persone rinviate','Run again for deferred people'):tr('Ricerca completata','Search complete');
+  }catch(e){if(active())status.textContent=errors[e.message]||labels.privacyError}
+  finally{pause.remove();back.hidden=false}
+ }
+ function connectionTest(parent){
+  const result=node('p');
+  result.setAttribute('role','status');
+  parent.append(button(tr('Verifica connessione a TMDB','Test TMDB connection'),async()=>{
+   result.textContent=labels.LOADING;
+   try{
+    const reply=await request({op:'connectionTest'});
+    result.textContent=tr('API TMDB raggiungibile. Chiave accettata.','TMDB API reachable. Key accepted.')+' ('+reply.transport+')';
+   }catch(e){result.textContent=errors[e.message]||labels.privacyError}
+   result.scrollIntoView({block:'nearest'});
+  }),result);
+ }
+ function addCoverage(parent){
+  const report=node('div'),start=node('button',tr('Calcola copertura fotografica','Calculate portrait coverage'));
+  report.setAttribute('role','status');
+  start.type='button';
+  start.onclick=async()=>{
+   start.disabled=true;
+   const cancel=node('button',tr('Interrompi','Stop'));
+   cancel.type='button';
+   cancel.onclick=()=>cancel.remove();
+   report.replaceChildren(cancel);
+   const active=()=>root.open&&cancel.isConnected;
+   try{
+    for(const kind of ['cast','crew']){
+     let after=0,covered=0,total=0;
+     const row=node('p',labels.LOADING);
+     report.append(row);
+     do{
+      if(!active())return;
+      const data=await request({op:'coverage',kind,after});
+      covered+=data.covered;total+=data.scanned;after=data.after;
+      row.textContent=group(kind==='cast'?labels.CAST:labels.CREDITS,covered+' / '+total,
+       total?(covered*100/total).toFixed(1)+'%':'',after?labels.LOADING:tr('Mancanti ','Missing ')+(total-covered));
+     }while(after);
+    }
+   }catch(e){if(active())report.append(node('p',errors[e.message]||labels.privacyError))}
+   finally{if(!cancel.isConnected)report.replaceChildren();cancel.remove();start.disabled=false}
+  };
+  parent.append(start,report);
+ }
+ function movieLink(film){
+  const box=node('details'),input=node('input'),result=node('div');
+  Object.assign(input,{type:'text',inputMode:'numeric',maxLength:9,placeholder:'ID TMDB'});
+  const check=button(tr('Verifica ID','Check ID'),async()=>{
+   result.replaceChildren();
+   const candidate=input.value.trim();
+   if(!/^[1-9][0-9]{0,8}$/.test(candidate))return tr('Inserisci un ID numerico.','Enter a numeric ID.');
+   const target={film:film.id,candidate};
+   const data=await request({...target,op:'previewMovie'});
+   const title=group(data.title,data.original!==data.title?data.original:'',data.date);
+   const link=node('a',title+' ↗');
+   Object.assign(link,{href:'https://www.themoviedb.org/movie/'+candidate,target:'_blank',rel:'noopener noreferrer'});
+   const apply=button(tr('Conferma associazione','Confirm match'),async()=>{
+    if(!confirm(group(film.title,film.id)+' → '+title+' (#'+candidate+')?'))return;
+    await request({...target,op:'linkMovie',ticket:data.ticket});
+    result.replaceChildren(node('p',tr('Film associato. Ripeti la scansione del film per le foto.','Movie linked. Scan the movie again for portraits.')));
+   });
+   result.append(link,node('p',data.current?tr('ID precedente ','Previous ID ')+data.current:''),apply);
+  });
+  input.oninput=()=>result.replaceChildren();
+  box.append(node('summary',tr('Associa tramite ID film TMDB','Link by TMDB movie ID')),field('ID TMDB',input),check,result);
+  return box;
+ }
+ function filmHome(){
+  panel.replaceChildren();
+  status.textContent='';
+  const form=node('form'),query=node('input'),hits=node('div');
+  Object.assign(query,{type:'search',required:true,maxLength:100,placeholder:tr('Titolo o titolo originale','Title or original title')});
+  form.append(field(tr('Singolo film','Single movie'),query),node('button',tr('Cerca in collezione','Search collection')));
+  const start=node('button',tr('Scarica le foto mancanti di cast e troupe per tutti i film','Entire collection · Cast and crew'),'primary');
+  start.onclick=()=>filmBatch(null,0);
+  panel.append(start);
+  connectionTest(panel);
+  addCoverage(panel);
+  const retry=node('button',tr('Cerca di nuovo i film non riconosciuti da TMDB','Retry unidentified movies'));
+  retry.onclick=()=>filmBatch(null,0,true);
+  const deep=node('button',tr('Cerca su TMDB i nomi rimasti senza foto','Deep search by person'));
+  const scope=node('select');
+  scope.add(new Option(tr('Attori e registi','Cast and directors'),'leads'));
+  scope.add(new Option(tr('Tutto il cast e la troupe','All cast and crew'),'all'));
+  const minimum=node('select');
+  minimum.add(new Option(tr('Tutti, anche con un solo film','Everyone, including single credits'),'1'));
+  for(const n of [2,3,5,10])minimum.add(new Option(tr('Almeno ','At least ')+n+tr(' film',' movies'),String(n)));
+  deep.onclick=()=>deepPeople(scope.value,minimum.value);
+  panel.append(button(tr('Controlla le foto da associare a mano','Saved reviews'),()=>savedPage()),retry,field(tr('Chi includere nella ricerca per nome','Deep search'),scope),field(tr('Presenze in collezione','Collection appearances'),minimum),deep);
+  let checkpoint=0;
+  try{checkpoint=Number(localStorage.getItem(resumeKey))}catch{}
+  if(Number.isSafeInteger(checkpoint)&&checkpoint>0){
+   const resume=node('button',tr('Riprendi dal film ','Resume at movie ')+(checkpoint+1));
+   resume.onclick=()=>filmBatch(null,checkpoint);
+   panel.append(resume);
+  }
+  panel.append(form,hits,button(tr('Cerca una persona o carica una foto','Search by person'),()=>panel.replaceChildren(list)));
+  form.onsubmit=e=>{
+   e.preventDefault();
+   run(async()=>{
+    const {items}=await request({op:'films',q:query.value.trim()});
+    hits.replaceChildren();
+    if(!items.length)return tr('Nessun titolo trovato','No title found');
+    for(const film of items){
+     const choice=node('button',group(film.title,film.productionyear,film.id));
+     choice.onclick=()=>filmBatch(film,0);
+     hits.append(choice,movieLink(film));
+    }
+   });
+  };
+ }
+ function filmBatch(single,offset,deepMovies=false){
+  const checkpointKey=deepMovies?resumeKey+'.deep':resumeKey;
+  if(!confirm(tr('Inviare a TMDB titoli e anni dei film con foto mancanti e scaricare i ritratti riconosciuti?','Send titles and years for movies missing portraits to TMDB and download matching portraits?')))return;
+  const progress=node('progress'),summary=node('p'),current=node('p'),pause=node('button'),review=node('div');
+  const back=button(tr('Torna alla ricerca','Back to search'),filmHome);
+  panel.replaceChildren(progress,summary,current,pause,back,review);
+  let films=single?[single]:null,paused=false,running=false,done=false,saved=0;
+  let lastIssue='',retries=0,waitUntil=0,filmMs=0,photoMs=0,skipped=0,hits=0,remote=0,elapsed=0,started=0,completed=0;
+  const timing={image:0,metadata:0,write:0,php:0,auth:0,startup:0,sql:0,sqlCount:0};
+  const stats=node('small');
+  const diagnostics=node('details');
+  diagnostics.append(node('summary',tr('Dettagli tecnici','Technical details')),stats);
+  current.after(diagnostics);
+  const savedRefs=new Set();
+  const rows=new Map(),unmatched=new Set();
+  const groups={review:tr('Da verificare','Review'),noPhoto:tr('Profilo TMDB senza fotografia','No TMDB photo'),
+   unlisted:tr('Nome non trovato nei crediti','No credit match'),movie:tr('Film non riconosciuti','Unmatched films')};
+  const buckets={};
+  for(const [key,label] of Object.entries(groups)){
+   const box=node('details'),head=node('summary'),body=node('div');
+   box.append(head,body);review.append(box);
+   const bucket={box,head,body,label,entries:new Map(),limit:60};
+   buckets[key]=bucket;
+   if(key!=='movie')box.ontoggle=()=>render(bucket);
+  }
+  function paint(){
+   const seconds=(elapsed+(running?performance.now()-started:0))/1000;
+   const rate=seconds>0?60*completed/seconds:0;
+   stats.textContent=group(tr('Ricerche TMDB ','TMDB lookups ')+remote,tr('Riutilizzate ','Reused ')+hits,tr('Film senza ricerche ','Films skipped ')+skipped,
+    tr('Tentativi extra ','Retries ')+retries,tr('Ricerche ','Lookups ')+(filmMs/1000).toFixed(1)+' s',
+    tr('Foto ','Photos ')+(photoMs/1000).toFixed(1)+' s',lastIssue);
+   if(timing.php){
+    const sec=value=>(Math.max(0,value)/1000).toFixed(1)+' s';
+    stats.append(node('br'),group(tr('Download JPEG ','JPEG downloads ')+sec(timing.image),
+     tr('Dati persona ','Person details ')+sec(timing.metadata),tr('Scrittura ','Writing ')+sec(timing.write),
+     tr('Avvio PHP ','Startup ')+sec(timing.startup),tr('Autenticazione ','Authentication ')+sec(timing.auth),
+     tr('SQL foto ','Photo SQL ')+sec(timing.sql),tr('Query totali ','Total queries ')+timing.sqlCount,
+     tr('Altro PHP ','Other PHP ')+sec(timing.php-timing.image-timing.metadata-timing.write-timing.startup-timing.auth-timing.sql),
+     tr('Attesa esterna a PHP ','Outside PHP ')+sec(photoMs-timing.php)));
+   }
+   progress.max=films?.length||1;
+   progress.value=offset;
+   summary.textContent=group(rate?rate.toFixed(1)+' film/min':'','Film '+offset+' / '+(films?.length??'…'),tr('Salvate ','Saved ')+saved);
+   for(const bucket of Object.values(buckets)){
+    const {box,head,body,label,entries}=bucket;
+    const count=bucket===buckets.movie?body.childElementCount:entries.size;
+    box.hidden=!count;
+    head.textContent=label+' · '+count;
+    if(!running&&box.open&&bucket!==buckets.movie)render(bucket);
+   }
+   pause.textContent=running?tr('Pausa','Pause'):tr('Riprendi','Resume');
+   pause.hidden=done;
+   pause.disabled=running&&paused;
+   back.hidden=review.inert=running;
+  }
+  function render(bucket){
+   const {box,body,entries,limit}=bucket;
+   body.replaceChildren();
+   if(!box.open||running)return;
+   for(const {p,reason} of entries.values()){
+    const row=button(group(p.name,p.titles[0],reason),()=>select(p,p.kind,row,()=>{savedRefs.add(p.ref);clearRow(p);saved++;paint()}));
+    row.className='photoRow';
+    body.append(row);
+    if(body.childElementCount===limit)break;
+   }
+   if(entries.size>limit)body.append(button(tr('Mostra altri','Show more'),()=>{bucket.limit+=60;render(bucket)}));
+  }
+  function clearRow(p){
+   rows.get(p.ref)?.entries.delete(p.ref);rows.delete(p.ref);
+  }
+  function check(p,reason,state='review'){
+   if(rows.has(p.ref)&&state!=='review')return;
+   clearRow(p);
+   rows.set(p.ref,buckets[state]);
+   buckets[state].entries.set(p.ref,{p,reason});
+  }
+  function singleIssue(film,items){
+   if(unmatched.has(film.id))return;
+   unmatched.add(film.id);
+   const box=node('details');
+   box.append(node('summary',group(film.title,film.productionyear)));
+   box.ontoggle=()=>{
+    if(!box.open||box.childElementCount>1)return;
+    box.append(movieLink(film));
+    for(const p of items){
+     if(savedRefs.has(p.ref))continue;
+     const row=button(p.name,()=>select(p,p.kind,row,()=>{savedRefs.add(p.ref);clearRow(p);saved++;paint()}));
+     box.append(row);
+    }
+   };
+   buckets.movie.body.append(box);
+  }
+  async function process(){
+   started=performance.now();
+   running=true;paused=false;status.textContent='';paint();
+   // Only prepare future films. Commit photos and checkpoints in catalogue order.
+   const prepared=new Map(),waiting=[];
+   let active=0,blocked=null;
+   async function recover(values){
+    const completedItems=[];
+    let batch=values.op==='portraits'?JSON.parse(values.batch):null;
+    for(let attempt=0;;attempt++){
+     while(Date.now()<waitUntil){
+      if(paused||blocked||!root.open||!root.isConnected)return null;
+      await new Promise(resolve=>setTimeout(resolve,Math.min(250,waitUntil-Date.now())));
+     }
+     if(paused||blocked||!root.open||!root.isConnected)return null;
+     const begin=performance.now();
+     try{
+      const data=await request(batch?{...values,batch:JSON.stringify(batch)}:values);
+      if(!batch)return data;
+      if(data.timing)for(const key of Object.keys(timing))timing[key]+=data.timing[key]||0;
+      const failed=data.items.findIndex(r=>['limit','service','connection','dns','connect','transfer','timeout','upstream'].includes(r.error));
+      if(failed<0)return {items:completedItems.concat(data.items)};
+      completedItems.push(...data.items.slice(0,failed));
+      batch=batch.slice(failed);
+      throw Object.assign(Error(data.items[failed].error),{delay:data.delay});
+     }catch(error){
+      let detail=error.http?'HTTP '+error.http:errors[error.message];
+      if(error instanceof TypeError || error instanceof SyntaxError){
+       detail=error instanceof SyntaxError?tr('Risposta del sito non valida','Invalid site response'):tr('Errore di rete o richiesta bloccata','Network error or blocked request');
+       error=Error('hosting');
+      }
+      if(!['limit','service','connection','dns','connect','transfer','timeout','upstream','hosting'].includes(error.message))throw error;
+      lastIssue=tr('Ultimo errore — ','Last error — ')+detail+' ('+values.op+')';
+      const seconds=Math.max(error.delay||0,(error.message==='limit'?15:2)*2**attempt);
+      if(attempt>=3 || seconds>300)throw error;
+      waitUntil=Math.max(waitUntil,Date.now()+seconds*1000);
+      retries++;
+      status.textContent=detail+' '+tr('Nuovo tentativo tra ','Retry in ')+seconds+' s ('+(attempt+1)+'/3)';
+     }finally{
+      if(batch)photoMs+=performance.now()-begin;
+      else filmMs+=performance.now()-begin;
+      if(Date.now()>=waitUntil&&!blocked&&!paused)status.textContent='';
+     }
+    }
+   }
+   async function limited(values){
+    if(active===3)await new Promise(resolve=>waiting.push(resolve));
+    else active++;
+    try{
+     if(blocked)throw blocked;
+     if(paused||!root.open||!root.isConnected)return null;
+     return await recover(values);
+    }catch(error){
+     if(['film','deepFilm'].includes(values.op)&&error.message==='missingRecord')return {items:[],missingRecord:true};
+     blocked=error;throw error;
+    }
+    finally{if(waiting.length)waiting.shift()();else active--}
+   }
+   let inventory=[],base=offset;
+   function ready(i){
+    const missing=inventory[i-base];
+    return missing && missing.every(ref=>savedRefs.has(ref));
+   }
+   function prepare(){
+    for(let i=offset;i<Math.min(offset+3,films.length);i++){
+     if(!single && i>=base+inventory.length)break;
+     if(prepared.has(i)||ready(i))continue;
+     const options={op:deepMovies?'deepFilm':'film',film:films[i].id,bulk:single?0:1};
+     if(!single){
+      const refs=inventory[i-base].filter(ref=>!savedRefs.has(ref));
+      if(refs.length<=60)options.batch=JSON.stringify(refs);
+     }
+     prepared.set(i,limited(options).catch(error=>({error})));
+    }
+   }
+   try{
+    if(!films){
+     const result=await limited({op:deepMovies?'deepFilms':'films'});
+     if(!result)return;
+     films=result.items;
+     try{
+      if(offset && localStorage.getItem(checkpointKey+'.version')!==result.version)offset=0;
+      localStorage.setItem(checkpointKey,String(offset));
+      localStorage.setItem(checkpointKey+'.version',result.version);
+     }catch{offset=0}
+    }
+    if(offset>films.length)offset=0;
+    while(offset<films.length&&!paused&&root.open&&root.isConnected){
+     const film=films[offset];
+     if(!single && offset>=base+inventory.length){
+      base=offset;
+      const batch=films.slice(base,base+32).map(f=>String(f.id));
+      const result=await limited({op:'inventory',batch:JSON.stringify(batch)});
+      if(!result||paused||!root.open||!root.isConnected)break;
+      if(result.items.length!==batch.length)throw Error('service');
+      inventory=result.items;
+     }
+     if(ready(offset)&&!prepared.has(offset)){
+      skipped++;completed++;offset++;
+      try{localStorage.setItem(checkpointKey,String(offset))}catch{}
+      paint();
+      continue;
+     }
+     current.textContent=film.title;
+     prepare();
+     const data=await prepared.get(offset);
+     if(blocked||data?.error)throw blocked||data.error;
+     if(!data||paused||!root.open||!root.isConnected)break;
+     hits+=data.hits||0;
+     remote+=data.requests||0;
+     data.items=data.items.filter(p=>!savedRefs.has(p.ref));
+     const jobs=[];
+     if(data.unmatched||data.missingRecord)singleIssue(film,data.items);
+     else for(const p of data.items){
+      if(p.ticket)jobs.push(p);
+      else check(p,group(reasonLabel(p.reason),p.hint||''),p.state);
+     }
+     const jobCount=jobs.length;
+     let processed=0;
+     const errorsForRow=['missingImage','missingRecord','review','filename','ambiguous','image','birth'];
+     async function worker(){
+      while(jobs.length&&!paused&&root.open&&root.isConnected){
+       const chunk=jobs.splice(0,4);
+       const batch=chunk.map(({kind,person,ref,candidate,image,ticket})=>({kind,person,ref,candidate,image,ticket}));
+       try{
+        const reply=await limited({op:'portraits',film:film.id,batch:JSON.stringify(batch)});
+        if(!reply)return;
+        for(const [i,result] of reply.items.entries()){
+         const p=chunk[i];
+         if(result.saved){
+          savedRefs.add(p.ref);clearRow(p);saved++;
+          if(!result.linked)throw Error('storage');
+         }else if(['changed','exists'].includes(result.error))clearRow(p);
+         else if(errorsForRow.includes(result.error))check(p,result.error==='birth'?tr('Anno diverso','Year mismatch'):errors[result.error]);
+         else throw Error(result.error);
+         processed++;
+        }
+        if(reply.items.length!==chunk.length)throw Error('service');
+        current.textContent=group(film.title,processed+' / '+jobCount);
+        paint();
+       }catch(e){paused=true;throw e}
+      }
+     }
+     const outcomes=await Promise.allSettled([worker(),worker(),worker()]);
+     const failed=outcomes.find(r=>r.status==='rejected');
+     if(failed)throw failed.reason;
+     if(paused||!root.open||!root.isConnected)break;
+     prepared.delete(offset);
+     completed++;offset++;
+     if(!single)try{localStorage.setItem(checkpointKey,String(offset))}catch{}
+     paint();
+    }
+    done=offset===films.length;
+    if(done){
+     current.textContent=tr('Scansione completata','Scan complete');
+     if(!single)try{localStorage.removeItem(checkpointKey)}catch{}
+    }
+   }catch(e){status.textContent=errors[e.message]||labels.privacyError}
+   finally{
+    await Promise.allSettled(prepared.values());
+    elapsed+=performance.now()-started;
+    running=false;paint();
+   }
+  }
+  pause.onclick=()=>{if(running){paused=true;paint()}else process()};
+  root.onclose=()=>{paused=true};
+  process();
+ }
+ const resumeKey='dvdPhotos12:'+location.pathname;
+ if($('photoScript').dataset.bulk==='1'){
+  list.prepend(button('‹ '+tr('Ricerca per film','Search by movie'),filmHome));
+  filmHome();
+ }else{panel.append(list);connectionTest(list);addCoverage(list)}
+ function batch(filter){
+  if(!confirm(tr('Inviare a TMDB i nomi senza foto e scaricare le corrispondenze affidabili?','Send missing names to TMDB and download confident matches?')))return;
+  const pause=node('button'),bar=node('progress'),summary=node('p'),review=node('div');
+  const reasons={
+   multiple:tr('Più candidati','Multiple candidates'),birth:tr('Anno di nascita diverso','Birth year mismatch'),
+   spelling:tr('Il nome e gli alias TMDB non coincidono','Name mismatch'),credits:tr('Film, anno o gruppo non confermati','Title, year or group unconfirmed'),
+   review:tr('Conferma necessaria','Confirmation needed'),none:tr('Foto non trovata','Photo not found'),
+   ambiguous:tr('Omonimi in collezione','Local namesakes'),filename:errors.filename,changed:errors.changed
+  };
+  const pending=[];
+  let total=0,after=0,scanned=0,present=0,saved=0,none=0,checked=0,paused=false,running=false,complete=false;
+  const retry=button(tr('Torna ai filtri','Back to filters'),()=>load());
+  pause.type='button';
+  panel.replaceChildren(bar,summary,pause,retry,review);
+  function paint(){
+   bar.max=Math.max(total,scanned,1);
+   bar.value=checked+present;
+   summary.textContent=[
+    tr('Esaminate','Scanned')+' '+(checked+present)+' / '+(total||scanned),tr('Presenti','Existing')+' '+present,
+    tr('Salvate','Saved')+' '+saved,tr('Da verificare','Review')+' '+(review.childElementCount-none),
+    tr('Non trovate','Missing')+' '+none
+   ].join(' · ');
+   pause.textContent=paused?tr('Riprendi','Resume'):tr('Pausa','Pause');
+   pause.hidden=complete;
+   retry.hidden=!complete&&!paused;
+   review.inert=running;
+  }
+  async function process(){
+   running=true;
+   paused=false;
+   status.textContent='';
+   paint();
+   try{
+    while(!paused&&root.isConnected&&root.open){
+     if(!pending.length){
+      if(after===null){complete=true;break}
+      const page=await request({...filter,op:'list',after,bulk:1});
+      if(page.total!=null)total=page.total;
+      pending.push(...page.items);
+      after=page.after;
+      scanned+=page.scanned;
+      present+=page.scanned-page.items.length;
+      paint();
+      continue;
+     }
+     const started=performance.now();
+     const pair=pending.splice(0,2);
+     const outcomes=await Promise.allSettled(pair.map(entry=>
+      request({kind:filter.kind,person:entry.person,ref:entry.ref,op:'auto'})));
+     let failure;
+     for(const [i,outcome] of outcomes.entries()){
+      const entry=pair[i];
+      if(outcome.status==='fulfilled'){
+       saved++;
+       if(!outcome.value.linked)failure=Error('storage');
+      }else{
+       const e=outcome.reason;
+       if(!Object.hasOwn(reasons,e.message)){
+        pending.unshift(entry);
+        failure=e;
+        continue;
+       }
+       const absent=e.message==='none';
+       if(absent)none++;
+       const row=button(entry.name+' · '+reasons[e.message],
+        ()=>select(entry,filter.kind,row,()=>{if(absent)none--;saved++;paint()}));
+       row.className='photoRow';
+       review.append(row);
+      }
+      checked++;
+     }
+     paint();
+     if(failure)throw failure;
+     if(pending.length || after!==null)await new Promise(resolve=>setTimeout(resolve,Math.max(0,600-performance.now()+started)));
+    }
+   }catch(e){status.textContent=errors[e.message]||labels.privacyError}
+   finally{running=false;paused=!complete;pause.disabled=false;paint()}
+  }
+  pause.onclick=()=>{
+   if(running){paused=true;pause.disabled=true}
+   else process();
+  };
+  root.onclose=()=>{paused=true};
+  process();
+ }
+ function select(entry,groupName,row,onSaved){
+  const previous=Array.from(panel.children),scroll=root.scrollTop;
+  const target={kind:groupName,person:entry.person,ref:entry.ref};
+  const form=node('form'),input=node('input'),choices=node('div');
+  Object.assign(input,{type:'search',value:entry.hint||entry.name,required:true,maxLength:100});
+  form.append(field(tr('Nome da cercare su TMDB','Search name on TMDB'),input),
+   node('button',tr('Cerca su TMDB','Search TMDB'),'primary'));
+  const file=node('input'),preview=node('canvas'),upload=node('details');
+  Object.assign(file,{type:'file',accept:'image/jpeg,image/png,image/webp'});
+  preview.hidden=true;
+  function saveAction(label,prepare){
+   const action=button(label,async()=>{
+    const output=node('div',null,'photoOutcome');
+    output.setAttribute('role','status');
+    if(action.nextElementSibling?.classList.contains('photoOutcome'))action.nextElementSibling.remove();
+    action.after(output);
+    const show=message=>{
+     output.textContent=message;
+     output.scrollIntoView({block:'nearest'});
+    };
+    const failure=e=>errors[e.message]||labels.privacyError;
+    function saved(reply,ref){
+     if(!reply.saved)throw Error('changed');
+     if(ref===entry.ref){
+      row.remove();
+      if(onSaved)onSaved();
+      action.disabled=true;
+     }
+     return tr('Salvata ','Saved ')+(reply.path||reply.saved)+(reply.linked===false?' · '+errors.storage:'');
+    }
+    try{
+     const values=await prepare();
+     if(!values)return;
+     show(labels.LOADING);
+     const reply=await request(values);
+     if(!reply.namesakes){show(saved(reply,entry.ref));return}
+     show(tr('Foto non salvata. Seleziona solo i profili della stessa persona.','Photo not saved. Select only profiles of the same person.'));
+     const selections=[];
+     for(const person of reply.namesakes){
+      const box=node('input'),line=node('label'),titles=node('details');
+      box.type='checkbox';
+      line.append(box,group(person.name,person.year||tr('Anno ignoto','Unknown year'),'#'+person.person));
+      titles.append(node('summary',group(tr('Film','Movies'),person.titles.length,person.titles[0])));
+      for(const film of person.titles.slice(1))titles.append(node('div',film));
+      output.append(line,titles);
+      selections.push({box,person});
+     }
+     const report=node('div');
+     const apply=button(tr('Associa ai profili selezionati','Assign to selected profiles'),async()=>{
+      const selected=selections.filter(x=>x.box.checked&&!x.box.disabled);
+      if(!selected.length){report.append(node('p',tr('Seleziona almeno un profilo.','Select at least one profile.')));return}
+      for(const {box,person} of selected){
+       let message;
+       try{
+        const result=await request({...values,person:person.person,ref:person.ref,batch:person.signature});
+        message=saved(result,person.ref);
+        box.disabled=true;
+       }catch(e){message=failure(e)}
+       report.append(node('p','#'+person.person+' · '+message));
+      }
+      report.scrollIntoView({block:'nearest'});
+     });
+     output.append(apply,report);
+     action.scrollIntoView({block:'center'});
+    }catch(e){show(failure(e))}
+   });
+   return action;
+  }
+  const saveFile=saveAction(entry.url?tr('Sostituisci foto','Replace portrait'):tr('Salva fotografia','Save portrait'),async()=>{
+   if(entry.url&&!confirm(tr('Sostituire la foto per tutti i film di questo profilo? ','Replace the portrait for all movies of this profile? ')+entry.name))return;
+   const jpeg=await new Promise(resolve=>preview.toBlob(resolve,'image/jpeg',0.94));
+   if(!jpeg||jpeg.type!=='image/jpeg'||jpeg.size>2097152)throw Error('image');
+   return {...target,op:entry.url?'replace':'upload',portrait:jpeg};
+  });
+  saveFile.hidden=true;
+  saveFile.className='primary';
+  file.onchange=()=>{
+   upload.querySelector('.photoOutcome')?.remove();
+   const source=file.files[0];
+   saveFile.hidden=preview.hidden=true;
+   if(!source)return;
+   run(async()=>{
+    const invalid=tr('Scegli un JPEG, PNG o WebP valido entro 12 MB.','Choose a valid JPEG, PNG or WebP up to 12 MB.');
+    if(source.size>12*1024*1024||!['image/jpeg','image/png','image/webp'].includes(source.type))return invalid;
+    const img=new Image(),url=URL.createObjectURL(source);
+    try{
+     img.src=url;
+     await img.decode();
+     const scale=Math.min(1,632/Math.max(img.naturalWidth,img.naturalHeight));
+     preview.width=Math.max(1,Math.round(img.naturalWidth*scale));
+     preview.height=Math.max(1,Math.round(img.naturalHeight*scale));
+     const ctx=preview.getContext('2d');
+     ctx.fillStyle='#fff';
+     ctx.fillRect(0,0,preview.width,preview.height);
+     ctx.drawImage(img,0,0,preview.width,preview.height);
+     saveFile.hidden=preview.hidden=false;
+    }catch{return invalid}
+    finally{URL.revokeObjectURL(url)}
+   });
+  };
+  upload.append(node('summary',tr('Carica foto dal dispositivo','Upload photo from device')),
+   field('JPEG · PNG · WebP · 12 MB',file),preview,saveFile);
+  panel.replaceChildren(button('‹ '+tr('Elenco','List'),()=>{panel.replaceChildren(...previous);root.scrollTop=scroll}),
+   node('h3',entry.filename),node('p',entry.titles.join(' · ')),upload,form,choices);
+  if(entry.url){
+   const current=node('img');
+   Object.assign(current,{src:entry.url+'?v='+entry.ref,alt:entry.name,width:120});
+   upload.before(current);
+   upload.open=true;
+   form.remove();
+  }
+  root.scrollTop=0;
+  form.onsubmit=e=>{
+   e.preventDefault();
+   run(async()=>{
+    choices.replaceChildren();
+    const data=await request({...target,op:'search',q:input.value.trim()});
+    if(!data.items.length)choices.append(node('p',tr('Nessun ritratto trovato. Prova un altro nome.','No photos. Try another spelling.')));
+    for(const c of data.items){
+     const card=node('article'),img=node('img'),info=node('div'),details=node('div');
+     img.alt=c.name;
+     img.loading='lazy';
+     img.referrerPolicy='no-referrer';
+     img.src='https://image.tmdb.org/t/p/w185'+c.image;
+     const link=node('a',c.name+' ↗');
+     Object.assign(link,{href:'https://www.themoviedb.org/person/'+c.id,target:'_blank',rel:'noopener noreferrer'});
+     const selected={...target,candidate:c.id,image:c.image};
+     const inspect=button(tr('Verifica filmografia','Check filmography'),async()=>{
+      const check=await request({...selected,op:'inspect'});
+      const year=check.year||'—';
+      const birth=node('strong',tr('Anno di nascita ','Birth year ')+year);
+      if(entry.year&&check.year&&+year!==entry.year)birth.append(' ≠ '+entry.year);
+      const matches=node('div',tr('Titoli in comune','Matching titles')+' · '+check.matches.length);
+      for(const title of check.matches)matches.append(node('div','✓ '+title));
+      const save=saveAction(tr('Scarica e associa','Download and assign'),async()=>{
+       if(!img.naturalWidth)throw Error('image');
+       if(!confirm(c.name+' (TMDB #'+c.id+') → '+entry.filename+'?'))return;
+       return {...selected,op:'save'};
+      });
+      save.className='primary';
+      details.replaceChildren(birth,matches,save);
+      details.scrollIntoView({block:'nearest'});
+     });
+     info.append(link,node('div',c.known.join(' · ')),inspect,details);
+     card.append(img,info);
+     choices.append(card);
+    }
+   });
+  };
+ }
+}
