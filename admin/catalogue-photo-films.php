@@ -2,6 +2,58 @@
 if (!defined('DVD_CATALOGUE_UPDATE') || !isset($photoInput)) exit;
 if (!defined('PHPDVD_TMDB_BULK') || PHPDVD_TMDB_BULK!==true) catalogueReject(403);
 
+// Parse only edition suffixes. The original strings still identify saved links.
+function filmTvTitle(string $title): array {
+    static $numbers=[];
+    if (!$numbers) {
+        foreach ([
+            'one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty',
+            'first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth',
+            'uno due tre quattro cinque sei sette otto nove dieci undici dodici tredici quattordici quindici sedici diciassette diciotto diciannove venti',
+            'prima seconda terza quarta quinta sesta settima ottava nona decima undicesima dodicesima tredicesima quattordicesima quindicesima sedicesima diciassettesima diciottesima diciannovesima ventesima'
+        ] as $words) {
+            foreach (explode(' ',$words) as $index=>$word) $numbers[$word]=$index+1;
+        }
+    }
+    $number=static fn($word)=>preg_match('/^0*[1-9][0-9]{0,2}$/D',$word)?(int)$word:($numbers[strtolower($word)] ?? null);
+    $sep='[\s:–—-]+';
+    $base=$title;
+    if (preg_match('/^(.+?)'.$sep.'disc[o]?\s+([a-z0-9]+)$/iuD',$base,$m) && $number($m[2])) {
+        if (preg_match('/\b(?:shorts?|short films|bonus|concert|concerto|live|tour|collection|raccolta|comiche)\b/iu',$m[1]))
+            return [$title,null,false];
+        $base=trim($m[1]);
+    }
+    if (preg_match('/^(.+?)'.$sep.'(?:la serie completa|the complete series)$/iuD',$base,$m))
+        return [trim($m[1]),null,true];
+
+    // These labels are removable only after a numbered season is confirmed.
+    $stem=preg_replace('/'.$sep.'(?:the final season|(?:prima|seconda) parte|ep\.\s*\d+\s*-\s*\d+)$/iuD','',$base);
+    $season=null;
+    $label='(?:stagione|season|series|serie)';
+    while (preg_match('/^(.+?)'.$sep.'(?:(?:the |la )?(?:complete )?(?:'.$label.'\s*([a-z0-9]+)|([a-z0-9]+)\s+'.$label.')(?: completa)?|s\s*(\d+))$/iuD',$stem,$m)) {
+        $n=$number(end($m));
+        if (!$n) break;
+        if ($season!==null && $season!==$n) return [$title,null,false];
+        $season=$n;
+        $stem=trim($m[1]);
+    }
+    return $season===null?[$base,null,false]:[$stem,$season,true];
+}
+function filmHasTwoCredits($evidence,$credits) {
+    $matched=$seenNames=[];
+    foreach ($evidence as $group=>$locals) foreach ($credits[$group] as $r) {
+        if (empty($r['id']) || isset($matched[$r['id']])) continue;
+        $names=array_filter([filmName($r['name']),filmName($r['original_name'] ?? '')]);
+        if (array_intersect($names,$seenNames)) continue;
+        foreach ($locals as $variants) {
+            if (!array_intersect($variants,$names) || array_intersect($variants,$seenNames)) continue;
+            $matched[$r['id']]=true;
+            $seenNames=array_merge($seenNames,$variants,$names);
+            break;
+        }
+    }
+    return count($matched)>=2;
+}
 function filmName($value) {
     $value=photoTitle((string)$value);
     if (class_exists('Normalizer')) $value=Normalizer::normalize($value);
@@ -41,10 +93,14 @@ function filmLookup($path,$params) {
     }
     ++$remoteCalls;
     $value=photoApi($path,$params);
-    if ($path==='search/movie') {
+    if ($path==='search/movie' || $path==='search/tv') {
         if (!isset($value['results'])) photoError('service');
         $value=array_intersect_key($value,array_flip(['results','total_pages']));
         $lists=['results'];
+    } elseif (preg_match('~^tv/[1-9][0-9]*$~D',$path)) {
+        if ($path!=='tv/'.($value['id'] ?? '') || !isset($value['seasons'])) photoError('service');
+        $value=['seasons'=>$value['seasons']];
+        $lists=['seasons'];
     } elseif (str_starts_with($path,'tv/')) {
         if (!isset($value['cast'],$value['crew']) || !preg_match('~^tv/[1-9][0-9]*(?:/season/[0-9]+)?/aggregate_credits$~D',$path)) photoError('service');
         // Season responses identify the season, not its parent series.
@@ -66,7 +122,7 @@ function filmLookup($path,$params) {
         $value=array_intersect_key($value,array_flip(['id','name','also_known_as','birthday','profile_path']));
         $lists=[];
     }
-    $keep=array_flip(['id','title','original_title','release_date','name','original_name','profile_path','character','job']);
+    $keep=array_flip(['id','title','original_title','release_date','first_air_date','season_number','air_date','name','original_name','profile_path','character','job']);
     foreach ($lists as $list) {
         foreach ($value[$list] as $i=>$entry) $value[$list][$i]=array_intersect_key($entry,$keep);
     }
@@ -111,6 +167,22 @@ if (in_array($op,['films','deepFilms','ignoredMovies'],true)) {
         $queue=photoQueue();
         $where.=" AND BINARY id IN (SELECT BINARY profile FROM $queue WHERE kind='film')";
     }
+    // Compare imported values, not person IDs which may change on reimport.
+    // Order-independent sums preserve duplicate credits without GROUP_CONCAT limits.
+    $snapshot=$op==='films' && $search==='' && ($photoInput['bulk'] ?? '')==='1';
+    $credits=[];
+    if ($snapshot) {
+        $fields.=',lastedited';
+        foreach ([[$DVD_ACTOR_TABLE,$DVD_COMMON_ACTOR_TABLE,'role'],
+                  [$DVD_CREDITS_TABLE,$DVD_COMMON_CREDITS_TABLE,'creditsubtype']] as $i=>[$table,$names,$part]) {
+            $sql="SELECT a.id,COUNT(*) AS total,SUM(CRC32(JSON_ARRAY(c.fullname,c.firstname,
+                c.middlename,c.lastname,c.birthyear,a.creditedas,a.$part))) AS digest
+                FROM $table a JOIN $names c ON c.caid=a.caid
+                JOIN $DVD_TABLE d ON d.id=a.id WHERE d.collectiontype='owned' GROUP BY a.id";
+            foreach (libraryRows($sql) as $row)
+                $credits[$row['id']][$i]=[$row['total'],$row['digest']];
+        }
+    }
     $items=$skipped=[];
     foreach (libraryRows("SELECT $fields FROM $DVD_TABLE WHERE $where ORDER BY id") as $item) {
         $key=hash('sha256',$item['id']);
@@ -121,6 +193,11 @@ if (in_array($op,['films','deepFilms','ignoredMovies'],true)) {
         } elseif ($search==='' && ($item['ignored'] || $item['container'])) {
             $skipped[$key]=$item['ignored']?'manual':'box';
             continue;
+        }
+        if ($snapshot) {
+            $item['stamp']=hash('sha256',serialize([$item['id'],$item['title'],$item['originaltitle'],
+                $item['productionyear'],$item['lastedited'],$credits[$item['id']] ?? []]));
+            unset($item['lastedited']);
         }
         if ($op==='deepFilms') $item['resumeKey']=$key;
         $items[]=$item;
@@ -238,7 +315,7 @@ if (isset($photoInput['batch'])) {
     foreach ($refs as $ref) if (!is_string($ref) || !preg_match('/^[a-f0-9]{64}$/D',$ref)) catalogueReject(400);
     $pending=array_fill_keys($refs,true);
 }
-$people=[];
+$people=$evidence=[];
 foreach (['cast'=>[$DVD_ACTOR_TABLE,$DVD_COMMON_ACTOR_TABLE,$headcast,$castsubs,'role'],
           'crew'=>[$DVD_CREDITS_TABLE,$DVD_COMMON_CREDITS_TABLE,$headcrew,$crewsubs,'creditsubtype']] as $group=>$config) {
     [$table,$names,$directory,$subs,$part]=$config;
@@ -249,7 +326,7 @@ foreach (['cast'=>[$DVD_ACTOR_TABLE,$DVD_COMMON_ACTOR_TABLE,$headcast,$castsubs,
     foreach ($rows as $row) $byId[$row['caid']][]=$row;
     foreach ($byId as $pid=>$works) {
         $p=$works[0];
-        if ($op==='deepFilm') $evidence[$group][filmName($p['fullname'])]=filmNames($p+['aliases'=>array_column($works,'creditedas')]);
+        if (!$movie && $year) $evidence[$group][filmName($p['fullname'])]=filmNames($p+['aliases'=>array_column($works,'creditedas')]);
         $birth=(int)$p['birthyear'];
         $filename=$p['fullname'].($birth?' '.$birth:'').'.jpg';
         $ref=hash('sha256',$group.'|'.$pid.'|'.$filename);
@@ -262,16 +339,28 @@ foreach (['cast'=>[$DVD_ACTOR_TABLE,$DVD_COMMON_ACTOR_TABLE,$headcast,$castsubs,
     }
 }
 if (!$people) filmResult([]);
-if (!$movie && $year) {
+// A season label on either title also disambiguates a bare original title.
+$season=null;
+$tvOnly=false;
+$tvTitles=[];
+foreach ($titles as $title) {
+    [$base,$number,$explicit]=filmTvTitle($title);
+    if (!$movie && $number!==null && $season!==null && $season!==$number) filmResult($people,true);
+    $season=$number ?? $season;
+    $tvOnly=$tvOnly || $explicit;
+    $tvTitles[]=$base;
+}
+$ambiguous=false;
+if (!$movie && $year && !$tvOnly) {
     foreach ($titles as $query) {
         $found=filmLookup('search/movie',['query'=>$query,'year'=>$year,'language'=>$language,'include_adult'=>'false']);
-        if (($found['total_pages'] ?? 1)>1) break;
+        if (($found['total_pages'] ?? 1)>1) { $ambiguous=true; break; }
         $hits=[];
         foreach ($found['results'] ?? [] as $hit) {
             if ((int)substr($hit['release_date'] ?? '',0,4)!==$year) continue;
             if (in_array(photoTitle($query),[photoTitle($hit['title'] ?? ''),photoTitle($hit['original_title'] ?? '')],true)) $hits[]=(int)$hit['id'];
         }
-        if (count($hits)>1) break;
+        if (count($hits)>1) { $ambiguous=true; break; }
         if ($hits) {
             $movie=$hits[0];
             if (!$db->sql_query("INSERT IGNORE INTO $movies (film_key,tmdb_id) VALUES ('$key',$movie)")) photoError('storage');
@@ -279,6 +368,41 @@ if (!$movie && $year) {
         }
     }
 }
+// Re-evaluate inferred TV matches against current credits. Only explicit TV
+// links persist in the association table, including on legacy installations.
+$tvCredits=null;
+if (!$movie && !$ambiguous && $year>=1900 && count($evidence['cast'] ?? [])+count($evidence['crew'] ?? [])>=2) {
+    $series=[];
+    foreach (array_unique($tvTitles) as $query) {
+        $params=['query'=>$query,'language'=>$language,'include_adult'=>'false'];
+        if ($season===null) $params['first_air_date_year']=$year;
+        $found=filmLookup('search/tv',$params);
+        if (($found['total_pages'] ?? 1)>1) { $series=[]; break; }
+        foreach ($found['results'] as $hit) {
+            $id=(int)($hit['id'] ?? 0);
+            if ($id<=0 || !in_array(photoTitle($query),[photoTitle($hit['name'] ?? ''),photoTitle($hit['original_name'] ?? '')],true)) continue;
+            $start=(int)substr($hit['first_air_date'] ?? '',0,4);
+            if ($season===null ? $start===$year : ($start>0 && $start<=$year)) $series[$id]=true;
+        }
+    }
+    if (count($series)===1) {
+        $id=array_key_first($series);
+        $path="tv/$id";
+        if ($season!==null) {
+            $show=filmLookup($path,['language'=>$language]);
+            $dates=array_column($show['seasons'],'air_date','season_number');
+            if ((int)substr($dates[$season] ?? '',0,4)!==$year) filmResult($people,true);
+            $path.="/season/$season";
+        }
+        $candidateCredits=filmLookup("$path/aggregate_credits",['language'=>$language]);
+        if (($season!==null || (int)($candidateCredits['id'] ?? 0)===$id) && filmHasTwoCredits($evidence,$candidateCredits)) {
+            $movie=$id;
+            $currentMedia=$season===null?'tv':"tv/$season";
+            $tvCredits=$candidateCredits;
+        }
+    }
+}
+if (!$movie && $tvOnly) filmResult($people,true);
 // A nearby year or a punctuation-only match needs two independent credits.
 if (!$movie && $year && $op==='deepFilm') {
     $keys=array_filter(array_map('photoLooseTitle',$titles),'strlen');
@@ -295,19 +419,7 @@ if (!$movie && $year && $op==='deepFilm') {
     if (count($possible)>3) filmResult($people,true);
     foreach (array_keys($possible) as $candidate) {
         $credits=filmLookup("movie/$candidate/credits",['language'=>$language]);
-        $matched=$seenNames=[];
-        foreach ($evidence as $group=>$locals) foreach ($credits[$group] as $r) {
-            if (empty($r['id']) || isset($matched[$r['id']])) continue;
-            $names=array_filter([filmName($r['name']),filmName($r['original_name'] ?? '')]);
-            if (array_intersect($names,$seenNames)) continue;
-            foreach ($locals as $variants) {
-                if (!array_intersect($variants,$names) || array_intersect($variants,$seenNames)) continue;
-                $matched[$r['id']]=true;
-                $seenNames=array_merge($seenNames,$variants,$names);
-                break;
-            }
-        }
-        if (count($matched)>=2) $confirmed[]=$candidate;
+        if (filmHasTwoCredits($evidence,$credits)) $confirmed[]=$candidate;
     }
     if (count($confirmed)===1) {
         $movie=$confirmed[0];
@@ -316,7 +428,7 @@ if (!$movie && $year && $op==='deepFilm') {
 }
 if (!$movie) filmResult($people,true);
 $creditPath=$currentMedia==='movie'?"movie/$movie/credits":"tv/$movie".(str_starts_with($currentMedia,'tv/')?'/season/'.substr($currentMedia,3):'').'/aggregate_credits';
-$credits=filmLookup($creditPath,['language'=>$language]);
+$credits=$tvCredits ?? filmLookup($creditPath,['language'=>$language]);
 if (!str_starts_with($currentMedia,'tv/') && (int)($credits['id'] ?? 0)!==$movie) photoError('changed');
 $remote=[];
 foreach (['cast','crew'] as $group) {

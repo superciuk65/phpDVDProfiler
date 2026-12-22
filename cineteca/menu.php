@@ -61,9 +61,10 @@ $basicLogin = !$force_formlogin && preg_match('/Apache/i', $_SERVER['SERVER_SOFT
 </dl>
 <p><?= $t('aiCredit') ?></p>
 <?php if (defined('PHPDVD_TMDB') && PHPDVD_TMDB): ?>
-<img class="tmdbMark" src="<?= is_file(__DIR__ . "/../gfx/tmdb.svg") ? "gfx/tmdb.svg" : "gfx/tmdb-logo.svg" ?>" width="136" alt="TMDB">
-<a href="https://www.themoviedb.org/" rel="noopener noreferrer" target="_blank">TMDB <i data-i="out"></i></a>
-<p lang="en" class="tmdbNotice"><?= $t('tmdbNotice') ?></p>
+<div class="tmdbCredit">
+<a class="tmdbMark" href="https://www.themoviedb.org/" rel="noopener noreferrer" target="_blank"><img src="<?= is_file(__DIR__ . "/../gfx/tmdb.svg") ? "gfx/tmdb.svg" : "gfx/tmdb-logo.svg" ?>" width="136" alt="TMDB"></a>
+<p lang="en" class="tmdbNotice"><?= preg_replace('/TMDB\.$/', '<a href="https://www.themoviedb.org/" rel="noopener noreferrer" target="_blank">TMDB</a>.', $t('tmdbNotice')) ?></p>
+</div>
 <?php endif; ?>
 <a href="https://github.com/julmud/phpDVDProfiler" target="_blank" rel="noopener noreferrer"><?= $t('upstream') ?><i data-i="out"></i></a>
 <a href="https://github.com/superciuk65/phpDVDProfiler" target="_blank" rel="noopener noreferrer">phpDVDProfiler · GitHub<i data-i="out"></i></a>

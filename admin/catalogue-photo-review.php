@@ -94,29 +94,52 @@ function photoQueuePage($input) {
             AND (a.creditsubtype='Director' OR a.credittype='Direction')))";
     }
     if (!empty($input['q'])) $filter.=" AND reason='".$db->sql_escape($input['q'])."'";
-    // Freeze the eligible set for this run. Revalidate each page before sending names.
-    if (($input['bulk'] ?? '')==='1' && isset($input['batch'])) {
-        if ($input['batch']==='snapshot') {
-            $minimum=max(1,(int)($input['min'] ?? 1));
-            if ($minimum>1) {
-                $eligible=[];
-                foreach (['cast'=>$DVD_ACTOR_TABLE,'crew'=>$DVD_CREDITS_TABLE] as $kind=>$credits) {
-                    $eligible[]="(kind='$kind' AND person IN (SELECT a.caid FROM $credits a
-                        JOIN $DVD_TABLE d ON d.id=a.id WHERE d.collectiontype='owned'
-                        GROUP BY a.caid HAVING COUNT(DISTINCT a.id)>=$minimum))";
-                }
-                $filter.=" AND (".implode(' OR ',$eligible).")";
+    $priority=($input['kind'] ?? '')==='priority' && ($input['bulk'] ?? '')==='1';
+    if ($priority) {
+        // Include people who never entered the film review queue. Only send IDs
+        // until each small page has been checked against the local files.
+        if (($input['batch'] ?? '')==='snapshot') {
+            $parts=[];
+            foreach (['cast'=>$DVD_ACTOR_TABLE,'crew'=>$DVD_CREDITS_TABLE] as $kind=>$credits) {
+                $parts[]="SELECT CONCAT('$kind:',a.caid) AS token,COUNT(DISTINCT a.id) AS appearances
+                    FROM $credits a JOIN $DVD_TABLE d ON d.id=a.id
+                    WHERE d.collectiontype='owned' AND a.caid>0 GROUP BY a.caid HAVING COUNT(DISTINCT a.id)>=5";
             }
-            $ids=libraryRows("SELECT seq FROM $table WHERE $filter ORDER BY seq");
-            photoReply(['queue'=>array_column($ids,'seq')]);
+            $rows=libraryRows(implode(' UNION ALL ',$parts).' ORDER BY appearances DESC,token');
+            photoReply(['queue'=>array_column($rows,'token')]);
         }
-        $ids=json_decode($input['batch'],true,3);
-        if (!is_array($ids) || !array_is_list($ids) || !$ids || count($ids)>60) catalogueReject(400);
-        foreach ($ids as $seq) if ((!is_string($seq) && !is_int($seq)) || !preg_match('/^[1-9][0-9]{0,19}$/D',(string)$seq)) catalogueReject(400);
-        $filter.=" AND seq IN (".implode(',',$ids).")";
+        $tokens=json_decode($input['batch'] ?? '',true,3);
+        if (!is_array($tokens) || !array_is_list($tokens) || !$tokens || count($tokens)>60) catalogueReject(400);
+        $page=[];
+        foreach ($tokens as $token) {
+            if (!is_string($token) || !preg_match('/^(cast|crew):([1-9][0-9]{0,9})$/D',$token,$m)) catalogueReject(400);
+            $page[$token]=['kind'=>$m[1],'person'=>(int)$m[2]];
+        }
+    } else {
+        // Freeze the eligible set for this run. Revalidate each page before sending names.
+        if (($input['bulk'] ?? '')==='1' && isset($input['batch'])) {
+            if ($input['batch']==='snapshot') {
+                $minimum=max(1,(int)($input['min'] ?? 1));
+                if ($minimum>1) {
+                    $eligible=[];
+                    foreach (['cast'=>$DVD_ACTOR_TABLE,'crew'=>$DVD_CREDITS_TABLE] as $kind=>$credits) {
+                        $eligible[]="(kind='$kind' AND person IN (SELECT a.caid FROM $credits a
+                            JOIN $DVD_TABLE d ON d.id=a.id WHERE d.collectiontype='owned'
+                            GROUP BY a.caid HAVING COUNT(DISTINCT a.id)>=$minimum))";
+                    }
+                    $filter.=" AND (".implode(' OR ',$eligible).")";
+                }
+                $ids=libraryRows("SELECT seq FROM $table WHERE $filter ORDER BY seq");
+                photoReply(['queue'=>array_column($ids,'seq')]);
+            }
+            $ids=json_decode($input['batch'],true,3);
+            if (!is_array($ids) || !array_is_list($ids) || !$ids || count($ids)>60) catalogueReject(400);
+            foreach ($ids as $seq) if ((!is_string($seq) && !is_int($seq)) || !preg_match('/^[1-9][0-9]{0,19}$/D',(string)$seq)) catalogueReject(400);
+            $filter.=" AND seq IN (".implode(',',$ids).")";
+        }
+        $page=libraryRows("SELECT * FROM $table WHERE $filter ORDER BY seq LIMIT 60");
     }
-    $page=libraryRows("SELECT * FROM $table WHERE $filter ORDER BY seq LIMIT 60");
-    $items=[];
+    $items=$pending=[];
     foreach (['cast'=>[$DVD_ACTOR_TABLE,$DVD_COMMON_ACTOR_TABLE,$headcast,$castsubs],
               'crew'=>[$DVD_CREDITS_TABLE,$DVD_COMMON_CREDITS_TABLE,$headcrew,$crewsubs]] as $kind=>$config) {
         [$credits,$names,$directory,$subs]=$config;
@@ -132,13 +155,21 @@ function photoQueuePage($input) {
             if ($r['kind']!==$kind) continue;
             $pid=(int)$r['person'];
             $works=$people[$pid] ?? [];
-            if (!$works || !in_array($r['profile'],array_column($works,'id'),true)) continue;
+            if (!$works || (!$priority && !in_array($r['profile'],array_column($works,'id'),true))) continue;
             $person=$works[0];
             $year=(int)$person['birthyear'];
             $filename=$person['fullname'].($year?' '.$year:'').'.jpg';
             $ref=hash('sha256',$kind.'|'.$pid.'|'.$filename);
-            if (!hash_equals($r['ref'],$ref)) continue;
+            if ($priority) {
+                if ($person['fullname']==='' || count(array_unique(array_column($works,'id')))<5) continue;
+            } elseif (!hash_equals($r['ref'],$ref)) continue;
             if (photoHasPortrait($person,$works,$names,rtrim(str_replace('\\','/',$directory),'/').'/', $subs)) continue;
+            if ($priority) {
+                $fid=$db->sql_escape($works[0]['id']);
+                $pending[$ref]="('$ref','$fid','$kind',$pid,'review','',0)";
+                $items[$kind.':'.$pid]=['ref'=>$ref,'name'=>$person['fullname']];
+                continue;
+            }
             // Put the title that supplied the role first, even for prolific actors.
             $titles=array_column($works,'title');
             if ($r['reason']==='role') array_unshift($titles,$works[array_search($r['profile'],array_column($works,'id'),true)]['title']);
@@ -146,6 +177,20 @@ function photoQueuePage($input) {
                 'filename'=>$filename,'titles'=>array_slice(array_unique($titles),0,4),
                 'reason'=>$r['reason']]+photoSuggestion($r['hint']);
         }
+    }
+    if ($priority) {
+        if (!$pending) photoReply(['items'=>[]]);
+        // Never reset a previous review, manual suggestion or retry deadline.
+        ksort($pending);
+        if (!$db->sql_query("INSERT IGNORE INTO $table (ref,profile,kind,person,reason,hint,retry_at) VALUES ".implode(',',$pending)))
+            photoReply(['error'=>'storage'],422);
+        $refs=implode("','",array_keys($pending));
+        $due=array_flip(array_column(libraryRows("SELECT ref FROM $table WHERE $filter AND ref IN ('$refs')"),'ref'));
+        $ordered=[];
+        foreach ($page as $token=>$row) {
+            if (isset($items[$token],$due[$items[$token]['ref']])) $ordered[]=$items[$token];
+        }
+        photoReply(['items'=>$ordered]);
     }
     photoReply(['items'=>$items,'after'=>count($page)===60?(int)end($page)['seq']:null]);
 }

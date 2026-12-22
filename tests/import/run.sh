@@ -52,6 +52,7 @@ web php tests/import/direct-client.php
 web php tests/import/photo-queue.php
 web php tests/import/photo-aliases.php 0
 web php tests/import/photo-aliases.php 1
+for scenario in series season wrongSeason wrongYear ambiguous duplicate manual ordinal cardinal italian episode final part disc complete conflict; do web php tests/import/photo-tv.php "$scenario"; done
 web sh -ec 'test ! -e lang_en.php
     for code in de dk en fi fr it nl no ru sv; do
         php -l "languages/$code.php" >/dev/null
@@ -394,6 +395,38 @@ web sh -ec 'mkdir photo-test
     trap "kill $pid" EXIT
     sleep 1
     php tests/import/photos.php'
+sql <<'SQL'
+INSERT INTO DVDPROFILER_dvd (id,title,collectiontype) VALUES
+ ('PTEST1','One','owned'),('PTEST2','Two','owned'),('PTEST3','Three','owned'),
+ ('PTEST4','Four','owned'),('PTEST5','Five','owned'),('PTEST6','Six','owned'),('PTEST7','Seven','wish');
+INSERT INTO DVDPROFILER_dvd_common_actor (caid,fullname) VALUES (81,'Test Actor'),(82,'Test Minor'),(83,'Test Absent');
+INSERT INTO DVDPROFILER_dvd_actor (id,lineno,caid,role)
+ SELECT id,1,81,'Lead' FROM DVDPROFILER_dvd WHERE id LIKE 'PTEST%' AND id<>'PTEST6';
+INSERT INTO DVDPROFILER_dvd_actor (id,lineno,caid,role)
+ SELECT id,2,82,'Minor' FROM DVDPROFILER_dvd WHERE id LIKE 'PTEST%' AND id<'PTEST5';
+INSERT INTO DVDPROFILER_dvd_actor (id,lineno,caid,role) VALUES ('PTEST1',3,82,'Other');
+INSERT INTO DVDPROFILER_dvd_actor (id,lineno,caid,role)
+ SELECT id,4,83,'Lead' FROM DVDPROFILER_dvd WHERE id LIKE 'PTEST%';
+INSERT INTO DVDPROFILER_dvd_credits (id,lineno,caid,creditsubtype)
+ SELECT id,1,84,'Writer' FROM DVDPROFILER_dvd WHERE id LIKE 'PTEST%';
+INSERT INTO DVDPROFILER_dvd_common_credits (caid,fullname) VALUES (84,'Test Writer');
+INSERT INTO DVDPROFILER_dvd_credits (id,lineno,caid,creditsubtype) VALUES ('TEST00000001',84,84,'Writer');
+INSERT INTO DVDPROFILER_dvd_tmdb_review (ref,profile,kind,person,reason,hint,retry_at)
+ VALUES (SHA2('cast|83|Test Absent.jpg',256),'PTEST1','cast',83,'noPhoto','',UNIX_TIMESTAMP()+86400);
+SQL
+web sh -ec 'cd photo-test
+    php -S 127.0.0.1:8124 >priority.log 2>&1 & pid=$!
+    trap "kill $pid" EXIT
+    sleep 1
+    php tests/import/photo-priority.php'
+sql <<'SQL'
+DELETE FROM DVDPROFILER_dvd_tmdb_review WHERE profile LIKE 'PTEST%';
+DELETE FROM DVDPROFILER_dvd_credits WHERE caid=84;
+DELETE FROM DVDPROFILER_dvd_common_credits WHERE caid=84;
+DELETE FROM DVDPROFILER_dvd_actor WHERE id LIKE 'PTEST%';
+DELETE FROM DVDPROFILER_dvd_common_actor WHERE caid IN (81,82,83);
+DELETE FROM DVDPROFILER_dvd WHERE id LIKE 'PTEST%';
+SQL
 sql <<< "DELETE FROM DVDPROFILER_dvd_credits WHERE caid=72; DELETE FROM DVDPROFILER_dvd_common_credits WHERE caid=72;"
 sql <<< "DELETE FROM DVDPROFILER_dvd_boxset WHERE id='TEST00000003' AND child='TEST00000002';"
 
