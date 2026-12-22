@@ -167,7 +167,7 @@ if ($op==='review' || $op==='deep') {
     define('DVD_PHOTO_DEEP',true);
     try {
         $result=cataloguePhotoPerson(['op'=>'auto','ref'=>$ref,'person'=>$entry['person'],'kind'=>$entry['kind'],
-            'hint'=>$entry['hint'],'profile'=>$entry['profile']]);
+            'hint'=>photoSuggestion($entry['hint'])['hint'],'profile'=>$entry['profile']]);
         photoReply($result);
     } catch (PortraitFailure $error) {
         $reason=$error->getMessage();
@@ -177,6 +177,18 @@ if ($op==='review' || $op==='deep') {
         photoQueueResolve($ref,$reason);
         photoReply(['reason'=>$reason]);
     }
+}
+function photoLinkTable() {
+    global $db,$table_prefix;
+    $links=$table_prefix.'dvd_tmdb_links';
+    static $tableReady=false;
+    if (!$tableReady) {
+        if (!portraitTimed('sql',fn()=>$db->sql_query("CREATE TABLE IF NOT EXISTS $links (
+            person_key CHAR(64) PRIMARY KEY, tmdb_id BIGINT UNSIGNED NOT NULL, profiles TEXT NOT NULL
+        ) ENGINE=InnoDB"))) photoError('storage');
+        $tableReady=true;
+    }
+    return $links;
 }
 function photoTicket($ref,$film,$id,$image) {
     return hash_hmac('sha256',json_encode([$ref,$film,$id,$image]),PHPDVD_TMDB);
@@ -288,7 +300,7 @@ function cataloguePhotoPerson(array $photoInput, ?array $batchPeople=null): arra
                 $where.=' AND c.caid IN ('.implode(',',$page).')';
             }
         } else {
-            if (!in_array($op,['search','inspect','save','auto','upload','replace'],true) || $id<1) catalogueReject(400);
+            if (!in_array($op,['search','spellings','inspect','linkPerson','save','auto','upload','replace','rolePreview','roleSave','roleIgnore'],true) || $id<1) catalogueReject(400);
             $where="c.caid=$id";
         }
         // Bounded batches; a person with any visible portrait in Owned is skipped.
@@ -374,10 +386,10 @@ function cataloguePhotoPerson(array $photoInput, ?array $batchPeople=null): arra
         $results=photoApi('search/person',['query'=>$q,'language'=>$langCode,'include_adult'=>'false']);
         $items=[];
         foreach ($results['results'] ?? [] as $r) {
-            if (!photoPath($r['profile_path'] ?? null)) continue;
+            if (empty($r['id']) || empty($r['name'])) continue;
             $known=[];
             foreach ($r['known_for'] ?? [] as $work) $known[]=$work['title'] ?? $work['name'] ?? '';
-            $items[]=['id'=>(int)$r['id'],'name'=>$r['name'],'image'=>$r['profile_path'],'known'=>$known];
+            $items[]=['id'=>(int)$r['id'],'name'=>$r['name'],'original'=>$r['original_name'] ?? '','image'=>photoPath($r['profile_path'] ?? null)?$r['profile_path']:'','known'=>$known];
         }
         photoReply(['items'=>$items]);
     }
@@ -387,16 +399,35 @@ function cataloguePhotoPerson(array $photoInput, ?array $batchPeople=null): arra
     $links=$table_prefix.'dvd_tmdb_links';
     $key=hash('sha256',json_encode([$kind,$name,$year]));
     $profiles=array_values(array_unique(array_column($works,'id')));
+    if (in_array($op,['rolePreview','roleSave','roleIgnore'],true)) {
+        if (!defined('PHPDVD_TMDB_BULK') || PHPDVD_TMDB_BULK!==true) catalogueReject(403);
+        $queue=photoQueue();
+        $row=libraryRows("SELECT profile,hint FROM $queue WHERE ref='$ref' AND reason='role'")[0] ?? null;
+        $candidate=(int)($photoInput['candidate'] ?? 0);
+        if (!$row || !in_array($row['profile'],$profiles,true)
+            || (photoSuggestion($row['hint'])['suggestion'] ?? null)!==$candidate) photoError('changed');
+        if ($op==='roleIgnore') {
+            $hint=$db->sql_escape($row['hint']);
+            if (!$db->sql_query("DELETE FROM $queue WHERE ref='$ref' AND reason='role' AND hint='$hint'")) photoError('storage');
+            photoReply(['ignored'=>true]);
+        }
+        if ($op==='roleSave') $op='save';
+    }
+    if ($op==='rolePreview' || $op==='spellings') {
+        $candidate=(int)($photoInput['candidate'] ?? 0);
+        if ($candidate<1) catalogueReject(400);
+        $info=photoApi("person/$candidate",['language'=>'en-US']);
+        if ((int)($info['id'] ?? 0)!==$candidate) photoError('changed');
+        if ($op==='rolePreview' && !photoPath($info['profile_path'] ?? null)) photoError('missingImage');
+        if ($op==='spellings' && ($info['profile_path'] ?? '')!==($photoInput['image'] ?? '')) photoError('changed');
+        photoReply(['name'=>$info['name'] ?? '', 'image'=>$info['profile_path'] ?? '',
+            'year'=>(int)substr($info['birthday'] ?? '',0,4),
+            'aliases'=>array_values(array_unique(array_filter($info['also_known_as'] ?? [],'is_string')))]);
+    }
     $deep=defined('DVD_PHOTO_DEEP');
     if ($deep && !in_array($photoInput['profile'],$profiles,true)) photoError('changed');
     $remembered=false;
-    static $tableReady=false;
-    if (!$tableReady && ($auto || $op==='save')) {
-        if (!portraitTimed('sql',fn()=>$db->sql_query("CREATE TABLE IF NOT EXISTS $links (
-            person_key CHAR(64) PRIMARY KEY, tmdb_id BIGINT UNSIGNED NOT NULL, profiles TEXT NOT NULL
-        ) ENGINE=InnoDB"))) photoError('storage');
-        $tableReady=true;
-    }
+    if ($auto || in_array($op,['save','linkPerson'],true)) photoLinkTable();
     $candidate=(int)($photoInput['candidate'] ?? 0);
     if ($op==='upload') {
         $file=$_FILES['portrait'] ?? [];
@@ -480,7 +511,7 @@ function cataloguePhotoPerson(array $photoInput, ?array $batchPeople=null): arra
             $info=photoApi('person/'.$cid,$params);
             if ((int)$info['id']!==$cid) photoError('changed');
             $birthday=substr($info['birthday'] ?? '',0,4);
-            if ($auto && $year && (int)$birthday && $year!==(int)$birthday) {
+            if (($auto || $op==='linkPerson' || $photoInput['op']==='roleSave') && $year && (int)$birthday && $year!==(int)$birthday) {
                 $reason='birth';
                 continue;
             }
@@ -509,8 +540,10 @@ function cataloguePhotoPerson(array $photoInput, ?array $batchPeople=null): arra
                     }
                 }
                 if (!$auto) {
-                    if (($info['profile_path'] ?? null)!==($photoInput['image'] ?? '')) photoError('changed');
-                    photoReply(['year'=>$birthday,'matches'=>array_values($matches)]);
+                    if (($info['profile_path'] ?? '')!==($photoInput['image'] ?? '')) photoError('changed');
+                    $review=['year'=>$birthday,'matches'=>array_values($matches)];
+                    if (empty($info['profile_path'])) $review['ticket']=photoTicket($ref,'linkPerson',$cid,'');
+                    photoReply($review);
                 }
                 if (!$matches) continue;
             } elseif ($auto && !$remembered) photoError('credits');
@@ -522,6 +555,17 @@ function cataloguePhotoPerson(array $photoInput, ?array $batchPeople=null): arra
         if ($selected===null) photoError(count($candidates)>1?'credits':$reason);
         $candidate=$selected;
         if ($auto && !photoPath($image)) photoError($deep?'missingImage':'none');
+        if ($op==='linkPerson') {
+            if ($image!==null || !hash_equals(photoTicket($ref,'linkPerson',$candidate,''),$photoInput['ticket'] ?? '')) photoError('changed');
+            $escaped=$db->sql_escape($name);
+            if (libraryRows("SELECT caid FROM $names WHERE fullname='$escaped' AND caid<>$id
+                AND (birthyear=$year OR birthyear=0 OR birthyear IS NULL OR $year=0) LIMIT 1")) photoError('ambiguous');
+            $encoded=bin2hex(json_encode(array_slice($profiles,0,50)));
+            if (!$db->sql_query("INSERT INTO $links (person_key,tmdb_id,profiles) VALUES ('$key',$candidate,0x$encoded)
+                ON DUPLICATE KEY UPDATE tmdb_id=$candidate,profiles=0x$encoded")) photoError('storage');
+            if (defined('PHPDVD_TMDB_BULK') && PHPDVD_TMDB_BULK===true) photoQueueResolve($ref);
+            return ['linked'=>true];
+        }
         if (!photoPath($image) || (!$auto && $image!==($photoInput['image'] ?? ''))) photoError('changed');
     }
     if (preg_match('~[\x00-\x1f/\\\\:*?"<>|]~u',$filename) || str_starts_with($filename,'.') || strlen($filename)>250) photoError('filename');

@@ -5,6 +5,17 @@ return (static function (string $language): array {
     $column = array_search($language, $columns, true);
     if ($column === false) return [];
     $messages = [
+        'Photo unavailable' => ['Kein Foto verfügbar','Photo indisponible','Geen foto beschikbaar','Intet foto','Ingen bilder tilgjengelig','Foto saknas','Ei kuvaa','Фото недоступно'],
+        'Link TMDB ID only' => ['Nur TMDB-ID zuordnen','Associer uniquement l’ID TMDB','Alleen TMDB-ID koppelen','Tilknyt kun TMDB-ID','Koble bare TMDB-ID','Koppla endast TMDB-ID','Yhdistä vain TMDB-tunnus','Связать только ID TMDB'],
+        'ID linked. No photo saved.' => ['ID zugeordnet. Kein Foto gespeichert.','ID associé. Aucune photo enregistrée.','ID gekoppeld. Geen foto opgeslagen.','ID tilknyttet. Intet foto gemt.','ID koblet. Ingen bilder lagret.','ID kopplat. Inget foto sparat.','Tunnus yhdistetty. Kuvaa ei tallennettu.','ID связан. Фото не сохранено.'],
+        'Confirm and save' => ['Bestätigen und speichern','Confirmer et enregistrer','Bevestigen en opslaan','Bekræft og gem','Bekreft og lagre','Bekräfta och spara','Vahvista ja tallenna','Подтвердить и сохранить'],
+        'Ignore' => ['Ignorieren','Ignorer','Negeren','Ignorer','Ignorer','Ignorera','Ohita','Пропустить'],
+        'Movie' => ['Film','Film','Film','Film','Film','Film','Elokuva','Фильм'],
+        'TV series' => ['TV-Serie','Série TV','TV-serie','Tv-serie','TV-serie','TV-serie','TV-sarja','Сериал'],
+        'Season (optional)' => ['Staffel (optional)','Saison (facultative)','Seizoen (optioneel)','Sæson (valgfri)','Sesong (valgfri)','Säsong (valfri)','Kausi (valinnainen)','Сезон (необязательно)'],
+        'Link via TMDB' => ['Über TMDB zuordnen','Associer via TMDB','Koppelen via TMDB','Tilknyt via TMDB','Koble via TMDB','Koppla via TMDB','Yhdistä TMDB:n kautta','Связать через TMDB'],
+        'Invalid ID, URL or season.' => ['Ungültige ID, URL oder Staffel.','ID, URL ou saison incorrects.','Ongeldig ID, URL of seizoen.','Ugyldigt ID, URL eller sæson.','Ugyldig ID, URL eller sesong.','Ogiltigt ID, URL eller säsong.','Virheellinen tunnus, URL tai kausi.','Неверный ID, URL или сезон.'],
+        'Match saved. Scan again.' => ['Zuordnung gespeichert. Erneut scannen.','Association enregistrée. Relancez la recherche.','Koppeling opgeslagen. Scan opnieuw.','Tilknytning gemt. Scan igen.','Kobling lagret. Skann igjen.','Koppling sparad. Skanna igen.','Yhteys tallennettu. Hae uudelleen.','Связь сохранена. Повторите поиск.'],
         'Last coverage report' => ['Letzter Abdeckungsbericht','Dernier bilan de couverture','Laatste dekkingsrapport','Seneste dækningsrapport','Siste dekningsrapport','Senaste täckningsrapport','Viimeisin kattavuusraportti','Последний отчёт о покрытии'],
         'Previous page' => ['Vorherige Seite','Page précédente','Vorige pagina','Forrige side','Forrige side','Föregående sida','Edellinen sivu','Предыдущая страница'],
         'Edit names, years and credits in DVD Profiler. Only photos can be assigned here.' => [

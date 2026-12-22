@@ -50,6 +50,8 @@ web sh -ec 'mkdir remote-test; cp -R install.php schema.sql installer includes r
 web php tests/import/italian.php
 web php tests/import/direct-client.php
 web php tests/import/photo-queue.php
+web php tests/import/photo-aliases.php 0
+web php tests/import/photo-aliases.php 1
 web sh -ec 'test ! -e lang_en.php
     for code in de dk en fi fr it nl no ru sv; do
         php -l "languages/$code.php" >/dev/null
@@ -377,17 +379,22 @@ person 42 cast | web php -r 'exit(array_column(json_decode(stream_get_contents(S
 detail | web php -r 'exit(json_decode(stream_get_contents(STDIN),true)["cast"][0]["photo"]==="headshots/cast/TEST00000001/Ada%20Luna.jpg" ? 0 : 1);'
 echo 'PASS filmography portraits from visible profiles and separate cast and crew directories'
 sql <<< "INSERT INTO DVDPROFILER_dvd_boxset (id,child) VALUES ('TEST00000003','TEST00000002');"
+sql <<< "CREATE TABLE DVDPROFILER_dvd_tmdb_movies (film_key CHAR(64) PRIMARY KEY, tmdb_id BIGINT UNSIGNED NOT NULL) ENGINE=InnoDB;"
+sql <<< "INSERT INTO DVDPROFILER_dvd_common_credits (caid,fullname) VALUES (72,'Test Person');
+INSERT INTO DVDPROFILER_dvd_credits (id,lineno,caid,creditsubtype) VALUES ('TEST00000001',72,72,'Writer');"
 # Test a disposable copy with a fixed transport instead of making external requests.
 web sh -ec 'mkdir photo-test
     cp -R *.php installer cineteca gfx languages includes import admin headshots tests photo-test/
     cd photo-test
     echo "define(\"PHPDVD_TMDB\",\"testfixture\"); define(\"PHPDVD_TMDB_BULK\",true); define(\"PHPDVD_PHOTO_DIAGNOSTICS\",true);" >> localsiteconfig.php
     sed -i "3i if (\$op===\"fixtureFailure\") throw new RuntimeException(\"fixture-private\");" admin/catalogue-photos.php
-    sed -i "/^function photoFetch.*{/a\    return json_encode([\"id\"=>88,\"title\"=>\"Test Film\"]);" admin/catalogue-photos.php
+    sed -i "/^require_once .*catalogue-photo-review.php/a\ if (\$op===\"fixtureRole\") {photoQueueSave(\"TEST00000003\",[[\"kind\"=>\"cast\",\"person\"=>42,\"ref\"=>\$photoInput[\"ref\"],\"reason\"=>\"role\",\"hint\"=>\"Example\",\"suggestion\"=>77]]); photoReply([]);}" admin/catalogue-photos.php
+    sed -i "/^function photoFetch.*{/a\    return json_encode(match(\$path){\"search/person\"=>[\"results\"=>[[\"name\"=>\"김은영\",\"original_name\"=>\"김은영\",\"id\"=>77,\"profile_path\"=>\"/photo.jpg\"],[\"id\"=>78,\"name\"=>\"김은영\",\"profile_path\"=>null]]],\"person/78\"=>[\"id\"=>78,\"name\"=>\"Example\",\"birthday\"=>\"1970-01-02\",\"profile_path\"=>is_file(\"available.flag\")?\"/later.jpg\":null,\"combined_credits\"=>[\"crew\"=>[]]],\"movie/88/credits\"=>[\"id\"=>88,\"cast\"=>[],\"crew\"=>[]],\"person/77\"=>[\"id\"=>77,\"name\"=>\"Example\",\"profile_path\"=>\"/photo.jpg\",\"birthday\"=>\"1970-01-02\",\"also_known_as\"=>[\"Alias\"]],\"tv/88\"=>[\"id\"=>88,\"name\"=>\"Test Series\"],\"tv/88/season/1\"=>[\"season_number\"=>1,\"name\"=>\"Season 1\"],\"tv/88/season/1/aggregate_credits\",\"tv/88/aggregate_credits\"=>[\"id\"=>88,\"cast\"=>[],\"crew\"=>[]],default=>[\"id\"=>88,\"title\"=>\"Test Film\"]});" admin/catalogue-photos.php
     php -S 127.0.0.1:8124 >server.log 2>&1 & pid=$!
     trap "kill $pid" EXIT
     sleep 1
     php tests/import/photos.php'
+sql <<< "DELETE FROM DVDPROFILER_dvd_credits WHERE caid=72; DELETE FROM DVDPROFILER_dvd_common_credits WHERE caid=72;"
 sql <<< "DELETE FROM DVDPROFILER_dvd_boxset WHERE id='TEST00000003' AND child='TEST00000002';"
 
 web php -r '

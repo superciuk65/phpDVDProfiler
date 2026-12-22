@@ -1,7 +1,13 @@
 <?php
 if (!defined('DVD_CATALOGUE_UPDATE') || !isset($photoInput)) exit;
 
-// Keep only local references, a reason and an optional suggested spelling.
+// Prefix role hints with the candidate ID. Legacy plain hints remain searchable.
+function photoSuggestion(string $hint): array {
+    if (preg_match('~^tmdb:([1-9][0-9]{0,8}):(.*)$~suD',$hint,$parts))
+        return ['suggestion'=>(int)$parts[1],'hint'=>$parts[2]];
+    return ['hint'=>$hint];
+}
+
 // Never persist the signed download tickets, authentication or remote images.
 function photoQueue() {
     global $table_prefix,$db;
@@ -31,7 +37,9 @@ function photoQueueSave($profile,$items,$movie=false) {
         $pid=(int)$item['person'];
         $reason=$movie?'movie':($item['reason'] ?? $item['state'] ?? 'review');
         $reason=$db->sql_escape($reason);
-        $hint=$db->sql_escape(mb_substr($item['hint'] ?? '',0,255));
+        $hint=$item['hint'] ?? '';
+        if ($reason==='role' && !empty($item['suggestion'])) $hint='tmdb:'.(int)$item['suggestion'].':'.$hint;
+        $hint=$db->sql_escape(mb_substr($hint,0,255));
         $retry=$reason==='noPhoto'?time()+90*86400:0;
         $rows[]="('$ref','$fid','$kind',$pid,'$reason','$hint',$retry)";
     }
@@ -131,9 +139,12 @@ function photoQueuePage($input) {
             $ref=hash('sha256',$kind.'|'.$pid.'|'.$filename);
             if (!hash_equals($r['ref'],$ref)) continue;
             if (photoHasPortrait($person,$works,$names,rtrim(str_replace('\\','/',$directory),'/').'/', $subs)) continue;
+            // Put the title that supplied the role first, even for prolific actors.
+            $titles=array_column($works,'title');
+            if ($r['reason']==='role') array_unshift($titles,$works[array_search($r['profile'],array_column($works,'id'),true)]['title']);
             $items[]=['kind'=>$kind,'ref'=>$ref,'person'=>$pid,'name'=>$person['fullname'],'year'=>$year,
-                'filename'=>$filename,'titles'=>array_slice(array_unique(array_column($works,'title')),0,4),
-                'reason'=>$r['reason'],'hint'=>$r['hint']];
+                'filename'=>$filename,'titles'=>array_slice(array_unique($titles),0,4),
+                'reason'=>$r['reason']]+photoSuggestion($r['hint']);
         }
     }
     photoReply(['items'=>$items,'after'=>count($page)===60?(int)end($page)['seq']:null]);

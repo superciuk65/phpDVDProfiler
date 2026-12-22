@@ -9,6 +9,9 @@ ob_start();
 require 'cineteca.php';
 $html = ob_get_clean();
 $expectedLanguage = $argv[1] === 'dk' ? 'da' : $argv[1];
+if (($labels['tmdbNotice'] ?? '') !== 'This product uses the TMDB API but is not endorsed or certified by TMDB.') {
+    throw new RuntimeException('Unexpected TMDB attribution for '.$expectedLanguage);
+}
 $expectedTitle = $argv[1] === 'it' ? 'Film &amp; DVD' : 'Test &lt;DVD&gt;';
 if (!str_contains($html, 'data-page="about"') ||
     !str_contains($html, PHPDVDPROFILER_RELEASE) ||

@@ -29,7 +29,8 @@ function filmLookup($path,$params) {
             lookup_key CHAR(64) PRIMARY KEY, expires BIGINT UNSIGNED NOT NULL,
             payload MEDIUMBLOB NOT NULL, INDEX (expires)) ENGINE=InnoDB");
     }
-    $key=hash('sha256',json_encode([$path,$params]));
+    // Old person cache entries omitted the localized primary name.
+    $key=hash('sha256',json_encode([$path,$params]).(str_starts_with($path,'person/')?'|names3':''));
     $now=time();
     if ($ready && ($photoInput['bulk'] ?? '')==='1') {
         $row=libraryRows("SELECT payload FROM $table WHERE lookup_key='$key' AND expires>$now")[0] ?? null;
@@ -44,12 +45,25 @@ function filmLookup($path,$params) {
         if (!isset($value['results'])) photoError('service');
         $value=array_intersect_key($value,array_flip(['results','total_pages']));
         $lists=['results'];
+    } elseif (str_starts_with($path,'tv/')) {
+        if (!isset($value['cast'],$value['crew']) || !preg_match('~^tv/[1-9][0-9]*(?:/season/[0-9]+)?/aggregate_credits$~D',$path)) photoError('service');
+        // Season responses identify the season, not its parent series.
+        $lists=['cast','crew'];
+        foreach ($lists as $list) {
+            $rows=[];
+            $field=$list==='cast'?'character':'job';
+            foreach ($value[$list] as $entry) {
+                $parts=$entry[$list==='cast'?'roles':'jobs'] ?? [];
+                foreach ($parts ?: [[]] as $part) $rows[]=[$field=>$part[$field] ?? '']+$entry;
+            }
+            $value[$list]=$rows;
+        }
     } elseif (str_starts_with($path,'movie/')) {
         if (!isset($value['cast'],$value['crew']) || $path!=='movie/'.($value['id'] ?? '').'/credits') photoError('service');
         $lists=['cast','crew'];
     } else {
         if ($path!=='person/'.($value['id'] ?? '')) photoError('service');
-        $value=array_intersect_key($value,array_flip(['id','also_known_as','birthday']));
+        $value=array_intersect_key($value,array_flip(['id','name','also_known_as','birthday','profile_path']));
         $lists=[];
     }
     $keep=array_flip(['id','title','original_title','release_date','name','original_name','profile_path','character','job']);
@@ -171,25 +185,49 @@ if ($op==='ignoreMovie' || $op==='restoreMovie') {
 $year=(int)$film['productionyear'];
 $language=$locale==='it'?'it-IT':'en-US';
 $movies=$table_prefix.'dvd_tmdb_movies';
-if (!$db->sql_query("CREATE TABLE IF NOT EXISTS $movies (film_key CHAR(64) PRIMARY KEY, tmdb_id BIGINT UNSIGNED NOT NULL) ENGINE=InnoDB")) photoError('storage');
+if (!$db->sql_query("CREATE TABLE IF NOT EXISTS $movies (film_key CHAR(64) PRIMARY KEY, tmdb_id BIGINT UNSIGNED NOT NULL, media VARCHAR(16) NOT NULL DEFAULT 'movie') ENGINE=InnoDB")) photoError('storage');
 $titles=array_unique(array_filter([trim((string)$film['originaltitle']),trim($film['title'])],'strlen'));
 $key=hash('sha256',json_encode([$profile,$titles,$year]));
-$movie=(int)(libraryRows("SELECT tmdb_id FROM $movies WHERE film_key='$key'")[0]['tmdb_id'] ?? 0);
+$readMatch=static fn()=>libraryRows("SELECT * FROM $movies WHERE film_key='$key'")[0] ?? [];
+$match=$readMatch();
+$movie=(int)($match['tmdb_id'] ?? 0);
+$currentMedia=$match['media'] ?? 'movie';
+if (!preg_match('~^(?:movie|tv(?:/[0-9]{1,4})?)$~D',$currentMedia)) photoError('storage');
 if ($op==='previewMovie' || $op==='linkMovie') {
     $candidate=$photoInput['candidate'] ?? '';
-    if (!preg_match('/^[1-9][0-9]{0,8}$/D',$candidate)) catalogueReject(400);
-    $remoteFilm=photoApi('movie/'.$candidate,['language'=>$language]);
-    if ((string)($remoteFilm['id'] ?? '')!==$candidate || empty($remoteFilm['title'])) photoError('changed');
-    $preview=['id'=>$candidate,'title'=>$remoteFilm['title'],'original'=>$remoteFilm['original_title'] ?? '',
-        'date'=>$remoteFilm['release_date'] ?? '','current'=>$movie];
+    $media=$photoInput['media'] ?? 'movie';
+    if (!preg_match('/^[1-9][0-9]{0,8}$/D',$candidate)
+        || !preg_match('~^(?:movie|tv(?:/(?:0|[1-9][0-9]{0,3}))?)$~D',$media)) catalogueReject(400);
+    $tv=$media!=='movie';
+    $path=($tv?'tv/':'movie/').$candidate;
+    $remoteFilm=photoApi($path,['language'=>$language]);
+    $title=$remoteFilm[$tv?'name':'title'] ?? '';
+    if ((string)($remoteFilm['id'] ?? '')!==$candidate || !$title) photoError('changed');
+    $date=$remoteFilm[$tv?'first_air_date':'release_date'] ?? '';
+    if (str_starts_with($media,'tv/')) {
+        $number=substr($media,3);
+        $season=photoApi("$path/season/$number",['language'=>$language]);
+        if ((string)($season['season_number'] ?? '')!==$number) photoError('changed');
+        $title.=' · '.($season['name'] ?? $number);
+        $date=$season['air_date'] ?? '';
+    }
+    $preview=['id'=>$candidate,'media'=>$media,'title'=>$title,'original'=>$remoteFilm[$tv?'original_name':'original_title'] ?? '',
+        'date'=>$date,'current'=>$movie,'currentMedia'=>$currentMedia];
     $ticket=hash_hmac('sha256',json_encode([$key,$preview]),PHPDVD_TMDB);
     if ($op==='previewMovie') photoReply($preview+['ticket'=>$ticket]);
     if (!hash_equals($ticket,$photoInput['ticket'] ?? '')) photoError('changed');
-    $sql=$movie? "UPDATE $movies SET tmdb_id=$candidate WHERE film_key='$key' AND tmdb_id=$movie"
-        : "INSERT IGNORE INTO $movies VALUES ('$key',$candidate)";
+    // Upgrade legacy associations only on the first confirmed TV link.
+    $typed=isset($match['media']) || $tv;
+    if ($tv && !isset($match['media']) && !libraryRows("SHOW COLUMNS FROM $movies LIKE 'media'")) {
+        if (!$db->sql_query("ALTER TABLE $movies ADD media VARCHAR(16) NOT NULL DEFAULT 'movie'")) photoError('storage');
+    }
+    $sql=$movie ? "UPDATE $movies SET tmdb_id=$candidate".($typed?",media='$media'":'')
+        ." WHERE film_key='$key' AND tmdb_id=$movie".($typed?" AND media='$currentMedia'":'')
+        : ($typed ? "INSERT IGNORE INTO $movies (film_key,tmdb_id,media) VALUES ('$key',$candidate,'$media')"
+                  : "INSERT IGNORE INTO $movies (film_key,tmdb_id) VALUES ('$key',$candidate)");
     if (!$db->sql_query($sql)) photoError('storage');
-    if ((int)(libraryRows("SELECT tmdb_id FROM $movies WHERE film_key='$key'")[0]['tmdb_id'] ?? 0)!==(int)$candidate)
-        photoError('changed');
+    $saved=$readMatch();
+    if ((int)($saved['tmdb_id'] ?? 0)!==(int)$candidate || ($saved['media'] ?? 'movie')!==$media) photoError('changed');
     photoQueueSave($profile,[]);
     photoReply(['linked'=>true]);
 }
@@ -236,7 +274,7 @@ if (!$movie && $year) {
         if (count($hits)>1) break;
         if ($hits) {
             $movie=$hits[0];
-            if (!$db->sql_query("INSERT IGNORE INTO $movies VALUES ('$key',$movie)")) photoError('storage');
+            if (!$db->sql_query("INSERT IGNORE INTO $movies (film_key,tmdb_id) VALUES ('$key',$movie)")) photoError('storage');
             break;
         }
     }
@@ -273,12 +311,13 @@ if (!$movie && $year && $op==='deepFilm') {
     }
     if (count($confirmed)===1) {
         $movie=$confirmed[0];
-        if (!$db->sql_query("INSERT IGNORE INTO $movies VALUES ('$key',$movie)")) photoError('storage');
+        if (!$db->sql_query("INSERT IGNORE INTO $movies (film_key,tmdb_id) VALUES ('$key',$movie)")) photoError('storage');
     }
 }
 if (!$movie) filmResult($people,true);
-$credits=filmLookup("movie/$movie/credits",['language'=>$language]);
-if ((int)($credits['id'] ?? 0)!==$movie) photoError('changed');
+$creditPath=$currentMedia==='movie'?"movie/$movie/credits":"tv/$movie".(str_starts_with($currentMedia,'tv/')?'/season/'.substr($currentMedia,3):'').'/aggregate_credits';
+$credits=filmLookup($creditPath,['language'=>$language]);
+if (!str_starts_with($currentMedia,'tv/') && (int)($credits['id'] ?? 0)!==$movie) photoError('changed');
 $remote=[];
 foreach (['cast','crew'] as $group) {
     foreach ($credits[$group] ?? [] as $r) {
@@ -288,10 +327,32 @@ foreach (['cast','crew'] as $group) {
         $remote[$group][$id]['parts'][]=filmName($r[$group==='cast'?'character':'job'] ?? '');
     }
 }
-$lookups=0;
+// Keep unattended requests short. An explicit single-title scan can check more aliases.
+$aliasLimit=($photoInput['bulk'] ?? '')==='0'?20:3;
+$aliasDeadline=microtime(true)+8;
 $details=[];
 $used=[];
+// Read existing choices in one query and never substitute a namesake from the credits.
+$links=photoLinkTable();
+$keys=array_map(static fn($p)=>hash('sha256',json_encode([$p['kind'],$p['name'],$p['year']])),$people);
+$in=implode("','",$keys);
+$linked=array_column(libraryRows("SELECT person_key,tmdb_id,profiles FROM $links WHERE person_key IN ('$in')"),null,'person_key');
 foreach ($people as $i=>$p) {
+    if (isset($linked[$keys[$i]])) {
+        $choice=$linked[$keys[$i]];
+        if (!in_array($profile,json_decode($choice['profiles'],true) ?: [],true)) {
+            $people[$i]['reason']='review';
+            continue;
+        }
+        $id=(int)$choice['tmdb_id'];
+        $info=filmLookup("person/$id",['language'=>'en-US']);
+        $born=(int)substr($info['birthday'] ?? '',0,4);
+        if ($born && $p['year'] && $born!==$p['year']) { $people[$i]['reason']='birth'; continue; }
+        $image=$info['profile_path'] ?? null;
+        if (!photoPath($image)) { $people[$i]['state']='noPhoto'; continue; }
+        $people[$i]+=['candidate'=>$id,'image'=>$image,'ticket'=>photoTicket($p['ref'],$profile,$id,$image)];
+        continue;
+    }
     $group=$p['kind'];
     $exact=$roles=[];
     foreach ($remote[$group] ?? [] as $id=>$r) {
@@ -311,13 +372,18 @@ foreach ($people as $i=>$p) {
         continue;
     }
     if (!$exact) {
-        // Bound extra alias requests on shared hosting.
-        if (!isset($details[$id]) && $lookups++<3) $details[$id]=filmLookup("person/$id",['language'=>$language]);
-        $info=$details[$id] ?? null;
-        if (!$info || (int)$info['id']!==$id) continue;
+        $people[$i]['suggestion']=$id;
+        if (!isset($details[$id])) {
+            if (count($details)>=$aliasLimit || microtime(true)>=$aliasDeadline) continue;
+            // English person details can supply a Latin spelling absent from localized credits.
+            $details[$id]=filmLookup("person/$id",['language'=>'en-US']);
+        }
+        $info=$details[$id];
+        if ((int)$info['id']!==$id) continue;
         $born=(int)substr($info['birthday'] ?? '',0,4);
         if ($born && $p['year'] && $born!==$p['year']) { $people[$i]['reason']='birth'; continue; }
-        if (!$exact && !array_intersect($p['variants'],array_map('filmName',$info['also_known_as'] ?? []))) continue;
+        $aliases=[$info['name'] ?? '',...($info['also_known_as'] ?? [])];
+        if (!array_intersect($p['variants'],array_map('filmName',$aliases))) continue;
     }
     $used[$group][$id][]=$i;
 }
