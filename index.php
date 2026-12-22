@@ -671,11 +671,11 @@ $t = static fn($key) => catalogueHtml($labels[$key]);
 <html lang="<?= catalogueHtml($pageLanguage) ?>"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= $siteHeading === $siteBrand ? $siteHeading : $siteHeading.' · '.$siteBrand ?></title>
-<link rel="stylesheet" href="cineteca/stile.css?v=132">
+<link rel="stylesheet" href="cineteca/stile.css?v=132about1">
 <script type="application/json" id="catalogueLabels"><?= json_encode($labels, JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE) ?></script>
 <script defer src="cineteca/app.js?v=names7"></script>
 <?php if ($photosEnabled): ?>
-<script defer id="photoScript" data-bulk="<?= defined('PHPDVD_TMDB_BULK') && PHPDVD_TMDB_BULK===true ? 1 : 0 ?>" src="cineteca/photos.js?v=132"></script>
+<script defer id="photoScript" data-bulk="<?= defined('PHPDVD_TMDB_BULK') && PHPDVD_TMDB_BULK===true ? 1 : 0 ?>" src="cineteca/photos.js?v=133"></script>
 <?php endif; ?>
 <script defer id="catalogueMenuScript" data-settings="<?= catalogueSettingsConnection() ? 1 : 0 ?>" src="cineteca/menu.js?v=131g"></script>
 </head><body>

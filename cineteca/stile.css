@@ -232,7 +232,7 @@ h1{font-size:clamp(27px,8.4vw,36px)}.heading{gap:10px;justify-content:space-betw
 .aboutApp dt,.aboutApp p{color:var(--secondary)}
 .aboutApp dd{margin:0;font-weight:600}
 .aboutApp p{font-size:14px;line-height:1.55}
-.aboutApp a{min-height:44px;justify-content:space-between;border-top:1px solid var(--border);color:var(--accent);font-size:14px}
+.aboutApp>a{min-height:44px;justify-content:space-between;border-top:1px solid var(--border);color:var(--accent);font-size:14px}
 #menuPage{padding:22px 28px 28px}
 #menuPage label{display:block;font-weight:600;font-size:14px;margin-bottom:16px}
 #menuPage :is(select,input:not([type=checkbox],[type=radio],[type=file])){display:block;width:100%;border:1px solid var(--border);border-radius:9px;min-height:44px;margin-top:6px;padding:8px 12px;background:var(--bg);font-size:16px;font-weight:400}
@@ -450,8 +450,10 @@ h1{font-size:clamp(27px,8.4vw,36px)}.heading{gap:10px;justify-content:space-betw
 #menuPage .photoRow:after{content:"›";grid-area:1/2/3/3;color:var(--accent);font-size:24px}
 #menuPage .photoPanel form{margin:14px 0}
 #menuPage .photoPanel>small{max-width:none;text-align:center}
-.aboutApp .tmdbNotice{text-align:center}
-.aboutApp .tmdbMark{display:block;margin:0 auto 10px}
+.aboutApp .tmdbCredit{margin:28px 0 20px;text-align:center}
+.aboutApp .tmdbMark{width:fit-content;margin:0 auto}
+#menuPage .aboutApp .tmdbNotice{display:block;margin:8px 0 0;text-wrap:balance}
+.aboutApp .tmdbNotice a{display:inline;color:var(--accent)}
 .photoPanel details{border-top:1px solid var(--border);margin-top:12px}
 .photoPanel summary{padding:12px 0;cursor:pointer;font-weight:600;color:var(--accent)}
 .photoPanel>small>img{display:block;max-width:100%;height:auto;margin:0 auto 10px}

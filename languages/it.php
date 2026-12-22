@@ -1047,6 +1047,6 @@ $lang['CATALOGUE']['purchaseYear'] = "Anno di acquisto";
 $lang['CATALOGUE']['aboutApp'] = "Informazioni su phpDVDProfiler";
 $lang['CATALOGUE']['originalApp'] = "Progetto originale";
 $lang['CATALOGUE']['development'] = "Sviluppi successivi";
-$lang['CATALOGUE']['aiCredit'] = "La modernizzazione usa il vibe coding con il supporto dell’intelligenza artificiale e test del curatore.";
+$lang['CATALOGUE']['aiCredit'] = "La presente versione è stata sviluppata con il vibe coding e il supporto dell’intelligenza artificiale. Il curatore ha eseguito i test.";
 $lang['CATALOGUE']['upstream'] = "Repository di origine";
 $lang['CATALOGUE']['downloads'] = "Versioni e download";

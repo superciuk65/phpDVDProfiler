@@ -2,6 +2,16 @@
 
 This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](https://github.com/superciuk65/phpDVDProfiler/blob/58e8e5c/CHANGES) for earlier releases.
 
+## 1.3.3
+
+- Show a breakdown of unsaved portraits during priority and deep name searches. Separate unconfirmed candidates without photos from confirmed profiles without photos.
+
+- Prioritize missing cast and crew portraits across all owned profiles with five or more appearances per person and group. Serialize pending name-search retries after temporary errors.
+- Parse English and Italian season numbers written as words, complete editions and numbered disc suffixes for TV portrait searches.
+- Recognize TV series and numbered seasons during portrait scans using title, air year and two independent credits. Keep saved TMDB links authoritative.
+- Add an optional browser-local baseline for portrait scans. Scan new or changed owned movies after XML imports, with separate progress for full and incremental scans.
+- Center the English TMDB notice directly below the linked logo in About, link its final word and revise the Italian development credit.
+
 ## 1.3.2
 
 - Restore the original English TMDB attribution in all languages.

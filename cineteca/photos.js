@@ -20,6 +20,7 @@ function missingPhotos(parent,updateToken,formLogin){
  parent.prepend(launch,root);
  const errors={
   expired:tr('Sessione scaduta. Riapri Privacy e accedi di nuovo.','Session expired. Reopen Privacy and sign in again.'),
+  baseline:tr('Base non salvata. Controlla lo spazio nel browser.','Baseline not saved. Check browser storage.'),
   storage:tr('Verifica i permessi della tabella dvd_tmdb_links.','Check dvd_tmdb_links permissions.'),
   key:tr('Controlla la chiave o il token TMDB.','Check your TMDB key or token.'),
   limit:tr('Limite TMDB raggiunto. Riprova più tardi.','TMDB rate limit reached. Try later.'),
@@ -390,7 +391,7 @@ function missingPhotos(parent,updateToken,formLogin){
  async function deepPeople(scope,minimum){
   if(!confirm(tr('Inviare a TMDB i nomi in sospeso e salvare le foto confermate?','Send pending names to TMDB and save confirmed portraits?')))return;
   let stop=false,paused=false,total=0,skipped=0,checked=0,saved=0,retries=0,deferred=0,consecutive=0;
-  let deadline=0,nextStart=0,limit=3,healthy=0,failure=null;
+  let deadline=0,nextStart=0,limit=3,healthy=0,failure=null,inFlight=0;
   const clock=scanClock(()=>{
    const done=checked+skipped+deferred;
    return [done,total-done];
@@ -420,12 +421,14 @@ function missingPhotos(parent,updateToken,formLogin){
    for(let attempt=0;await ready();attempt++){
     while(active()){
      const delay=Math.max(deadline,nextStart)-Date.now();
-     if(delay<=0)break;
-     await new Promise(resolve=>setTimeout(resolve,Math.min(delay,200)));
+     // Retries from workers already running must also respect the reduced limit.
+     if(delay<=0&&inFlight<limit)break;
+     await new Promise(resolve=>setTimeout(resolve,delay>0?Math.min(delay,200):100));
      if(!await ready())return;
     }
     if(!active())return;
     if(values.op==='deep')nextStart=Date.now()+100;
+    inFlight++;
     try{return await request(values)}
     catch(e){
      if(e instanceof TypeError||e instanceof SyntaxError)e=Error('hosting');
@@ -441,7 +444,7 @@ function missingPhotos(parent,updateToken,formLogin){
      deadline=Math.max(deadline,Date.now()+seconds*1000);
      limit=1;healthy=0;
      if(active()){retries++;if(total)paint()}
-    }
+    }finally{inFlight--}
    }
   }
   const pause=node('button',tr('Pausa','Pause')),progress=node('p'),bar=node('progress'),count=node('strong');
@@ -458,7 +461,19 @@ function missingPhotos(parent,updateToken,formLogin){
    if(paused)clock.pause();
    else{clock.resume();wake()}
   };
-  panel.replaceChildren(count,bar,clock.label,progress,pause,back);
+  const outcomes=node('details'),totals=new Map();
+  outcomes.hidden=true;
+  outcomes.append(node('summary',tr('Foto non salvate per motivo','Unsaved portraits by reason')));
+  function recordReason(key){
+   const item=totals.get(key)??{line:node('p'),count:0};
+   if(!totals.has(key)){
+    totals.set(key,item);
+    outcomes.append(item.line);
+   }
+   item.line.textContent=group(reasonLabel(key),String(++item.count));
+   outcomes.hidden=false;
+  }
+  panel.replaceChildren(count,bar,clock.label,progress,pause,back,outcomes);
   clock.resume();
   status.textContent=tr('Conteggio delle voci in coda…','Counting queued entries…');
   const filter={op:'review',bulk:1,kind:scope,min:minimum};
@@ -487,6 +502,7 @@ function missingPhotos(parent,updateToken,formLogin){
        consecutive=0;
        if(++healthy>=20&&limit<3){limit++;healthy=0}
        if(reply.saved)saved++;
+       else if(!reply.skipped)recordReason(reply.reason||'review');
        if(reply.skipped)skipped++;else checked++;
        paint();
       }
@@ -497,8 +513,9 @@ function missingPhotos(parent,updateToken,formLogin){
     if(failure)throw failure;
    }
    if(active())status.textContent=!total?tr('Nessuna voce da esaminare','Nothing queued'):deferred?tr('Ripeti la ricerca per le persone rinviate','Run again for deferred people'):tr('Ricerca completata','Search complete');
-  }catch(e){if(active())status.textContent=errors[e.message]||labels.privacyError}
-  finally{clock.pause();pause.remove();back.hidden=false}
+  }catch(e){
+   if(!stop&&root.open&&root.isConnected)status.textContent=group(errors[e.message]||labels.privacyError,e.http?'HTTP '+e.http:'');
+  }finally{clock.pause();pause.remove();back.hidden=false}
  }
  function connectionTest(parent){
   const result=node('p');
@@ -752,6 +769,20 @@ function missingPhotos(parent,updateToken,formLogin){
   box.append(node('summary',tr('Associa tramite TMDB','Link via TMDB')),field('TMDB',type),field('ID / URL TMDB',input),seasonField,check,result);
   return box;
  }
+ function readBaseline(){
+  try{
+   const data=JSON.parse(localStorage.getItem(resumeKey+'.baseline'));
+   if(Array.isArray(data)&&data.every(value=>/^[a-f0-9]{64}$/.test(value)))return new Set(data);
+  }catch{}
+  return null;
+ }
+ function saveBaseline(stamps){
+  if(!stamps.every(value=>/^[a-f0-9]{64}$/.test(value)))throw Error('service');
+  try{
+   localStorage.setItem(resumeKey+'.baseline',JSON.stringify(stamps));
+   localStorage.removeItem(resumeKey+'.delta');
+  }catch{throw Error('baseline')}
+ }
  function filmHome(){
   panel.replaceChildren();
   status.textContent='';
@@ -761,6 +792,21 @@ function missingPhotos(parent,updateToken,formLogin){
   const start=node('button',tr('Scarica le foto mancanti di cast e troupe per tutti i film','Entire collection · Cast and crew'),'primary');
   start.onclick=()=>filmBatch(null,0);
   panel.append(start);
+  const previous=readBaseline();
+  if(previous){
+   let next=0;
+   try{next=Number(localStorage.getItem(resumeKey+'.delta'))}catch{}
+   const delta=node('button',tr('Solo film nuovi o modificati','New or changed movies only'));
+   if(Number.isSafeInteger(next)&&next>0)delta.textContent+=' · '+tr('Riprendi dal film ','Resume at movie ')+(next+1);
+   else next=0;
+   delta.onclick=()=>filmBatch(null,next,false,null,previous);
+   panel.append(delta);
+  }else panel.append(button(tr('Usa la collezione attuale come base','Use current collection as baseline'),async()=>{
+   if(!confirm(tr('Considerare i film attuali già esaminati in questo browser senza scaricare foto?','Mark current movies as scanned in this browser without downloading photos?')))return;
+   const result=await request({op:'films',bulk:1});
+   saveBaseline(result.items.map(f=>f.stamp));
+   filmHome();
+  }));
   connectionTest(panel);
   addCoverage(panel);
   const ignored=node('div');
@@ -782,6 +828,9 @@ function missingPhotos(parent,updateToken,formLogin){
      ()=>filmBatch(null,0,true,keys.slice(next))));
    }
   }catch{}
+  const priority=node('button',tr('Cerca foto mancanti · Cast e Credits con almeno 5 presenze','Find missing portraits · Cast and crew with 5+ appearances'));
+  priority.onclick=()=>deepPeople('priority',5);
+  panel.append(priority);
   const deep=node('button',tr('Cerca su TMDB i nomi rimasti senza foto','Deep search by person'));
   const scope=node('select');
   scope.add(new Option(tr('Attori e registi','Cast and directors'),'leads'));
@@ -816,8 +865,9 @@ function missingPhotos(parent,updateToken,formLogin){
    });
   };
  }
- function filmBatch(single,offset,deepMovies=false,remaining=null){
-  const checkpointKey=deepMovies?resumeKey+'.deep':resumeKey;
+ function filmBatch(single,offset,deepMovies=false,remaining=null,previous=null){
+  const checkpointKey=deepMovies?resumeKey+'.deep':previous?resumeKey+'.delta':resumeKey;
+  let stamps=null;
   if(!confirm(tr('Inviare a TMDB titoli e anni dei film con foto mancanti e scaricare i ritratti riconosciuti?','Send titles and years for movies missing portraits to TMDB and download matching portraits?')))return;
   const progress=node('progress'),summary=node('p'),current=node('p'),pause=node('button'),review=node('div');
   const back=button(tr('Torna alla ricerca','Back to search'),filmHome);
@@ -989,9 +1039,13 @@ function missingPhotos(parent,updateToken,formLogin){
    }
    try{
     if(!films){
-     const result=await limited({op:deepMovies?'deepFilms':'films',resume:remaining?1:0});
+     const result=await limited({op:deepMovies?'deepFilms':'films',bulk:deepMovies?0:1,resume:remaining?1:0});
      if(!result)return;
      films=result.items;
+     if(!deepMovies){
+      stamps=films.map(f=>f.stamp);
+      if(previous)films=films.filter(f=>!previous.has(f.stamp));
+     }
      const pending=remaining?new Set(remaining):null;
      const skippedProfiles=Object.entries(result.excluded||{}).filter(([key])=>!pending||pending.has(key));
      const manual=skippedProfiles.filter(([,reason])=>reason==='manual').length;
@@ -1080,7 +1134,8 @@ function missingPhotos(parent,updateToken,formLogin){
     }
     done=offset===films.length;
     if(done){
-     current.textContent=tr('Scansione completata','Scan complete');
+     if(stamps)saveBaseline(stamps);
+     current.textContent=previous&&!films.length?tr('Nessun film nuovo o modificato','No new or changed movies'):tr('Scansione completata','Scan complete');
      if(!single)try{
       if(deepMovies)localStorage.removeItem(checkpointKey+'.keys');
       localStorage.removeItem(checkpointKey);

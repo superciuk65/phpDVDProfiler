@@ -87,6 +87,10 @@ verifyPortrait(!in_array('TEST00000001',array_column($scan['items'],'id')) && in
 verifyPortrait(brandPost(200,$a+['op'=>'ignoredMovies'])['items'][0]['id']==='TEST00000001','ignored list');
 brandPost(200,$exclude+['op'=>'restoreMovie']);
 verifyPortrait(in_array('TEST00000001',array_column(brandPost(200,$a+['op'=>'films'])['items'],'id')),'restore movie');
+$snapshot=brandPost(200,$a+['op'=>'films','bulk'=>'1']);
+$stamps=array_column($snapshot['items'],'stamp');
+verifyPortrait(count(array_unique($stamps))===2 && strlen($stamps[0])===64,'distinct portrait stamps');
+verifyPortrait($snapshot['version']===brandPost(200,$a+['op'=>'films','bulk'=>'1'])['version'],'stable portrait stamps');
 verifyPortrait($counts['covered']===1 && $counts['scanned']===2,'namesake coverage');
 $list=$cast+['op'=>'list','q'=>'Ada'];
 $entry=brandPost(200,$list)['present'][0];
