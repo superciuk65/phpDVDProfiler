@@ -2,6 +2,16 @@
 
 This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](https://github.com/superciuk65/phpDVDProfiler/blob/58e8e5c/CHANGES) for earlier releases.
 
+## 1.3.2
+
+- Restore the original English TMDB attribution in all languages.
+- Show people without portraits in manual TMDB searches. Check their credits, link an ID without downloading an image and recheck saved identities in later scans.
+- Show available Latin names and expandable aliases in manual TMDB portrait search. Use the same display name when confirming a download.
+- Prefer Latin spellings supplied by TMDB in portrait reviews and keep alternative spellings under Alias.
+- Preview unique role suggestions with TMDB portraits, aliases and birth years in current and saved reviews. Confirm or dismiss a suggestion inline.
+- Check the TMDB primary name in English alongside aliases for unique role matches. Allow up to 20 extra identity checks for an individual title while keeping the bulk limit at three.
+- Link DVD Profiler profiles to TMDB movies, TV series or individual seasons by ID or URL. Use aggregate credits for TV portraits.
+
 ## 1.3.1
 
 - Order shared review queue writes consistently across movie scans. Retry deadlocked queue upserts up to twice and include numeric database codes in optional private diagnostics.

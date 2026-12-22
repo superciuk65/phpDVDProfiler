@@ -426,6 +426,11 @@ h1{font-size:clamp(27px,8.4vw,36px)}.heading{gap:10px;justify-content:space-betw
 #menuPage .photoPanel article{display:grid;grid-template-columns:clamp(72px,22%,128px) minmax(0,1fr);gap:14px;padding:18px 0;border-bottom:1px solid var(--border);line-height:1.55}
 .photoPanel article img{width:100%;border-radius:8px}
 .photoPanel article a,.photoStatus{color:var(--accent);font-weight:600}
+#menuPage .photoPanel .roleActions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#menuPage .photoPanel .roleActions button{width:auto;margin:0;padding:8px 12px}
+#menuPage .photoPanel .roleActions button:first-child{background:var(--accent);color:white}
+#menuPage .photoPanel .roleActions button:disabled{opacity:.55}
+.photoPanel article>div{overflow-wrap:anywhere}
 #menuPage .photoRow{display:grid;gap:4px}
 #menuPage .photoRow small,.photoPanel>small{max-width:100%;text-align:left;color:var(--secondary)}
 .photoPanel>small{display:block;margin-top:22px}
@@ -462,3 +467,6 @@ h1{font-size:clamp(27px,8.4vw,36px)}.heading{gap:10px;justify-content:space-betw
 
 #menuPage .photoPanel .coverageRow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;font-variant-numeric:tabular-nums}
 #menuPage .photoPanel button.coverageMissing{width:10rem;max-width:100%;margin:0 0 0 auto;min-height:40px;padding:5px 8px;font-size:.875rem;line-height:1.2;font-variant-numeric:tabular-nums}
+
+.photoPanel .photoAbsent{align-self:start;padding:12px 4px;border-radius:8px;background:var(--tint);color:var(--ink);font-size:.85rem;text-align:center}
+.photoPanel .photoAbsent::before{content:"";display:block;width:75%;aspect-ratio:1;margin:0 auto 8px;opacity:.6;background:radial-gradient(circle at 50% 28%,currentColor 23%,transparent 24%),radial-gradient(ellipse 48% 45% at 50% 100%,currentColor 98%,transparent 100%)}

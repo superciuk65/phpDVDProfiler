@@ -52,6 +52,7 @@ function missingPhotos(parent,updateToken,formLogin){
  status.setAttribute('role','status');
  root.append(status,panel);
  const notice=node('small',labels.tmdbNotice);
+ notice.lang='en';
  const logo=node('img');
  Object.assign(logo,{src:'gfx/tmdb-logo.svg',alt:'TMDB',width:136});
  notice.prepend(logo);
@@ -203,6 +204,138 @@ function missingPhotos(parent,updateToken,formLogin){
   image:tr('Immagine non valida','Invalid image'),changed:tr('Profilo cambiato','Changed profile')
  };
  const reasonLabel=key=>key?(reasons[key]||errors[key]||reasons.review):'';
+ // Fetch details only for visible suggestions, never during the film scan.
+ const previews=new Map();
+ let previewTail=Promise.resolve();
+ function latinName(value){
+  return !!value&&/\p{Script=Latin}/u.test(value)&&!/[\p{L}]/u.test(value.replace(/\p{Script=Latin}/gu,''));
+ }
+ function reviewHint(p){
+  if(p.reason==='role'&&p.suggestion)return '';
+  return p.hint!==p.name&&latinName(p.hint)?p.hint:'';
+ }
+ function whenVisible(card,load){
+  if(typeof IntersectionObserver==='undefined')load();
+  else{
+   const observer=new IntersectionObserver(entries=>{
+    if(!card.isConnected||entries.some(e=>e.isIntersecting)){
+     observer.disconnect();
+     if(card.isConnected)load();
+    }
+   },{root});
+   observer.observe(card);
+  }
+ }
+ function searchName(c,selected,card,img,link,aliases){
+  const names=new Set([c.name,c.original].filter(Boolean));
+  function display(data){
+   if(data){
+    if(data.name)names.add(data.name);
+    for(const alias of data.aliases)if(alias)names.add(alias);
+   }
+   const primary=[...names].find(latinName)||c.name;
+   img.alt=primary;
+   link.textContent=primary+' ↗';
+   const other=[...names].filter(name=>name!==primary);
+   aliases.hidden=!other.length;
+   aliases.replaceChildren(node('summary','Alias · '+other.length),node('div',other.join(' · ')));
+   return primary;
+  }
+  if(latinName(display()))return;
+  const cached=previews.get(selected.ref);
+  if(cached?.id===c.id&&cached.image===c.image){display(cached);return}
+  whenVisible(card,()=>{
+   previewTail=previewTail.then(async()=>{
+    if(!card.isConnected||!root.open)return;
+    try{
+     const data=await request({...selected,op:'spellings'});
+     if(card.isConnected)display(data);
+    }catch{
+     // Keep the search result usable if optional details are unavailable.
+    }
+   });
+  });
+ }
+ function reviewRow(p,caption,finish){
+  const row=node('div');
+  let searchName=latinName(p.hint)?p.hint:p.name;
+  const manual=button(caption,()=>select({...p,hint:searchName},p.kind,row,()=>finish(true)));
+  manual.className='photoRow';
+  row.append(manual);
+  if(p.reason!=='role'||!p.suggestion){
+   if(p.hint&&p.hint!==p.name&&!latinName(p.hint)){
+    const original=node('details');
+    original.append(node('summary','TMDB'),node('div',p.hint));
+    row.append(original);
+   }
+   return row;
+  }
+  const target={ref:p.ref,person:p.person,kind:p.kind,candidate:p.suggestion};
+  const card=node('article'),img=node('img'),info=node('div'),out=node('div',null,'photoOutcome');
+  out.setAttribute('role','status');
+  img.alt=searchName;
+  img.referrerPolicy='no-referrer';
+  const save=button(tr('Conferma e salva','Confirm and save'),async()=>{
+   try{
+    if(!img.naturalWidth)throw Error('image');
+    const reply=await request({...target,op:'roleSave',image:img.dataset.path});
+    if(reply.namesakes){out.textContent=errors.ambiguous;return}
+    if(!reply.saved)throw Error('changed');
+    previews.delete(p.ref);
+    row.remove();
+    finish(true);
+    return tr('Salvata ','Saved ')+reply.saved+(reply.linked===false?' · '+errors.storage:'');
+   }catch(e){out.textContent=errors[e.message]||labels.privacyError}
+  });
+  save.disabled=true;
+  const ignore=button(tr('Ignora','Ignore'),async()=>{
+   try{
+    await request({...target,op:'roleIgnore'});
+    previews.delete(p.ref);
+    row.remove();
+    finish(false);
+   }catch(e){out.textContent=errors[e.message]||labels.privacyError}
+  });
+  const actions=node('div',null,'roleActions');
+  actions.append(save,ignore);
+  const names=node('div',labels.LOADING);
+  info.append(names,actions,out);
+  card.append(img,info);
+  row.append(card);
+  const load=()=>{previewTail=previewTail.then(async()=>{
+   if(!card.isConnected||!root.open)return;
+   try{
+    let data=previews.get(p.ref);
+    if(data?.id!==p.suggestion){
+     data={...await request({...target,op:'rolePreview'}),id:p.suggestion};
+     if(previews.size>=120)previews.delete(previews.keys().next().value);
+     previews.set(p.ref,data);
+    }
+    const spellings=[...new Set([data.name,p.hint,...data.aliases].filter(Boolean))];
+    const latin=spellings.find(latinName);
+    const display=latin||data.name||p.hint||'TMDB #'+data.id;
+    searchName=latin||p.name;
+    img.alt=display;
+    const link=node('a',group(display,data.year||'')+' ↗');
+    Object.assign(link,{href:'https://www.themoviedb.org/person/'+data.id,target:'_blank',rel:'noopener noreferrer'});
+    names.replaceChildren(link);
+    const aliases=spellings.filter(a=>a!==display);
+    if(aliases.length){
+     const details=node('details');
+     details.append(node('summary','Alias · '+aliases.length),node('div',aliases.join(' · ')));
+     names.append(details);
+    }
+    const conflict=p.year&&data.year&&p.year!==data.year;
+    if(conflict)out.textContent=tr('Anno diverso','Year mismatch')+' · DVD Profiler '+p.year;
+    img.onload=()=>{save.disabled=!!conflict};
+    img.onerror=()=>{out.textContent=errors.image};
+    img.dataset.path=data.image;
+    img.src='https://image.tmdb.org/t/p/w185'+data.image;
+   }catch(e){names.textContent=errors[e.message]||labels.privacyError}
+  })};
+  whenVisible(card,load);
+  return row;
+ }
  async function savedPage(after=0,q=''){
   const page=await request({op:'review',after,q});
   const filter=node('select');
@@ -212,8 +345,7 @@ function missingPhotos(parent,updateToken,formLogin){
   filter.onchange=()=>run(()=>savedPage(0,filter.value));
   panel.replaceChildren(button('‹ '+title,filmHome),field(tr('Motivo','Reason'),filter));
   for(const p of page.items){
-   const row=button(group(p.name,p.titles[0],reasonLabel(p.reason),p.hint),()=>select(p,p.kind,row));
-   panel.append(row);
+   panel.append(reviewRow(p,group(p.name,p.titles[0],reasonLabel(p.reason),reviewHint(p)),()=>{}));
   }
   if(!page.items.length)panel.append(node('p',tr('Nessuna verifica in questa pagina','No reviews on this page')));
   if(after)panel.append(button(tr('Prima pagina','First page'),()=>savedPage(0,q)));
@@ -577,25 +709,47 @@ function missingPhotos(parent,updateToken,formLogin){
  }
  function movieLink(film){
   const box=node('details'),input=node('input'),result=node('div');
-  Object.assign(input,{type:'text',inputMode:'numeric',maxLength:9,placeholder:'ID TMDB'});
+  const type=node('select'),season=node('input');
+  type.add(new Option(tr('Film','Movie'),'movie'));
+  type.add(new Option(tr('Serie TV','TV series'),'tv'));
+  Object.assign(input,{type:'text',maxLength:500,placeholder:'ID / URL TMDB'});
+  Object.assign(season,{type:'text',inputMode:'numeric',maxLength:4});
+  const seasonField=field(tr('Stagione (facoltativa)','Season (optional)'),season);
+  let revision=0;
+  function refresh(){
+   revision++;
+   result.replaceChildren();
+   seasonField.hidden=type.value!=='tv';
+  }
+  input.oninput=()=>{
+   const match=input.value.trim().match(/^https?:\/\/(?:www\.)?themoviedb\.org\/(movie|tv)\/([1-9]\d{0,8})(?:-[^/?#\s]+)?(?:\/season\/(0|[1-9]\d{0,3}))?\/?(?:[?#].*)?$/i);
+   if(match&&(!match[3]||match[1].toLowerCase()==='tv')){
+    type.value=match[1].toLowerCase();
+    input.value=match[2];
+    season.value=match[3]||'';
+   }
+   refresh();
+  };
+  type.onchange=season.oninput=refresh;
+  refresh();
   const check=button(tr('Verifica ID','Check ID'),async()=>{
    result.replaceChildren();
-   const candidate=input.value.trim();
-   if(!/^[1-9][0-9]{0,8}$/.test(candidate))return tr('Inserisci un ID numerico.','Enter a numeric ID.');
-   const target={film:film.id,candidate};
+   const version=revision,candidate=input.value.trim(),number=type.value==='tv'?season.value.trim():'';
+   if(!/^[1-9][0-9]{0,8}$/.test(candidate)||number&&!/^(0|[1-9]\d{0,3})$/.test(number))return tr('ID, URL o stagione non validi.','Invalid ID, URL or season.');
+   const target={film:film.id,candidate,media:type.value+(number?'/'+number:'')};
    const data=await request({...target,op:'previewMovie'});
-   const title=group(data.title,data.original!==data.title?data.original:'',data.date);
+   if(version!==revision)return;
+   const title=group(type.selectedOptions[0].text,number,data.title,data.original!==data.title?data.original:'',data.date);
    const link=node('a',title+' ↗');
-   Object.assign(link,{href:'https://www.themoviedb.org/movie/'+candidate,target:'_blank',rel:'noopener noreferrer'});
+   Object.assign(link,{href:'https://www.themoviedb.org/'+type.value+'/'+candidate+(number?'/season/'+number:''),target:'_blank',rel:'noopener noreferrer'});
    const apply=button(tr('Conferma associazione','Confirm match'),async()=>{
     if(!confirm(group(film.title,film.id)+' → '+title+' (#'+candidate+')?'))return;
     await request({...target,op:'linkMovie',ticket:data.ticket});
-    result.replaceChildren(node('p',tr('Film associato. Ripeti la scansione del film per le foto.','Movie linked. Scan the movie again for portraits.')));
+    result.replaceChildren(node('p',tr('Associazione salvata. Ripeti la scansione.','Match saved. Scan again.')));
    });
-   result.append(link,node('p',data.current?tr('ID precedente ','Previous ID ')+data.current:''),apply);
+   result.append(link,node('p',data.current?tr('ID precedente ','Previous ID ')+data.currentMedia+' #'+data.current:''),apply);
   });
-  input.oninput=()=>result.replaceChildren();
-  box.append(node('summary',tr('Associa tramite ID film TMDB','Link by TMDB movie ID')),field('ID TMDB',input),check,result);
+  box.append(node('summary',tr('Associa tramite TMDB','Link via TMDB')),field('TMDB',type),field('ID / URL TMDB',input),seasonField,check,result);
   return box;
  }
  function filmHome(){
@@ -724,9 +878,11 @@ function missingPhotos(parent,updateToken,formLogin){
    body.replaceChildren();
    if(!box.open||running)return;
    for(const {p,reason} of entries.values()){
-    const row=button(group(p.name,p.titles[0],reason),()=>select(p,p.kind,row,()=>{savedRefs.add(p.ref);clearRow(p);saved++;paint()}));
-    row.className='photoRow';
-    body.append(row);
+    body.append(reviewRow(p,group(p.name,p.titles[0],reason),wasSaved=>{
+     if(wasSaved){savedRefs.add(p.ref);saved++}
+     clearRow(p);
+     paint();
+    }));
     if(body.childElementCount===limit)break;
    }
    if(entries.size>limit)body.append(button(tr('Mostra altri','Show more'),()=>{bucket.limit+=60;render(bucket)}));
@@ -885,7 +1041,7 @@ function missingPhotos(parent,updateToken,formLogin){
      if(data.unmatched||data.missingRecord)singleIssue(film,data.items);
      else for(const p of data.items){
       if(p.ticket)jobs.push(p);
-      else check(p,group(reasonLabel(p.reason),p.hint||''),p.state);
+      else check(p,group(reasonLabel(p.reason),reviewHint(p)),p.state);
      }
      const jobCount=jobs.length;
      let processed=0;
@@ -1156,13 +1312,14 @@ function missingPhotos(parent,updateToken,formLogin){
    run(async()=>{
     choices.replaceChildren();
     const data=await request({...target,op:'search',q:input.value.trim()});
-    if(!data.items.length)choices.append(node('p',tr('Nessun ritratto trovato. Prova un altro nome.','No photos. Try another spelling.')));
+    if(!data.items.length)choices.append(node('p',tr('Nessun risultato','No results')));
     for(const c of data.items){
      const card=node('article'),img=node('img'),info=node('div'),details=node('div');
      img.alt=c.name;
      img.loading='lazy';
      img.referrerPolicy='no-referrer';
-     img.src='https://image.tmdb.org/t/p/w185'+c.image;
+     const portrait=c.image?img:node('div',tr('Foto non disponibile','Photo unavailable'),'photoAbsent');
+     if(c.image)img.src='https://image.tmdb.org/t/p/w185'+c.image;
      const link=node('a',c.name+' ↗');
      Object.assign(link,{href:'https://www.themoviedb.org/person/'+c.id,target:'_blank',rel:'noopener noreferrer'});
      const selected={...target,candidate:c.id,image:c.image};
@@ -1173,18 +1330,42 @@ function missingPhotos(parent,updateToken,formLogin){
       if(entry.year&&check.year&&+year!==entry.year)birth.append(' ≠ '+entry.year);
       const matches=node('div',tr('Titoli in comune','Matching titles')+' · '+check.matches.length);
       for(const title of check.matches)matches.append(node('div','✓ '+title));
+      if(!c.image){
+       const outcome=node('div',null,'photoOutcome');
+       outcome.setAttribute('role','status');
+       const linkOnly=button(tr('Associa solo ID TMDB','Link TMDB ID only'),async()=>{
+        if(!confirm(img.alt+' (TMDB #'+c.id+') → '+entry.name+'?'))return;
+        try{
+         const reply=await request({...selected,op:'linkPerson',ticket:check.ticket});
+         if(!reply.linked)throw Error('storage');
+         outcome.textContent=tr('ID associato. Nessuna foto salvata.','ID linked. No photo saved.')+' #'+c.id;
+         linkOnly.disabled=true;
+        }catch(e){outcome.textContent=errors[e.message]||labels.privacyError}
+       });
+       linkOnly.className='primary';
+       linkOnly.disabled=!check.ticket||!!(entry.year&&check.year&&+check.year!==entry.year);
+       const local=button(tr('Carica foto dal dispositivo','Upload photo from device'),()=>{
+        upload.open=true;
+        upload.scrollIntoView({block:'center'});
+       });
+       details.replaceChildren(birth,matches,linkOnly,local,outcome);
+       details.scrollIntoView({block:'nearest'});
+       return;
+      }
       const save=saveAction(tr('Scarica e associa','Download and assign'),async()=>{
        if(!img.naturalWidth)throw Error('image');
-       if(!confirm(c.name+' (TMDB #'+c.id+') → '+entry.filename+'?'))return;
+       if(!confirm(img.alt+' (TMDB #'+c.id+') → '+entry.filename+'?'))return;
        return {...selected,op:'save'};
       });
       save.className='primary';
       details.replaceChildren(birth,matches,save);
       details.scrollIntoView({block:'nearest'});
      });
-     info.append(link,node('div',c.known.join(' · ')),inspect,details);
-     card.append(img,info);
+     const aliases=node('details');
+     info.append(link,aliases,node('div',c.known.join(' · ')),inspect,details);
+     card.append(portrait,info);
      choices.append(card);
+     searchName(c,selected,card,img,link,aliases);
     }
    });
   };

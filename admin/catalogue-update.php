@@ -54,7 +54,7 @@ if ($catalogueRoute === 'upload') {
 $catalogueSource = $_POST['source'] ?? '';
 if (!in_array($catalogueSource, ['settingsLogout','photos','device','server','privacyRead','privacySave','privacyRestore',
     'brandIcon','brandRead','brandSave','brandRestore'], true)) catalogueReject(400);
-$photoInput = array_intersect_key($_POST, array_flip(['op','resume','batch','film','ticket','kind','bulk','after','min','q','person','ref','candidate','image']));
+$photoInput = array_intersect_key($_POST, array_flip(['op','resume','batch','film','ticket','kind','bulk','after','min','q','person','ref','candidate','media','image']));
 $privacyInput = $_POST['visibility'] ?? null;
 // Appearance fields stay out of the global request extractor.
 $brandInput = ['format'=>$_POST['format'] ?? null, 'reset'=>$_POST['reset_icon'] ?? null, 'name'=>$_POST['brand_name'] ?? null, 'logo'=>$_POST['brand_logo'] ?? null,
