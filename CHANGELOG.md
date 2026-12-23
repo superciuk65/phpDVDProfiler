@@ -2,6 +2,10 @@
 
 This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](https://github.com/superciuk65/phpDVDProfiler/blob/58e8e5c/CHANGES) for earlier releases.
 
+## Unreleased
+
+- Install the catalogue as an app on iPad, iPhone and other devices. It has its own icon, uses the configured site name, opens without browser toolbars and includes a reload button.
+
 ## 1.3.3
 
 - Show a breakdown of unsaved portraits during priority and deep name searches. Separate unconfirmed candidates without photos from confirmed profiles without photos.

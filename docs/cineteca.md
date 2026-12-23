@@ -232,6 +232,12 @@ Grid, list and cover galleries show the format after the genre on the line below
 
 In griglia, in lista e nelle gallerie il formato, se disponibile, compare dopo il genere nella riga sotto il titolo anche senza banner. In Preferenze utente, togli la spunta a Tipo di supporto per nascondere il formato in questo browser. L’opzione è attiva per impostazione predefinita. Cineteca usa i banner grafici locali per le edizioni HD, compresi Blu-ray e 4K UHD combinati. Fronte e retro seguono separatamente le impostazioni MediaBanners importate. Se il banner è già stampato sulla copertina, disattivalo in DVD Profiler. Auto e Automatic seguono le regole esistenti per custodie e sovracopertine. Per rispettare l’XML mantieni `$AddBannerOnThumbnails = 0;` durante l’importazione e `$AddHDLogos = true;` per la visualizzazione. Reimporta i profili modificati. Se un vecchio import ha memorizzato Auto come disattivato, può servire un’importazione completa. Le bandiere indicano paesi di produzione, paese di distribuzione, audio e sottotitoli. Se manca la bandiera resta il testo.
 
+## Install as an app / Installare come app
+
+On iPad or iPhone, open the catalogue in Safari, choose Share, then **Add to Home Screen**. Leave **Open as Web App** on if shown. The icon opens the catalogue without browser toolbars and uses the site name set under Appearance. Preferences and sign-ins are separate from Safari. The app reads the live site, so the server must be running and reachable. It does not store the collection offline.
+
+Su iPad o iPhone apri il catalogo in Safari, scegli Condividi, poi **Aggiungi alla schermata Home**. Se compare **Apri come app web**, lasciala attiva. L’icona apre il catalogo senza le barre del browser e usa il nome del sito impostato in Aspetto. Preferenze e accessi sono separati da Safari. L’app legge il sito in tempo reale, quindi il server deve essere acceso e raggiungibile. Non conserva la raccolta per l’uso senza rete.
+
 ## Optional portrait search
 
 See [Missing photos with TMDB / Foto mancanti](tmdb.md) for administrator setup and testing.

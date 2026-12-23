@@ -25,7 +25,8 @@ const paths = {
  grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
  list:'M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11',
  table:'M3 4h18v16H3zM3 9h18M3 14.5h18M10 9v11',
- close:'M6 6l12 12M6 18 18 6'
+ close:'M6 6l12 12M6 18 18 6',
+ refresh:'M20 5v5h-5M20 10a8.5 8.5 0 1 0 .5 4'
 };
 function icon(key) {
  return '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[key]+'"/></svg>';
@@ -45,11 +46,14 @@ function setting(key,value) {
 }
 function theme(dark) {
  document.documentElement.classList.toggle('dark',dark);
+ // The installed app paints the system status bar with this colour.
+ document.querySelector('meta[name="theme-color"]').content=dark?'#242525':'#ffffff';
  $('theme').innerHTML=icon(dark?'sun':'moon');
  $('theme').title=dark?labels.light:labels.dark;
  $('theme').setAttribute('aria-label',$('theme').title);
 }
 theme(setting('theme')==='dark');
+$('refresh').onclick=()=>location.reload();
 $('theme').onclick=()=>{
  const dark=!document.documentElement.classList.contains('dark');
  theme(dark);

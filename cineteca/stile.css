@@ -29,7 +29,10 @@ nav button[aria-current=page]:after{content:"";position:absolute;inset:auto 0 0;
 .boxLink{display:block;font-size:13px;margin-top:5px}
 @media(max-width:1050px){#admin span{display:none}}
 
-#theme{width:44px;border:1px solid var(--border);border-radius:50%}
+#theme,#refresh{width:44px;border:1px solid var(--border);border-radius:50%}
+/* An installed app has no browser toolbar, so it needs its own reload button. */
+#refresh{display:none}
+@media(display-mode:standalone){#refresh{display:flex}}
 .heading{gap:16px;margin:39px 0 25px;flex-wrap:wrap}
 .shelves{display:flex;margin-left:auto;padding:3px;background:var(--soft);border-radius:var(--radius)}
 .shelves a{padding:0 15px;min-height:44px;font-size:14px;font-weight:600;color:var(--secondary);border-radius:8px}
@@ -146,6 +149,7 @@ h1{font-size:clamp(27px,8.4vw,36px)}.heading{gap:10px;justify-content:space-betw
 .list .tile{gap:10px}.list .poster{width:55px}
 #info{display:block;padding:24px}#info .poster{width:46%;margin:0 auto 20px}.description h2{padding:0;font-size:32px}
 }
+@media(max-width:700px) and (display-mode:standalone){#refresh{border:0}.brand{max-width:calc(100% - 170px)}}
 @media(max-width:370px){.order i{display:none}.order select{padding-left:5px}.toolbar{gap:6px}#filters{padding:0 6px}.switch button{width:34px}}
 #detail{overflow:hidden}
 #info{max-height:90dvh;overflow:auto}
