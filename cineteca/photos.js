@@ -162,8 +162,21 @@ function missingPhotos(parent,updateToken,formLogin){
  filters.append(field(tr('Gruppo','Group'),kind),field(tr('Numero minimo di film in collezione','Minimum titles'),min),
   field(tr('Nome in DVD Profiler','DVD Profiler name'),name),node('button',tr('Cerca in collezione','Find missing photos'),'primary'));
  name.placeholder=tr('Nome o cognome','First or last name');
+ function photoSection(text){
+  const section=node('section',null,'photoSection');
+  section.append(node('h3',text));
+  return section;
+ }
+ function photoTools(parent){
+  const tools=photoSection(tr('Copertura e connessione','Coverage and connection'));
+  addCoverage(tools);
+  connectionTest(tools);
+  parent.append(tools);
+ }
  const list=node('div');
- list.append(filters,results);
+ const manual=photoSection(tr('Ricerca per persona','Search by person'));
+ manual.append(filters,results);
+ list.append(manual);
  filters.onsubmit=e=>{e.preventDefault();run(()=>load())};
  async function load(after=0){
   const filter={kind:kind.value,min:min.value,q:name.value.trim()};
@@ -463,7 +476,7 @@ function missingPhotos(parent,updateToken,formLogin){
   };
   const outcomes=node('details'),totals=new Map();
   outcomes.hidden=true;
-  outcomes.append(node('summary',tr('Foto non salvate per motivo','Unsaved portraits by reason')));
+  outcomes.append(node('summary',tr('Motivi foto non salvate','Unsaved portraits by reason')));
   function recordReason(key){
    const item=totals.get(key)??{line:node('p'),count:0};
    if(!totals.has(key)){
@@ -791,7 +804,12 @@ function missingPhotos(parent,updateToken,formLogin){
   form.append(field(tr('Singolo film','Single movie'),query),node('button',tr('Cerca in collezione','Search collection')));
   const start=node('button',tr('Scarica le foto mancanti di cast e troupe per tutti i film','Entire collection · Cast and crew'),'primary');
   start.onclick=()=>filmBatch(null,0);
-  panel.append(start);
+  const collection=photoSection(tr('Scansione della collezione','Collection scan'));
+  const movies=photoSection(tr('Ricerca per film','Search by movie'));
+  const frequent=photoSection(tr('Ricerca prioritaria','Priority search'));
+  const pending=photoSection(tr('Ricerca approfondita','Deep search'));
+  const review=photoSection(tr('Verifica e caricamento manuale','Review and manual upload'));
+  collection.append(start);
   const previous=readBaseline();
   if(previous){
    let next=0;
@@ -800,37 +818,37 @@ function missingPhotos(parent,updateToken,formLogin){
    if(Number.isSafeInteger(next)&&next>0)delta.textContent+=' · '+tr('Riprendi dal film ','Resume at movie ')+(next+1);
    else next=0;
    delta.onclick=()=>filmBatch(null,next,false,null,previous);
-   panel.append(delta);
-  }else panel.append(button(tr('Usa la collezione attuale come base','Use current collection as baseline'),async()=>{
+   collection.append(delta);
+  }else collection.append(button(tr('Usa la collezione attuale come base','Use current collection as baseline'),async()=>{
    if(!confirm(tr('Considerare i film attuali già esaminati in questo browser senza scaricare foto?','Mark current movies as scanned in this browser without downloading photos?')))return;
    const result=await request({op:'films',bulk:1});
    saveBaseline(result.items.map(f=>f.stamp));
    filmHome();
   }));
-  connectionTest(panel);
-  addCoverage(panel);
+  movies.append(form,hits);
   const ignored=node('div');
-  panel.append(button(tr('Profili ignorati','Ignored profiles'),async()=>{
+  const ignoredButton=button(tr('Profili ignorati','Ignored profiles'),async()=>{
    const {items}=await request({op:'ignoredMovies'});
    hits.replaceChildren();
    ignored.replaceChildren();
    if(!items.length)ignored.append(node('p',tr('Nessun risultato','No results')));
    for(const film of items)ignored.append(node('p',group(film.title,film.productionyear,film.id)),ignoreControl(film));
-  }),ignored);
+  });
   const retry=node('button',tr('Cerca di nuovo i film non riconosciuti da TMDB','Retry unidentified movies'));
   retry.onclick=()=>filmBatch(null,0,true);
+  movies.append(retry);
   try{
    const keys=JSON.parse(localStorage.getItem(resumeKey+'.deep.keys'));
    const next=Number(localStorage.getItem(resumeKey+'.deep'));
    if(Array.isArray(keys)&&Number.isSafeInteger(next)&&next>=0&&next<keys.length&&
       keys.every(key=>typeof key==='string'&&/^[a-f0-9]{64}$/.test(key))){
-    panel.append(button(tr('Riprendi film non riconosciuti','Resume unidentified movies')+' · '+next+' / '+keys.length,
+    movies.append(button(tr('Riprendi film non riconosciuti','Resume unidentified movies')+' · '+next+' / '+keys.length,
      ()=>filmBatch(null,0,true,keys.slice(next))));
    }
   }catch{}
   const priority=node('button',tr('Cerca foto mancanti · Cast e Credits con almeno 5 presenze','Find missing portraits · Cast and crew with 5+ appearances'));
   priority.onclick=()=>deepPeople('priority',5);
-  panel.append(priority);
+  frequent.append(priority);
   const deep=node('button',tr('Cerca su TMDB i nomi rimasti senza foto','Deep search by person'));
   const scope=node('select');
   scope.add(new Option(tr('Attori e registi','Cast and directors'),'leads'));
@@ -839,15 +857,20 @@ function missingPhotos(parent,updateToken,formLogin){
   minimum.add(new Option(tr('Tutti, anche con un solo film','Everyone, including single credits'),'1'));
   for(const n of [2,3,5,10])minimum.add(new Option(tr('Almeno ','At least ')+n+tr(' film',' movies'),String(n)));
   deep.onclick=()=>deepPeople(scope.value,minimum.value);
-  panel.append(button(tr('Controlla le foto da associare a mano','Saved reviews'),()=>savedPage()),retry,field(tr('Chi includere nella ricerca per nome','Deep search'),scope),field(tr('Presenze in collezione','Collection appearances'),minimum),deep);
+  review.append(button(tr('Controlla le foto da associare a mano','Saved reviews'),()=>savedPage()));
+  pending.append(field(tr('Chi includere nella ricerca per nome','Deep search'),scope),field(tr('Presenze in collezione','Collection appearances'),minimum),deep);
   let checkpoint=0;
   try{checkpoint=Number(localStorage.getItem(resumeKey))}catch{}
   if(Number.isSafeInteger(checkpoint)&&checkpoint>0){
    const resume=node('button',tr('Riprendi dal film ','Resume at movie ')+(checkpoint+1));
    resume.onclick=()=>filmBatch(null,checkpoint);
-   panel.append(resume);
+   collection.append(resume);
   }
-  panel.append(form,hits,button(tr('Cerca una persona o carica una foto','Search by person'),()=>panel.replaceChildren(list)));
+  movies.append(ignoredButton,ignored);
+  review.append(button(tr('Cerca una persona o carica una foto','Search by person'),()=>panel.replaceChildren(list)));
+  panel.append(collection,movies,frequent,pending,review);
+  photoTools(panel);
+  root.scrollTop=0;
   form.onsubmit=e=>{
    e.preventDefault();
    run(async()=>{
@@ -1157,7 +1180,7 @@ function missingPhotos(parent,updateToken,formLogin){
  if($('photoScript').dataset.bulk==='1'){
   list.prepend(button('‹ '+tr('Ricerca per film','Search by movie'),filmHome));
   filmHome();
- }else{panel.append(list);connectionTest(list);addCoverage(list)}
+ }else{panel.append(list);photoTools(list)}
  function batch(filter){
   if(!confirm(tr('Inviare a TMDB i nomi senza foto e scaricare le corrispondenze affidabili?','Send missing names to TMDB and download confident matches?')))return;
   const pause=node('button'),bar=node('progress'),summary=node('p'),review=node('div');

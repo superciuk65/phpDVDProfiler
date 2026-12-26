@@ -6,11 +6,13 @@ The installer requires PHP 8.2 or newer. The test suite runs on PHP 8.2, with ad
 
 ## Getting Started
 
-**1.3.3** uses a single catalogue at `index.php`. The [legacy-final snapshot](https://github.com/superciuk65/phpDVDProfiler/tree/legacy-final) preserves the last dual-interface version, RC7. See the [settings inventory](docs/legacy-settings.md) for historical options.
+**1.3.4** uses a single catalogue at `index.php`. The [legacy-final snapshot](https://github.com/superciuk65/phpDVDProfiler/tree/legacy-final) preserves the last dual-interface version, RC7. See the [settings inventory](docs/legacy-settings.md) for historical options.
 
 [Installation in English](docs/installation-en.md) · [Installazione in italiano](docs/installation-it.md) · [Changelog](CHANGELOG.md) · [Published releases](https://github.com/superciuk65/phpDVDProfiler/releases)
 
-**New in 1.3.3** — Scan new or changed profiles, match TV seasons automatically and prioritize missing portraits for cast and crew with five or more appearances. Name searches now summarize why portraits were left unsaved.
+**New in 1.3.4** — Find multiple editions in the catalogue and switch between them in film details. Photo Manager controls are grouped by task.
+
+**Introduced in 1.3.3** — Scan new or changed profiles, match TV seasons automatically and prioritize missing portraits for cast and crew with five or more appearances. Name searches now summarize why portraits were left unsaved.
 
 **Introduced in 1.3.2** — Link movies, series and seasons by TMDB ID or URL. Review portrait suggestions and save an ID even when no photo is available. See the [photo manager guide](docs/tmdb.md).
 
@@ -20,7 +22,7 @@ The installer requires PHP 8.2 or newer. The test suite runs on PHP 8.2, with ad
 
 **Catalogue** — Browse a compact table, choose its columns and group titles by month. Administrators can customise the header, upload [format icons](gfx/formats/README.md) and make purchase dates public independently of prices. Dates stay private by default.
 
-**Remote hosting** — Follow the [English instructions](docs/installation-en.md#remote-hosting) or [guida italiana](docs/installation-it.md#hosting-remoto). The [full ZIP](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.3.3/phpDVDProfiler-1.3.3.zip) supports local and remote installation. The remote wizard requires HTTPS and a temporary file created through the hosting panel. Existing sites should skip setup.
+**Remote hosting** — Follow the [English instructions](docs/installation-en.md#remote-hosting) or [guida italiana](docs/installation-it.md#hosting-remoto). The [full ZIP](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.3.4/phpDVDProfiler-1.3.4.zip) supports local and remote installation. The remote wizard requires HTTPS and a temporary file created through the hosting panel. Existing sites should skip setup.
 
 Use a clean application directory to upgrade from RC7. Extracting over an old tree leaves retired PHP pages accessible. Preserve private configuration and user artwork as described in the installation guide.
 
@@ -48,3 +50,9 @@ The current modernization of phpDVDProfiler uses a collaborative approach often 
 ## License
 
 No idea what the original license was (couldn't find it in the code). At least the gallery code from Thomas Fintzel allows any modification / redistribution / etc. as long as the copyright is there. As for my own modifications and contributions, do whatever you like with them.
+
+### Other editions in your collection
+
+In the catalogue filters, select **Editions owned → 2+** to find possible matches. Open **Other editions in your collection** in a profile to compare formats and follow a link to another edition. Box sets stay grouped in the catalogue. Open the film inside the box to compare it with standalone releases.
+
+Only visible, owned profiles in the current shelf are compared. The comparison checks the production year and a matching title or original title. Conflicting original titles or directors rule out a match. If only one profile has the Television genre, both must have the same displayed title and the same known director. Missing credits can make results uncertain. No profiles are merged or changed, and no external service is contacted.

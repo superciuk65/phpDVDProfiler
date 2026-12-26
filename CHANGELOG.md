@@ -2,6 +2,12 @@
 
 This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](https://github.com/superciuk65/phpDVDProfiler/blob/58e8e5c/CHANGES) for earlier releases.
 
+## 1.3.4
+
+- Allow TV movies to match across inconsistent Television genre tags when title, production year and director agree.
+- Compare visible owned editions in film details and filter the catalogue for titles with multiple editions. Include individual films within box sets.
+- Group Photo Manager controls by task and clarify the Italian outcome heading.
+
 ## 1.3.3
 
 - Show a breakdown of unsaved portraits during priority and deep name searches. Separate unconfirmed candidates without photos from confirmed profiles without photos.

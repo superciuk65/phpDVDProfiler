@@ -511,7 +511,7 @@ if (isset($_GET['catalogo'])) {
     $sortColumns = $canSeeDate ? ",CASE WHEN collectiontype='owned' AND purchasedate>0 THEN purchasedate END AS purchasedate" : '';
     if ($canSortReview) $sortColumns .= ',reviewfilm';
     if ($shelf === 'wishlist') $sortColumns .= ',wishpriority';
-    $films = libraryRows("SELECT released $sortColumns,id,title,originaltitle,description,rating,ratingsystem,productionyear,primegenre,primedirector,countryoforigin,countryoforigin2,countryoforigin3,
+    $films = libraryRows("SELECT released $sortColumns,(d.collectiontype='owned') AS ownedProfile,id,title,originaltitle,description,rating,ratingsystem,productionyear,primegenre,primedirector,countryoforigin,countryoforigin2,countryoforigin3,
         builtinmediatype,custommediatype,mediabannerfront,mediabannerback,runningtime,collectionnumber,COALESCE(countas,1) AS countas $supplier FROM $DVD_TABLE d
         WHERE $whereVisible ORDER BY sorttitle,title,id");
     foreach ($films as &$film) {
@@ -671,11 +671,11 @@ $t = static fn($key) => catalogueHtml($labels[$key]);
 <html lang="<?= catalogueHtml($pageLanguage) ?>"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= $siteHeading === $siteBrand ? $siteHeading : $siteHeading.' · '.$siteBrand ?></title>
-<link rel="stylesheet" href="cineteca/stile.css?v=132about1">
+<link rel="stylesheet" href="cineteca/stile.css?v=editions1">
 <script type="application/json" id="catalogueLabels"><?= json_encode($labels, JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE) ?></script>
-<script defer src="cineteca/app.js?v=names7"></script>
+<script defer src="cineteca/app.js?v=editions2"></script>
 <?php if ($photosEnabled): ?>
-<script defer id="photoScript" data-bulk="<?= defined('PHPDVD_TMDB_BULK') && PHPDVD_TMDB_BULK===true ? 1 : 0 ?>" src="cineteca/photos.js?v=133"></script>
+<script defer id="photoScript" data-bulk="<?= defined('PHPDVD_TMDB_BULK') && PHPDVD_TMDB_BULK===true ? 1 : 0 ?>" src="cineteca/photos.js?v=133layout1"></script>
 <?php endif; ?>
 <script defer id="catalogueMenuScript" data-settings="<?= catalogueSettingsConnection() ? 1 : 0 ?>" src="cineteca/menu.js?v=131g"></script>
 </head><body>
@@ -731,6 +731,7 @@ foreach ($sortFields as $field=>$label):
 <label><?= $t('LOCALE') ?><select id="edition"></select></label>
 <label><?= $t('RATINGS') ?><select id="classification"></select></label>
 <label><?= $t('MEDIATYPE') ?><select id="medium"></select></label>
+<label hidden id="editionCountLabel"><?= $t('editionCount') ?><select id="editionCount"></select></label>
 <label><?= $t('PURCHASEPLACE') ?>
 <?php if ($canFilterPurchase): ?>
 <select id="supplier"></select>

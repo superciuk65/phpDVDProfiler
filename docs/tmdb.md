@@ -5,9 +5,13 @@ Il gestore fotografie segue la lingua del catalogo. Il danese usa `dk` nella con
 Photo Manager follows the catalogue language. Danish uses `dk` in configuration and `da` on the page. Missing translations fall back to English.
 
 
+Con la ricerca in serie attiva, il gestore separa le opzioni in sei sezioni. **Ricerca prioritaria** usa la soglia fissa di cinque presenze. I filtri di **Ricerca approfondita** valgono solo per quella sezione. Per una singola persona usa **Verifica e caricamento manuale**. Trovi il test TMDB in **Copertura e connessione**.
+
+With bulk searches enabled, Photo Manager groups the controls into six sections. **Priority search** uses a fixed threshold of five appearances. **Deep search** filters apply only to that section. For an individual person, use **Review and manual upload**. Find the TMDB connection test under **Coverage and connection**.
+
 ## Italiano
 
-Installa la 1.3.3 e conserva le cartelle dei ritratti. Servono amministrazione web abilitata, HTTPS riconosciuto da PHP oppure localhost diretto, GD con JPEG, cURL oppure stream HTTPS PHP abilitati e cartelle locali di cast e crew scrivibili da PHP.
+Installa la 1.3.4 e conserva le cartelle dei ritratti. Servono amministrazione web abilitata, HTTPS riconosciuto da PHP oppure localhost diretto, GD con JPEG, cURL oppure stream HTTPS PHP abilitati e cartelle locali di cast e crew scrivibili da PHP.
 
 In localsiteconfig.php, dentro il blocco PHP, aggiungi
 
@@ -28,7 +32,7 @@ Prima dell'uso pubblico verifica condizioni, diritti sulle immagini e attribuzio
 
 ## English
 
-Install 1.3.3 and preserve your portrait directories. Enable web administration, HTTPS detected by PHP or direct localhost, GD with JPEG, cURL or PHP HTTPS streams and writable local cast and crew directories.
+Install 1.3.4 and preserve your portrait directories. Enable web administration, HTTPS detected by PHP or direct localhost, GD with JPEG, cURL or PHP HTTPS streams and writable local cast and crew directories.
 
 Add the PHP lines above inside localsiteconfig.php. Set TMDB_TOKEN on the server to a read token without the Bearer prefix or a v3 API key. Keep secrets out of version control. The optional size defaults to w185. Alternatives are w45 and h632.
 
@@ -295,8 +299,8 @@ La coda parte dalle persone con più presenze. Il totale iniziale include chi ha
 
 The queue starts with the most frequent people. The initial total includes people with existing portraits. Before searching TMDB, the server checks local files and skips ineligible entries, including those still in a retry waiting period. New automatic links require a name and filmography check against owned titles. Ambiguous results remain for review. After a temporary failure even pending retries restart one at a time. Use **Pause** and **Resume** in the same window. If you close it, start the search again to recheck eligibility. Recalculate coverage to measure the result.
 
-### Foto non salvate per motivo / Unsaved portraits by reason
+### Motivi foto non salvate / Unsaved portraits by reason
 
-Nella ricerca prioritaria e in quella approfondita, espandi **Foto non salvate per motivo** per consultare i conteggi della sessione corrente. Le voci saltate e rinviate restano separate. Nessun risultato indica che la ricerca non ha trovato candidati. Una grafia diversa può dipendere dalla traslitterazione. Nessuna foto tra i candidati non conferma l’identità della persona. Per controllare singoli casi usa **Controlla le foto da associare a mano**.
+Nella ricerca prioritaria e in quella approfondita, espandi **Motivi foto non salvate** per consultare i conteggi della sessione corrente. Le voci saltate e rinviate restano separate. Nessun risultato indica che la ricerca non ha trovato candidati. Una grafia diversa può dipendere dalla traslitterazione. Nessuna foto tra i candidati non conferma l’identità della persona. Per controllare singoli casi usa **Controlla le foto da associare a mano**.
 
 In priority and deep name searches, expand **Unsaved portraits by reason** for counts from the current run. Skipped and deferred entries are counted separately. No results means the search returned no candidates. A name mismatch can reflect a different transliteration. Candidates without photos do not establish the person’s identity. Use **Saved reviews** to inspect individual cases.

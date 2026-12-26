@@ -57,7 +57,7 @@ $('theme').onclick=()=>{
 };
 const fold=s=>(s||'').normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase(locale);
 const types={genre:'genres',format:'format',year:'productionyear',audio:'audio',subtitles:'subtitles',
- origin:'countries',edition:'edition',classification:'classification',medium:'media'};
+ origin:'countries',edition:'edition',classification:'classification',medium:'media',editionCount:'editionCount'};
 for(const id of ['supplier','tags','locks','releaseYear','purchaseYear'])if($(id))types[id]=id;
 let coverSize=Number(setting('size')??1);
 if(![0,1,2].includes(coverSize))coverSize=1;
@@ -645,6 +645,75 @@ function languageFlag(name){
  const code=labels.languageFlags[name];
  return code?code+'.png':null;
 }
+// Compare only visible owned profiles. Keep separate releases and box contents intact.
+function indexEditions(rows){
+ const buckets=new Map();
+ const key=value=>(value||'').normalize('NFC').trim().replace(/\s+/gu,' ').replace(/[’‘]/g,"'").toLowerCase();
+ for(const f of rows){
+  if(!+f.ownedProfile||f.hasVisibleChildren||!/^\d{4}$/.test(f.productionyear)||+f.productionyear<1888)continue;
+  const title=key(f.title),original=key(f.originaltitle),director=key(f.primedirector);
+  if(!title)continue;
+  const seen=new Set();
+  for(const name of new Set([title,original].filter(Boolean))){
+   const id=f.productionyear+'|'+name;
+   if(!buckets.has(id))buckets.set(id,[]);
+   const bucket=buckets.get(id);
+   for(const other of bucket){
+    if(seen.has(other.f.id))continue;
+    if(original&&other.original&&original!==other.original)continue;
+    if(director&&other.director&&director!==other.director)continue;
+    // TV movies can be tagged as Television on only one release.
+    if((f.isTV||other.f.isTV)&&title!==other.title)continue;
+    if(f.isTV!==other.f.isTV&&(!director||director!==other.director))continue;
+    seen.add(other.f.id);
+    (f.otherIds??=[]).push(other.f.id);
+    (other.f.otherIds??=[]).push(f.id);
+   }
+   bucket.push({f,title,original,director});
+  }
+ }
+ // An incomplete profile must not bridge two conflicting identities.
+ const byId=new Map(rows.map(f=>[f.id,f])),ambiguous=new Set();
+ for(const f of rows){
+  if(!(f.otherIds?.length>1))continue;
+  for(const field of ['originaltitle','primedirector']){
+   if(key(f[field]))continue;
+   const known=new Set(f.otherIds.map(id=>key(byId.get(id)[field])).filter(Boolean));
+   if(known.size>1)ambiguous.add(f.id);
+  }
+ }
+ for(const f of rows){
+  if(!f.otherIds)continue;
+  f.otherIds=f.otherIds.filter(id=>!ambiguous.has(id));
+  if(ambiguous.has(f.id)||!f.otherIds.length)delete f.otherIds;
+  else f.editionCount='2+';
+ }
+}
+function appendFormats(suffix,f){
+ const formats=!f.custommediatype && labels.detailFormats?.[f.builtinmediatype];
+ if(formats){
+  suffix.title=f.format;
+  for(const [builtinmediatype,format] of formats){
+   suffix.append(formatIndicator({builtinmediatype,format},'span'));
+  }
+ }else suffix.append(formatIndicator(f,'span'));
+}
+function editionLink(f){
+ const link=node('button',null,'work editionLink');
+ const info=node('span',f.title);
+ const parents=(f.parentIds||[]).map(id=>filmsById.get(id)?.title).filter(Boolean);
+ const detail=group(f.description,f.edition,f.releaseYear,+f.collectionnumber>0?'#'+f.collectionnumber:'');
+ if(detail)info.append(node('small',detail));
+ if(parents.length)info.append(node('small',group(labels.parent,parents.join(', '))));
+ link.append(poster(f),info);
+ if(f.format){
+  const formats=node('span',null,'editionFormats');
+  appendFormats(formats,f);
+  link.append(formats);
+ }
+ link.onclick=()=>openFilm(f);
+ return link;
+}
 function sections(f,d,extra){
  $('info').firstChild.replaceWith(artwork(f,d));
  function panel(label,count){
@@ -710,6 +779,10 @@ function sections(f,d,extra){
   [labels.TAGS,d.tags?.join('\n')],
   [labels.NUMBER,+f.collectionnumber>0?f.collectionnumber:'']
  ]);
+ if(f.otherIds?.length){
+  const editions=panel(labels.otherEditions,f.otherIds.length);
+  for(const id of f.otherIds)editions.append(editionLink(filmsById.get(id)));
+ }
  const discs=d.discs.map(a=>{
   const side=k=>group(a['discdescside'+k],+a['duallayeredside'+k]?labels.DUALLAYERED:'');
   const both=+a.dualsided||a.discdescsideb;
@@ -767,13 +840,7 @@ async function openFilm(f) {
  if(f.format){
   const suffix=node('span',null,'formatSuffix');
   if(meta.textContent)suffix.append(' · ');
-  const formats=!f.custommediatype && labels.detailFormats?.[f.builtinmediatype];
-  if(formats){
-   suffix.title=f.format;
-   for(const [builtinmediatype,format] of formats){
-    suffix.append(formatIndicator({builtinmediatype,format},'span'));
-   }
-  }else suffix.append(formatIndicator(f,'span'));
+  appendFormats(suffix,f);
   meta.append(suffix);
  }
  content.append(title,meta);
@@ -1244,6 +1311,8 @@ get('?catalogo').then(rows=>{
   f.audio=f.audio||[];
   f.subtitles=f.subtitles||[];
  }
+ indexEditions(films);
+ $('editionCountLabel').hidden=!films.some(f=>f.otherIds);
  for(const [id,key] of Object.entries(types)){
   const display=id==='audio'||id==='subtitles'?language:v=>v;
   const values=[...new Set(films.flatMap(f=>f[key]).filter(Boolean))].sort((a,b)=>display(a).localeCompare(display(b),locale));
