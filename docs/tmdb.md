@@ -11,7 +11,7 @@ With bulk searches enabled, Photo Manager groups the controls into six sections.
 
 ## Italiano
 
-Installa la 1.3.4 e conserva le cartelle dei ritratti. Servono amministrazione web abilitata, HTTPS riconosciuto da PHP oppure localhost diretto, GD con JPEG, cURL oppure stream HTTPS PHP abilitati e cartelle locali di cast e crew scrivibili da PHP.
+Installa la 1.4.0 e conserva le cartelle dei ritratti. Servono amministrazione web abilitata, HTTPS riconosciuto da PHP oppure localhost diretto, GD con JPEG, cURL oppure stream HTTPS PHP abilitati e cartelle locali di cast e crew scrivibili da PHP.
 
 In localsiteconfig.php, dentro il blocco PHP, aggiungi
 
@@ -32,7 +32,7 @@ Prima dell'uso pubblico verifica condizioni, diritti sulle immagini e attribuzio
 
 ## English
 
-Install 1.3.4 and preserve your portrait directories. Enable web administration, HTTPS detected by PHP or direct localhost, GD with JPEG, cURL or PHP HTTPS streams and writable local cast and crew directories.
+Install 1.4.0 and preserve your portrait directories. Enable web administration, HTTPS detected by PHP or direct localhost, GD with JPEG, cURL or PHP HTTPS streams and writable local cast and crew directories.
 
 Add the PHP lines above inside localsiteconfig.php. Set TMDB_TOKEN on the server to a read token without the Bearer prefix or a v3 API key. Keep secrets out of version control. The optional size defaults to w185. Alternatives are w45 and h632.
 

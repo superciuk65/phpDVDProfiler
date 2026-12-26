@@ -58,6 +58,20 @@ const CATALOGUE_BRAND_TYPES = ['png', 'jpg', 'webp', 'svg'];
 const CATALOGUE_BRAND_MAX_NAME = 40;
 
 /** URL of a trusted local image below the application root, or '' when unusable. */
+const CATALOGUE_APP_SIZES = [152, 167, 180, 192, 512];
+
+function catalogueIconPrefix(string $logo): string {
+    if ($logo === '') return '';
+    $path = rawurldecode(explode('?', $logo)[0]);
+    return 'images/pwa-'.substr(hash('sha256', $logo.'|'.@filemtime(dirname(__DIR__).'/'.$path)), 0, 24).'-';
+}
+
+function catalogueAppIcon(string $prefix, int $size): string {
+    $file = $prefix.$size.'.png';
+    if ($prefix !== '' && is_readable(dirname(__DIR__).'/'.$file)) return $file;
+    return $size === 180 ? 'gfx/apple-touch-icon.png' : "gfx/app-icon-$size.png";
+}
+
 function catalogueLogoUrl($path): string {
     if (!is_string($path) || !preg_match('~^(?:[\w -]+/)*[\w -][\w .-]*\.(?:png|jpe?g|webp|svg)$~iuD', $path)) {
         return '';

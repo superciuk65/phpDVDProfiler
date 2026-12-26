@@ -232,6 +232,44 @@ Grid, list and cover galleries show the format after the genre on the line below
 
 In griglia, in lista e nelle gallerie il formato, se disponibile, compare dopo il genere nella riga sotto il titolo anche senza banner. In Preferenze utente, togli la spunta a Tipo di supporto per nascondere il formato in questo browser. L’opzione è attiva per impostazione predefinita. Cineteca usa i banner grafici locali per le edizioni HD, compresi Blu-ray e 4K UHD combinati. Fronte e retro seguono separatamente le impostazioni MediaBanners importate. Se il banner è già stampato sulla copertina, disattivalo in DVD Profiler. Auto e Automatic seguono le regole esistenti per custodie e sovracopertine. Per rispettare l’XML mantieni `$AddBannerOnThumbnails = 0;` durante l’importazione e `$AddHDLogos = true;` per la visualizzazione. Reimporta i profili modificati. Se un vecchio import ha memorizzato Auto come disattivato, può servire un’importazione completa. Le bandiere indicano paesi di produzione, paese di distribuzione, audio e sottotitoli. Se manca la bandiera resta il testo.
 
+## Install as an app / Installare come app
+
+On iPad or iPhone, open the catalogue in Safari, choose Share, then **Add to Home Screen**. Leave **Open as Web App** on if shown. The icon opens the catalogue without browser toolbars and uses the site name set under Appearance. Preferences and sign-ins are separate from Safari. The app reads the live site, so the server must be running and reachable. It does not store the collection offline.
+
+Su iPad o iPhone apri il catalogo in Safari, scegli Condividi, poi **Aggiungi alla schermata Home**. Se compare **Apri come app web**, lasciala attiva. L’icona apre il catalogo senza le barre del browser e usa il nome del sito impostato in Aspetto. Preferenze e accessi sono separati da Safari. L’app legge il sito in tempo reale, quindi il server deve essere acceso e raggiungibile. Non conserva la raccolta per l’uso senza rete.
+
 ## Optional portrait search
 
 See [Missing photos with TMDB / Foto mancanti](tmdb.md) for administrator setup and testing.
+
+Android (Chrome) — Open the HTTPS catalogue and choose **Add to Home screen** → **Install** from the browser menu if available.
+
+Android (Chrome) — Apri il catalogo in HTTPS e scegli **Aggiungi a schermata Home** → **Installa** dal menu del browser, se disponibile.
+
+If iPad shows a letter, open the catalogue in Safari and check the Add to Home Screen preview again. The icon files in gfx/ must be publicly readable. Keep your existing app until you have checked the new preview.
+
+Se iPad mostra una lettera, riapri il catalogo in Safari e controlla l’anteprima di Aggiungi alla schermata Home. Le icone in gfx/ devono essere accessibili pubblicamente. Conserva l’app esistente fino alla verifica della nuova anteprima.
+
+### Home Screen logo / Logo sulla Home
+
+In Appearance, save the logo once, even if it is already displayed. The browser renders the preview on white and PHP GD writes five PNG sizes to images/. Without GD, the default clapperboard stays in use. Reopen the site in Safari to check the new icon before adding it again.
+
+In Aspetto salva una volta il logo, anche se è già visibile. Il browser genera l’anteprima su fondo bianco e PHP GD scrive cinque PNG in images/. Senza GD resta il ciak. Dopo il salvataggio riapri il sito in Safari e verifica l’anteprima prima di aggiungerlo di nuovo alla Home.
+
+### Returning to a list / Ritorno all’elenco
+
+When following a filmography, company, edition or box set link, use the button at the top of the new film to go back. The last 12 steps are kept in memory while browsing. Closing film details with × clears this path.
+
+Quando apri una scheda da una filmografia, uno studio, un distributore, un’altra edizione o un cofanetto, il pulsante in alto riporta al punto precedente. L’app conserva in memoria gli ultimi 12 passaggi. La × chiude la scheda e cancella il percorso.
+
+### Resume browsing / Riprendere la consultazione
+
+Preferences → **Resume where you left off** is off by default. When enabled, searches, filters, the expanded filter panel, loaded result count and vertical scroll position are saved locally for each shelf when you leave or hide the page. Anyone using the same browser profile can see these searches. Turning the option off clears the saved browsing state for this installation. View, sort order and cover size are remembered independently. A different screen width or a changed collection can shift the visible titles.
+
+In Preferenze, **Riprendi da dove avevi lasciato** è disattivata inizialmente. Se la attivi, quando esci o passi a un’altra app il browser salva sul dispositivo ricerca, filtri, apertura del pannello, numero di risultati caricati e posizione verticale, separatamente per ogni raccolta. Chi usa lo stesso profilo del browser può vedere le ricerche. Disattivando l’opzione cancelli questi dati per tutte le raccolte dell’installazione. Vista, ordinamento e dimensione delle copertine restano memorizzati. Se cambi orientamento o aggiorni la collezione, i titoli visibili possono spostarsi.
+
+### Alphabet bar / Barra alfabetica
+
+Enable **Alphabet bar A–Z** in Preferences. The bar uses the DVD Profiler sort title, falling back to the displayed title. Accented letters such as É appear under E. Use 0–9 for digits and # for other initials. All clears only the initial. Matching discs appear through their outer box. Resume browsing also remembers the selected initial per shelf.
+
+Attiva **Barra alfabetica A–Z** in Preferenze. La barra usa il titolo di ordinamento di DVD Profiler o, se manca, il titolo visualizzato. É rientra in E. Usa 0–9 per le cifre e # per le altre iniziali. Tutti annulla solo il filtro alfabetico. Se corrisponde un disco interno, appare il cofanetto. La funzione di ripresa ricorda anche la lettera per ogni raccolta.

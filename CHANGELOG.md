@@ -2,6 +2,20 @@
 
 This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](https://github.com/superciuk65/phpDVDProfiler/blob/58e8e5c/CHANGES) for earlier releases.
 
+## 1.4.0
+
+- Enable the optional alphabet bar in Preferences to filter by the DVD Profiler sort initial, including matching films inside box sets.
+
+- Append only the next page of catalogue results and reuse monthly counts in grid, list and table views.
+
+- Optionally restore catalogue searches, filters and scroll position per shelf on this device.
+
+- Return from a linked film to the previous details or filmography with the list position preserved.
+
+- Preview the Home Screen icon in Appearance and generate it from the site logo when saving.
+
+- Install the catalogue as an app on iPad, iPhone and other devices. It has its own icon, uses the configured site name, opens without browser toolbars and includes a reload button.
+
 ## 1.3.4
 
 - Allow TV movies to match across inconsistent Television genre tags when title, production year and director agree.

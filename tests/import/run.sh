@@ -849,6 +849,15 @@ shelf all | web php -r 'exit(count(json_decode(stream_get_contents(STDIN),true))
 web php -r 'ob_start(); include "cineteca.php"; ob_end_clean();
     exit((int)$counts["all"]===2 && (int)$counts["owned"]===2 && !isset($counts["wishlist"]) ? 0 : 1);'
 echo 'PASS modern catalogue shelves and viewing access'
+web php -r '$_GET["manifest"]=1; include "cineteca.php";' | web php -r '
+$app=json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR);
+if ($app["name"]==="" || $app["display"]!=="standalone" || $app["start_url"]!=="index.php") exit(1);
+if (array_diff(["152x152","167x167","180x180"],array_column($app["icons"],"sizes"))) exit(1);
+foreach ($app["icons"] as $icon) {
+    [$width,$height]=getimagesize($icon["src"]);
+    if ($icon["sizes"]!==$width."x".$height) exit(1);
+}'
+echo 'PASS installable app manifest and icons'
 echo '$hideowned=true;'   | web sh -c 'cat >> localsiteconfig.php'
 test "$(technical)" = '{}'
 test "$(rankings)" = '{"cast":[],"director":[]}'

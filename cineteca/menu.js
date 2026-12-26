@@ -45,7 +45,22 @@
    render();
   };
   formatLabel.prepend(formatBox);
-  root.append(formatLabel);
+  const resumeLabel=node('label',labels.resumeCatalogue||'Resume where you left off','formatToggle');
+  const resumeBox=node('input');
+  Object.assign(resumeBox,{id:'resumeCatalogue',type:'checkbox',checked:resumeData()!==null});
+  resumeBox.onchange=()=>{resumeBox.checked=toggleResume(resumeBox.checked)};
+  resumeLabel.prepend(resumeBox);
+  const alphaLabel=node('label',labels.alphabet||'A–Z','formatToggle');
+  const alphaBox=node('input');
+  Object.assign(alphaBox,{id:'showAlphabet',type:'checkbox',checked:!alphabet.hidden});
+  alphaBox.onchange=()=>{
+   alphabet.hidden=!alphaBox.checked;
+   setting('alphabet',alphaBox.checked?'1':'0');
+   initial='';
+   render();
+  };
+  alphaLabel.prepend(alphaBox);
+  root.append(formatLabel,alphaLabel,resumeLabel);
   choice(root,labels.sort,[...$('sort').options].map(o=>[o.value,o.text]),$('sort').value,v=>{
    $('sort').value=v;
    setting('sort',v);
@@ -494,7 +509,22 @@
   form.append(node('h3',labels.brand),fields,status);
   root.append(form);
   const errors={iconWrite:labels.iconWrite,name:labels.brandBadName,image:labels.brandBadImage,size:labels.brandTooBig,write:labels.brandNotWritable};
-  let data=null,mode='keep',preview=null;
+  let data=null,mode='keep',preview=null,iconReady;
+  const canvas=node('canvas');
+  canvas.width=canvas.height=512;
+  canvas.style.cssText='width:72px;height:72px;border-radius:16px;box-shadow:0 0 0 1px var(--border)';
+  async function paintIcon(src){
+   const image=new Image();
+   image.src=src||'gfx/app-icon-512.png';
+   await image.decode();
+   if(image.src!==canvas.dataset.source)return;
+   const ctx=canvas.getContext('2d');
+   ctx.fillStyle='#fff';
+   ctx.fillRect(0,0,512,512);
+   const scale=(src?448:512)/Math.max(image.naturalWidth,image.naturalHeight);
+   const w=Math.round(image.naturalWidth*scale),h=Math.round(image.naturalHeight*scale);
+   ctx.drawImage(image,(512-w)/2,(512-h)/2,w,h);
+  }
   function editor(){
    const sample=node('div',null,'brandSample'),mark=node('span',null,'brandMark'),title=node('strong');
    sample.append(mark,title);
@@ -516,6 +546,9 @@
     if(src){const img=node('img');img.alt='';img.src=src;mark.replaceChildren(img)}
     else mark.replaceChildren(document.querySelector('header .brand svg').cloneNode(true));
     standard.hidden=!src;
+    const iconSrc=data.canRenderIcon?src:'';
+    canvas.dataset.source=new URL(iconSrc||'gfx/app-icon-512.png',document.baseURI).href;
+    iconReady=paintIcon(iconSrc).then(()=>true,()=>false);
    }
    file.onchange=()=>{
     const chosen=file.files[0];
@@ -539,7 +572,9 @@
     file.files=e.dataTransfer.files;
     file.onchange();
    };
-   fields.replaceChildren(sample,node('p',labels.brandHelp),nameLabel,drop,standard);
+   const appSample=node('div',null,'brandSample');
+   appSample.append(canvas,node('span',locale.startsWith('it')?'Icona sulla Home':'Home Screen icon'));
+   fields.replaceChildren(sample,node('p',labels.brandHelp),nameLabel,drop,appSample,standard);
    if(!data.writable){
     file.disabled=true;
     drop.classList.add('disabled');
@@ -596,6 +631,10 @@
    disabled.forEach(el=>el.disabled=true);
    status.textContent=labels.LOADING;
    try{
+    if(source==='brandSave'&&data.canRenderIcon&&(mode==='upload'||(mode==='keep'&&data.logo))){
+     if(!await iconReady)throw Error('image');
+     body.set('app_icon',canvas.toDataURL('image/png').split(',')[1]);
+    }
     const {endpoint,csrf}=await updateToken();
     const res=await fetch(endpoint,{method:'POST',body,redirect:'error',cache:'no-store',
      headers:{'X-Catalogue':'update','X-CSRF-Token':csrf}});

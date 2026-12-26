@@ -64,7 +64,7 @@ header('Cache-Control: private, no-store');
 header('X-Content-Type-Options: nosniff');
 
 $catalogueKeys = ['shelf','profile','catalogo','film','person','credits','rankings',
-    'technical','costs','viewings','backs','company'];
+    'technical','costs','viewings','backs','company','manifest'];
 [$lists, $commonScope] = catalogueVisibility();
 $defaultShelf = isset($lists['owned']) ? 'owned' : 'all';
 $shelf = is_string($_GET['shelf'] ?? null) ? $_GET['shelf'] : $defaultShelf;
@@ -151,6 +151,21 @@ function catalogueRegions($region) {
 function libraryJson($value) {
     header('Content-Type: application/json; charset=UTF-8');
     echo json_encode($value, JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE);
+    exit;
+}
+// Lets iPadOS and other systems install the catalogue as an app.
+if (isset($_GET['manifest'])) {
+    $appBrand = catalogueBrand();
+    $brandName = $appBrand['name'];
+    $prefix = catalogueIconPrefix($appBrand['logo']);
+    header('Content-Type: application/manifest+json; charset=UTF-8');
+    echo json_encode([
+        'start_url'=>'index.php', 'scope'=>'./',
+        'name'=>$brandName, 'short_name'=>$brandName,
+        'display'=>'standalone', 'background_color'=>'#f8f7f4', 'theme_color'=>'#ffffff',
+        'icons'=>array_map(static fn($size) => ['src'=>catalogueAppIcon($prefix, $size),
+            'sizes'=>"{$size}x$size", 'type'=>'image/png'], CATALOGUE_APP_SIZES),
+    ], JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
 }
 if (isset($_GET['costs'])) {
@@ -511,7 +526,7 @@ if (isset($_GET['catalogo'])) {
     $sortColumns = $canSeeDate ? ",CASE WHEN collectiontype='owned' AND purchasedate>0 THEN purchasedate END AS purchasedate" : '';
     if ($canSortReview) $sortColumns .= ',reviewfilm';
     if ($shelf === 'wishlist') $sortColumns .= ',wishpriority';
-    $films = libraryRows("SELECT released $sortColumns,(d.collectiontype='owned') AS ownedProfile,id,title,originaltitle,description,rating,ratingsystem,productionyear,primegenre,primedirector,countryoforigin,countryoforigin2,countryoforigin3,
+    $films = libraryRows("SELECT released $sortColumns,(d.collectiontype='owned') AS ownedProfile,id,title,LEFT(TRIM(d.sorttitle),1) AS sortInitial,originaltitle,description,rating,ratingsystem,productionyear,primegenre,primedirector,countryoforigin,countryoforigin2,countryoforigin3,
         builtinmediatype,custommediatype,mediabannerfront,mediabannerback,runningtime,collectionnumber,COALESCE(countas,1) AS countas $supplier FROM $DVD_TABLE d
         WHERE $whereVisible ORDER BY sorttitle,title,id");
     foreach ($films as &$film) {
@@ -590,6 +605,7 @@ $pageLanguage = $locale === 'dk' ? 'da' : $locale;
 // Keep custom artwork in an image context, including SVG.
 $brand = catalogueBrand();
 $logoUrl = $brand['logo'];
+$appPrefix = catalogueIconPrefix($logoUrl);
 $siteBrand = catalogueHtml($brand['name']);
 $siteHeading = catalogueHtml(html_entity_decode($CurrentSiteTitle, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
 $labels = $lang['CATALOGUE'];
@@ -671,13 +687,23 @@ $t = static fn($key) => catalogueHtml($labels[$key]);
 <html lang="<?= catalogueHtml($pageLanguage) ?>"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= $siteHeading === $siteBrand ? $siteHeading : $siteHeading.' · '.$siteBrand ?></title>
-<link rel="stylesheet" href="cineteca/stile.css?v=editions1">
+<link rel="manifest" href="index.php?manifest=1&amp;v=3<?= basename(catalogueAppIcon($appPrefix, 192)) ?>" crossorigin="use-credentials">
+<link rel="icon" type="image/png" sizes="192x192" href="<?= catalogueAppIcon($appPrefix, 192) ?>">
+<link rel="apple-touch-icon" href="<?= catalogueAppIcon($appPrefix, 180) ?>">
+<link rel="apple-touch-icon" sizes="152x152" href="<?= catalogueAppIcon($appPrefix, 152) ?>">
+<link rel="apple-touch-icon" sizes="167x167" href="<?= catalogueAppIcon($appPrefix, 167) ?>">
+<link rel="apple-touch-icon" sizes="180x180" href="<?= catalogueAppIcon($appPrefix, 180) ?>">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="<?= $siteBrand ?>">
+<meta name="theme-color" content="#ffffff">
+<link rel="stylesheet" href="cineteca/stile.css?v=140">
 <script type="application/json" id="catalogueLabels"><?= json_encode($labels, JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE) ?></script>
-<script defer src="cineteca/app.js?v=editions2"></script>
+<script defer src="cineteca/app.js?v=140"></script>
 <?php if ($photosEnabled): ?>
 <script defer id="photoScript" data-bulk="<?= defined('PHPDVD_TMDB_BULK') && PHPDVD_TMDB_BULK===true ? 1 : 0 ?>" src="cineteca/photos.js?v=133layout1"></script>
 <?php endif; ?>
-<script defer id="catalogueMenuScript" data-settings="<?= catalogueSettingsConnection() ? 1 : 0 ?>" src="cineteca/menu.js?v=131g"></script>
+<script defer id="catalogueMenuScript" data-settings="<?= catalogueSettingsConnection() ? 1 : 0 ?>" src="cineteca/menu.js?v=140"></script>
 </head><body>
 <header><div class="wrap bar">
 <a class="brand" href="index.php?shelf=<?= $defaultShelf ?>">
@@ -687,6 +713,7 @@ $t = static fn($key) => catalogueHtml($labels[$key]);
 <svg width="37" height="37" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="var(--accent)"/><g fill="#fff"><path d="M10 17h20v11q0 3-3 3H13q-3 0-3-3z"/><path d="M9 10l20-4 1 6-20 4z"/></g><path stroke="var(--accent)" stroke-width="2.6" d="M13 8l5 8m2-10 5 8"/><path fill="var(--accent)" d="M18 20l6 4-6 4z"/></svg><span><?= $siteBrand ?></span></a>
 <nav><button id="library" aria-current="page"><i data-i="shelf"></i><?= $t('library') ?></button><button id="stats"><i data-i="stats"></i><?= $t('stats') ?></button></nav>
 <div class="tools">
+<button id="refresh" aria-label="<?= $t('reloadCatalogue') ?>" title="<?= $t('reloadCatalogue') ?>"><i data-i="refresh"></i></button>
 <button id="admin" aria-haspopup="dialog" aria-label="<?= $t('MENU') ?>"><i data-i="menu"></i><span><?= $t('MENU') ?></span></button>
 <button id="theme" aria-label="<?= $t('dark') ?>"><i data-i="moon"></i></button></div>
 </div></header>

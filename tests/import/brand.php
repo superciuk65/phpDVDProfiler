@@ -120,9 +120,17 @@ brandSave(200, 'Cinema', 'upload', ['photo.jpg', 'image/jpeg', (function () {
 })()]);
 if (glob('images/site-logo-*.*') !== [explode('?', brandRead()['logo'])[0]]) throw new Exception('Old logo not replaced');
 
+brandPost(200, ['source'=>'brandSave','brand_name'=>'Cinema','brand_logo'=>'keep',
+    'app_icon'=>base64_encode(file_get_contents('gfx/app-icon-512.png'))]);
+foreach ([152,167,180,192,512] as $size) {
+    $paths = glob("images/pwa-*-$size.png");
+    if (count($paths)!==1 || getimagesize($paths[0])[0]!==$size) throw new Exception('Missing app icon');
+}
+if (!str_contains(brandPage(), 'href="images/pwa-')) throw new Exception('Missing touch icon');
+
 // Standard icon, then restore the configuration files.
 brandSave(200, 'Cinema', 'none');
-if (brandRead()['mode'] !== 'none' || glob('images/site-logo-*.*') || str_contains(brandPage(), 'id="siteLogo"'))
+if (glob('images/pwa-*.png') || brandRead()['mode'] !== 'none' || glob('images/site-logo-*.*') || str_contains(brandPage(), 'id="siteLogo"'))
     throw new Exception('Standard icon not restored');
 brandPost(200, ['source'=>'brandRestore']);
 if (brandRead() !== $initial || !str_contains(brandPage(), '<span>phpDVDProfiler</span></a>'))

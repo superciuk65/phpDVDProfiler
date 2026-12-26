@@ -2,6 +2,20 @@
 
 See the [classic settings index](legacy-settings.md) for individual options and historical lookup instructions.
 
+## Source review after 1.3.4
+
+Compared the working catalogue including Performance Test 1 with `legacy-final` (667c822). These findings cover selected browsing controls. They are proposals, not new settings.
+
+| Control | Classic source | Current behaviour | Suggested acceptance test |
+| --- | --- | --- | --- |
+| Alphabet navigation | `includes/classic.php`, `$lettermeaning` | `cineteca/app.js` supports a title prefix with `^` and progressive loading. Version 1.4.0 adds an optional alphabet bar using the DVD Profiler sort initial. | Test accented letters, digits and articles. Preserve filters, box sets and the existing title order. |
+| Collection number ranges | `includes/classic.php`, `$colnorange` | Number sorting is available. Period headings currently group purchase and release dates. | Check both directions across a page boundary and include profiles without a number. |
+| Initial shelf | `includes/classic.php`, `$DefaultCollection` | `index.php` starts on Owned when available, otherwise All. | Explicit links take priority. A hidden or unknown default must never widen access. |
+| Review sorting | `includes/classic.php`, `DeriveSort($reviewsort, $order)` | `index.php` offers the film score when permitted. Classic multi-score ordering is absent. | Check ties, unrated titles and private scores before exposing extra sort keys. |
+| Random choice | `Chooser.php` | `choose()` in `cineteca/menu.js` uses text and catalogue filters. Classic tri-state disc and box criteria are absent. | If requested, test include, exclude and ignore separately for containers and child profiles. |
+
+Loans remain out of scope. Use the historical tag for reference only.
+
 ## 1.0.0-rc.8
 
 Cineteca is the only catalogue. Existing classic film links resolve through the same visibility checks as other bookmarks. The former pages and their dedicated assets are absent from clean installations. See [legacy-final](https://github.com/superciuk65/phpDVDProfiler/tree/legacy-final) for the RC7 implementation. The review below records historical behaviour and outstanding differences, not current installation instructions.

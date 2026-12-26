@@ -30,11 +30,38 @@ function brandProperty(string $property, ?string $value): void {
 }
 
 // Only remove the previous upload recorded in the database.
+// Decode only a bounded square PNG. Never render uploaded SVG on the server.
+function brandAppIcons(string $logo, $data): void {
+    if (!$logo || $data === '') return;
+    if (!is_string($data) || strlen($data)>1600000 || !function_exists('imagecreatefromstring') ||
+        !function_exists('imagepng')) brandFail('iconWrite');
+    $bytes = base64_decode($data, true);
+    $info = $bytes ? @getimagesizefromstring($bytes) : false;
+    if (!$info || $info[0]!==512 || $info[1]!==512 || $info[2]!==IMAGETYPE_PNG ||
+        !($src = @imagecreatefromstring($bytes))) brandFail('image');
+    $prefix = dirname(__DIR__).'/'.catalogueIconPrefix($logo);
+    foreach (CATALOGUE_APP_SIZES as $size) {
+        $dest = $prefix.$size.'.png';
+        $tmp = @tempnam(dirname($dest), '.pwa');
+        $out = imagecreatetruecolor($size, $size);
+        if (!$tmp || !imagecopyresampled($out,$src,0,0,0,0,$size,$size,512,512) ||
+            !@imagepng($out,$tmp) || !@chmod($tmp,0644) || !@rename($tmp,$dest)) {
+            if ($tmp) @unlink($tmp);
+            brandFail('iconWrite');
+        }
+    }
+}
+
 function brandCleanup(): void {
     global $brandLogoSaved, $sitelogo;
     if (!preg_match('/^(png|jpg|webp|svg):([0-9]{12})$/D', (string)$brandLogoSaved, $match)) return;
     $path = CATALOGUE_BRAND_LOGO.'-'.$match[2].'.'.$match[1];
     $file = dirname(__DIR__).'/'.$path;
+    $prefix = catalogueIconPrefix(catalogueLogoUrl($path).'?v='.$match[2]);
+    foreach (CATALOGUE_APP_SIZES as $size) {
+        $icon = dirname(__DIR__).'/'.$prefix.$size.'.png';
+        if (is_file($icon) && realpath($icon) !== realpath(dirname(__DIR__).'/'.($sitelogo ?? ''))) @unlink($icon);
+    }
     if (is_file($file) && realpath($file) !== realpath(dirname(__DIR__).'/'.($sitelogo ?? ''))) @unlink($file);
 }
 
@@ -247,8 +274,11 @@ if ($catalogueSource === 'brandSave') {
     if ($logoMode === 'upload') {
         $uploadId = sprintf('%06d%06d', random_int(0, 999999), random_int(0, 999999));
         $type = brandStoreLogo($brandInput['file'], $uploadId);
+        brandAppIcons(CATALOGUE_BRAND_LOGO.'-'.$uploadId.'.'.$type.'?v='.$uploadId, $brandInput['appIcon']);
         brandProperty('CatalogueBrandLogo', $type.':'.$uploadId);
         brandCleanup();
+    } elseif ($logoMode === 'keep') {
+        brandAppIcons(catalogueBrand()['logo'], $brandInput['appIcon']);
     } elseif ($logoMode === 'none') {
         brandProperty('CatalogueBrandLogo', 'none');
         brandCleanup();
@@ -270,7 +300,7 @@ $brand = catalogueBrand();
 $imagesDir = dirname(__DIR__).'/'.dirname(CATALOGUE_BRAND_LOGO);
 $icons = array_values(array_filter(['dvd','bluray','4k'],
     static fn($key) => is_file(dirname(__DIR__).'/gfx/formats/uploaded-'.$key.'.svg')));
-brandReply(200, ['icons'=>$icons, 'name'=>$brand['name'], 'configName'=>$brand['configName'], 'logo'=>$brand['logo'],
+brandReply(200, ['canRenderIcon'=>function_exists('imagepng') && function_exists('imagecreatefromstring'), 'icons'=>$icons, 'name'=>$brand['name'], 'configName'=>$brand['configName'], 'logo'=>$brand['logo'],
     'mode'=>$brand['mode'], 'configLogo'=>catalogueLogoUrl($sitelogo ?? '') !== '', 'saved'=>$brand['saved'],
     'writable'=>is_dir($imagesDir) && is_writable($imagesDir), 'maxBytes'=>CATALOGUE_BRAND_MAX_BYTES,
     'maxName'=>CATALOGUE_BRAND_MAX_NAME]);

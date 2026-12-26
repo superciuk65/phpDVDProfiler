@@ -25,7 +25,8 @@ const paths = {
  grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
  list:'M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11',
  table:'M3 4h18v16H3zM3 9h18M3 14.5h18M10 9v11',
- close:'M6 6l12 12M6 18 18 6'
+ close:'M6 6l12 12M6 18 18 6',
+ refresh:'M20 5v5h-5M20 10a8.5 8.5 0 1 0 .5 4'
 };
 function icon(key) {
  return '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[key]+'"/></svg>';
@@ -45,11 +46,14 @@ function setting(key,value) {
 }
 function theme(dark) {
  document.documentElement.classList.toggle('dark',dark);
+ // The installed app paints the system status bar with this colour.
+ document.querySelector('meta[name="theme-color"]')?.setAttribute("content",dark?'#242525':'#ffffff');
  $('theme').innerHTML=icon(dark?'sun':'moon');
  $('theme').title=dark?labels.light:labels.dark;
  $('theme').setAttribute('aria-label',$('theme').title);
 }
 theme(setting('theme')==='dark');
+$('refresh')?.addEventListener("click",()=>location.reload());
 $('theme').onclick=()=>{
  const dark=!document.documentElement.classList.contains('dark');
  theme(dark);
@@ -199,15 +203,9 @@ function tableHeading(label,count){
  row.append(cell);
  return row;
 }
-function filmTable(items,key,direction,count){
- const table=node('table',null,'filmTable'),body=node('tbody');
- let odd=false;
- for(const el of withPeriodHeadings(items,key,count,tableRow,tableHeading)){
-  if(el.classList.contains('tablePeriod'))odd=false;
-  else el.classList.toggle('alt',odd=!odd);
-  body.append(el);
- }
- table.append(tableHead(key,direction),body);
+function filmTable(key,direction){
+ const table=node('table',null,'filmTable');
+ table.append(tableHead(key,direction),node('tbody'));
  return table;
 }
 let showFormat=setting('showFormat')!=='0';
@@ -238,6 +236,85 @@ function tile(f) {
 }
 let creditIds=null, searchTimer, pendingSearch;
 const personFields=['actor','director','crewName'];
+// Only the catalogue controls belong here. Never store administration fields.
+const alphabet=node('div',null,'alphabet');
+alphabet.setAttribute('role','group');
+alphabet.setAttribute('aria-label',labels.alphabet||'A–Z');
+alphabet.hidden=setting('alphabet')!=='1';
+$('films').before(alphabet);
+let initial='';
+function titleInitial(f){
+ const first=fold(f.sortInitial?.trim()||f.title).trim().charAt(0).toUpperCase();
+ return /^[A-Z]$/.test(first)?first:/^[0-9]$/.test(first)?'0–9':'#';
+}
+for(const letter of ['', '0–9', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ','#']){
+ const button=node('button',letter||labels.ALL);
+ button.type='button';
+ button.value=letter;
+ button.onclick=()=>{initial=letter;render()};
+ alphabet.append(button);
+}
+const resumeKey='cineteca.resume:'+new URL('.',location.href).pathname;
+const resumeFields=['query','titleOnly','editionText',...personFields,...Object.keys(types)];
+const resumeShelf=$('menu').dataset.shelf;
+let resumeReady=false,resumeTarget=null,catalogueY=0;
+function resumeData(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(resumeKey));
+  if(Array.isArray(saved))return saved;
+ }catch{}
+ return null;
+}
+function toggleResume(enabled){
+ try{
+  if(enabled){
+   localStorage.setItem(resumeKey,'[]');
+   saveCatalogue();
+  }else{
+   localStorage.removeItem(resumeKey);
+   resumeTarget=null;
+  }
+ }catch{}
+ return resumeData()!==null;
+}
+function saveCatalogue(){
+ if(!resumeReady||resumeShelf==='invalid'||resumeTarget)return;
+ const records=resumeData();
+ if(!records)return;
+ const fields={};
+ for(const id of resumeFields)if($(id).value)fields[id]=$(id).value;
+ const state={shelf:resumeShelf,initial,fields,limit,y:$('catalog').hidden?catalogueY:scrollY,panel:!$('panel').hidden};
+ try{
+  localStorage.setItem(resumeKey,JSON.stringify([state,...records.filter(r=>r?.shelf!==resumeShelf)]));
+ }catch{}
+}
+function restoreCatalogue(){
+ resumeReady=true;
+ const state=resumeData()?.find(r=>r?.shelf===resumeShelf);
+ if(!state?.fields){render();return}
+ let changed=false;
+ for(const id of resumeFields){
+  const value=state.fields[id],el=$(id);
+  if(typeof value!=='string'||!value)continue;
+  if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===value)){
+   changed=true;
+   continue;
+  }
+  el.value=value;
+ }
+ if(!alphabet.hidden&&films.some(f=>f.initial===state.initial))initial=state.initial;
+ if(state.panel===true&&$('panel').hidden)$('filters').click();
+ if(!changed){
+  resumeTarget={limit:Number.isSafeInteger(state.limit)?Math.min(state.limit,films.length):0,
+   y:Number.isFinite(state.y)?Math.max(0,state.y):0};
+ }
+ if(personFields.some(id=>$(id).value.trim()))searchCredits();
+ else render();
+}
+window.addEventListener('pagehide',saveCatalogue);
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden)saveCatalogue();
+});
 function searchCredits(){
  clearTimeout(searchTimer);
  pendingSearch?.abort();
@@ -281,7 +358,7 @@ function textFilter() {
  const parts=term.split(/\s+/);
  const director=parts.length>1?[...parts.slice(1),parts[0]].join(' '):'';
  return f=>(!creditIds||creditIds.has(f.id))
-  &&(f.search.includes(term)||(director&&fold(f.primedirector).includes(director)))
+  &&(f.search.includes(term)||(director&&f.directorSearch.includes(director)))
   &&(!title||f.titles.some(v=>title.startsWith('^')?v.startsWith(title.slice(1)):v.includes(title)))
   &&f.editionSearch.includes(edition);
 }
@@ -317,37 +394,53 @@ function periodHeading(label,count){
  heading.append(node('span',label),node('span','('+count.toLocaleString(locale)+')','periodCount'));
  return heading;
 }
-function withPeriodHeadings(items,key,count,item=tile,heading=periodHeading){
- const shown=items.slice(0,count);
- if(!periodFields.has(key))return shown.map(f=>item(f));
- // Count the whole month, not only the titles loaded so far.
- const totals=new Map();
- for(const f of items){const k=periodKey(f[key]);totals.set(k,(totals.get(k)||0)+1)}
- const nodes=[];
- let previous=null;
- for(const f of shown){
-  const k=periodKey(f[key]);
-  if(k!==previous){
-   nodes.push(heading(periodLabel(k),totals.get(k)));
-   previous=k;
+// A new result set starts a new page sequence. Keep existing nodes on More.
+let monthTotals=null;
+function appendPage(start,key){
+ const table=layout==='table';
+ const container=table?$('films').querySelector('tbody'):$('films');
+ const page=document.createDocumentFragment();
+ let odd=container.lastElementChild?.classList.contains('alt')||false;
+ let previous=start&&monthTotals?periodKey(galleryFilms[start-1][key]):null;
+ for(const film of galleryFilms.slice(start,limit)){
+  if(monthTotals){
+   const month=periodKey(film[key]);
+   if(month!==previous){
+    const heading=table?tableHeading:periodHeading;
+    page.append(heading(periodLabel(month),monthTotals.get(month)));
+    previous=month;
+    odd=false;
+   }
   }
-  nodes.push(item(f));
+  const el=table?tableRow(film):tile(film);
+  if(table)el.classList.toggle('alt',odd=!odd);
+  page.append(el);
  }
- return nodes;
+ container.append(page);
+ $('more').hidden=galleryFilms.length<=limit;
 }
-function render(reset=true) {
- if(reset) limit=pageSize();
- const keys=Object.keys(types).filter(k=>$(k).value);
+function render(){
+ limit=pageSize();
+ const target=!pendingSearch&&resumeTarget;
+ if(target)limit=Math.max(limit,target.limit);
+ const keys=Object.keys(types).filter(k=>$(k).value).map(k=>[types[k],$(k).value]);
  $('clearQuery').hidden=!$('query').value;
  $('badge').textContent=keys.length+['titleOnly','editionText',...personFields].filter(id=>$(id).value.trim()).length||'';
  const matchText=textFilter();
  const matches=films.filter(f=>matchText(f)
-  &&keys.every(k=>{
-  const value=f[types[k]];
-  return Array.isArray(value)?value.includes($(k).value):value===$(k).value;
+  &&keys.every(([field,wanted])=>{
+  const value=f[field];
+  return Array.isArray(value)?value.includes(wanted):value===wanted;
  }));
  // A match anywhere inside a set brings its outer box into the results.
- const results=new Set(matches);
+ if(!alphabet.hidden){
+  const available=new Set(matches.map(f=>f.initial));
+  for(const button of alphabet.children){
+   button.disabled=!!button.value&&button.value!==initial&&!available.has(button.value);
+   button.setAttribute('aria-pressed',String(initial===button.value));
+  }
+ }
+ const results=new Set(initial?matches.filter(f=>f.initial===initial):matches);
  for(const film of results){
   for(const parent of film.parentIds||[])results.add(filmsById.get(parent));
  }
@@ -364,14 +457,33 @@ function render(reset=true) {
  }
  galleryFilms=items;
  $('films').className=layout+' size'+coverSize;
- $('films').replaceChildren(...(layout==='table'?[filmTable(items,key,direction,limit)]:withPeriodHeadings(items,key,limit)));
+ monthTotals=null;
+ if(periodFields.has(key)){
+  monthTotals=new Map();
+  for(const film of items){
+   const month=periodKey(film[key]);
+   monthTotals.set(month,(monthTotals.get(month)||0)+1);
+  }
+ }
+ $('films').replaceChildren();
+ if(layout==='table')$('films').append(filmTable(key,direction));
+ appendPage(0,key);
  $('count').textContent=pendingSearch?'…':titleCount(items.length);
- $('more').hidden=items.length<=limit;
+
  $('empty').hidden=!!items.length||!!pendingSearch;
+ if(target){
+  resumeTarget=null;
+  window.scrollTo(0,target.y);
+ }
  for(const id of layouts) $(id).setAttribute('aria-pressed',String(layout===id));
 }
 for(const id of layouts) $(id).onclick=()=>{layout=id;setting('view',id);render()};
-$('more').onclick=()=>{limit+=pageSize();render(false)};
+$('more').onclick=()=>{
+ if(limit>=galleryFilms.length)return;
+ const start=limit;
+ limit+=pageSize();
+ appendPage(start,$('sort').value.split('-')[0]);
+};
 $('editionText').oninput=$('titleOnly').oninput=$('query').oninput=()=>render();
 $('clearQuery').onclick=()=>{
  $('query').value='';
@@ -390,7 +502,7 @@ $('filters').onclick=()=>{
  $('panel').hidden=!$('panel').hidden;
  $('filters').setAttribute('aria-expanded',String(!$('panel').hidden));
 };
-$('reset').onclick=()=>{$('editionText').value=$('titleOnly').value='';Object.keys(types).forEach(k=>$(k).selectedIndex=0);personFields.forEach(id=>$(id).value='');searchCredits()};
+$('reset').onclick=()=>{initial='';$('editionText').value=$('titleOnly').value='';Object.keys(types).forEach(k=>$(k).selectedIndex=0);personFields.forEach(id=>$(id).value='');searchCredits()};
 $('clear').onclick=()=>{$('query').value='';$('reset').click()};
 async function get(url,signal) {
  const endpoint=new URL(url,location.href);
@@ -830,7 +942,47 @@ function sections(f,d,extra){
   if(rows.length)people(panel(label,rows.length),rows,kind);
  }
 }
-async function openFilm(f) {
+// Keep the original DOM so expanded sections and loaded lists survive a return.
+const filmTrail=[];
+const filmBack=node('button',null,'filmBack');
+filmBack.hidden=true;
+$('detail').prepend(filmBack);
+function updateFilmBack(){
+ const last=filmTrail.at(-1);
+ filmBack.hidden=!last;
+ filmBack.textContent=last?'‹ '+(last.list?.name||last.film.title):'';
+}
+filmBack.onclick=()=>{
+ const previous=filmTrail.pop();
+ if(!previous)return;
+ const {film,list}=previous;
+ updateFilmBack();
+ if(film){
+  selected=film;
+  if(new URLSearchParams(location.search).has('profile'))
+   history.replaceState(history.state,'',filmLink(film));
+  $('info').replaceChildren(...previous.content);
+  (previous.focus||$('close')).focus({preventScroll:true});
+  $('info').scrollTop=previous.top;
+ }else $('detail').close();
+ if(list){
+  $('returnFilm').textContent=list.back;
+  $('personHeader').replaceChildren(...list.header);
+  $('works').replaceChildren(...list.works);
+  $('person').showModal();
+  list.button.focus({preventScroll:true});
+  $('person').scrollTop=list.top;
+ }
+};
+async function openFilm(f,list=null) {
+ const detail=$('detail');
+ if(!detail.open)filmTrail.length=0;
+ if(detail.open||list){
+  filmTrail.push({film:detail.open?selected:null,list,top:$('info').scrollTop,
+   focus:$('info').querySelector(':focus'),content:detail.open?[...$('info').childNodes]:[]});
+  if(filmTrail.length>12)filmTrail.shift();
+ }
+ updateFilmBack();
  selected=f;
  if(new URLSearchParams(location.search).has('profile'))
   history.replaceState(history.state,'',filmLink(f));
@@ -859,6 +1011,7 @@ async function openFilm(f) {
  } catch {extra.textContent=labels.detailError}
 }
 $('detail').addEventListener('close',()=>{
+ if(!$('detail').open){filmTrail.length=0;updateFilmBack()}
  const url=new URL(location.href);
  if(!$('detail').open && url.searchParams.has('profile')){
   url.searchParams.delete('profile');
@@ -874,12 +1027,17 @@ function workButton(f,description,current=null){
  button.append(poster(f),label);
  if(f.id===current)button.setAttribute('aria-current','true');
  button.onclick=()=>{
-  $('person').close();
-  if(f.id!==current)openFilm(f);
+  const list=$('person').open?{
+   name:$('personName').textContent,back:$('returnFilm').textContent,button,
+   header:[...$('personHeader').childNodes],works:[...$('works').childNodes],top:$('person').scrollTop
+  }:null;
+  if(list)$('person').close();
+  if(f.id!==current)openFilm(f,list);
  };
  return button;
 }
 function section(stats){
+ if(stats&&!$('catalog').hidden)catalogueY=scrollY;
  $('summary').hidden=!stats;
  $('catalog').hidden=stats;
  for(const id of ['library','stats']) $(id).setAttribute('aria-current',id===(stats?'stats':'library')?'page':'false');
@@ -1297,10 +1455,12 @@ get('?catalogo').then(rows=>{
   }
  }
  for(const f of films){
+  f.initial=titleInitial(f);
   f.titles=[f.title,f.originaltitle].filter(Boolean).map(fold);
   f.releaseYear=f.released?.slice(0,4);
   f.purchaseYear=f.purchasedate?.slice(0,4);
   f.editionSearch=fold(f.description);
+  f.directorSearch=fold(f.primedirector);
   f.search=fold(group(f.title,f.originaltitle,f.primedirector));
   // Match individual discs in combo editions as well as the exact format.
   f.media=f.custommediatype?[f.custommediatype]:(f.format||'').split(' + ');
@@ -1320,7 +1480,7 @@ get('?catalogo').then(rows=>{
   $(id).add(new Option(labels.ALL,''));
   values.forEach(v=>$(id).add(new Option(display(v),v)));
  }
- render();summary();
+ restoreCatalogue();summary();
  const requested=new URLSearchParams(location.search).get('profile');
  if(requested!==null){
   const film=filmsById.get(requested);

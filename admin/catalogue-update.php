@@ -58,7 +58,7 @@ $photoInput = array_intersect_key($_POST, array_flip(['op','resume','batch','fil
 $privacyInput = $_POST['visibility'] ?? null;
 // Appearance fields stay out of the global request extractor.
 $brandInput = ['format'=>$_POST['format'] ?? null, 'reset'=>$_POST['reset_icon'] ?? null, 'name'=>$_POST['brand_name'] ?? null, 'logo'=>$_POST['brand_logo'] ?? null,
-    'file'=>$_FILES['brand_file'] ?? null];
+    'appIcon'=>$_POST['app_icon'] ?? '', 'file'=>$_FILES['brand_file'] ?? null];
 if (!str_starts_with($catalogueSource, 'brand') && isset($_FILES['brand_file'])) catalogueReject(400);
 $_GET = [];
 $_POST = array_intersect_key($_POST, array_flip(['auth_login','auth_pass','complete','remove_missing_fromui']));
