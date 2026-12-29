@@ -30,7 +30,7 @@ if (!str_contains($html, 'data-page="about"') ||
 if (!str_contains($html, 'href="https://www.invelos.com" target="_blank" rel="noopener noreferrer">Invelos Software') ||
     !str_contains($html, 'href="https://github.com/superciuk65/phpDVDProfiler" target="_blank" rel="noopener noreferrer">phpDVDProfiler') ||
     str_contains($html, 'joblo.com') ||
-    ($argv[1] === 'it' && $allowupdate && (!str_contains($html, 'data-page="update">Aggiornamento</button>') ||
+    ($argv[1] === 'it' && $allowupdate && (!str_contains($html, 'data-page="update">Aggiornamento collezione</button>') ||
         !str_contains($html, 'class="primary">Aggiorna</button>')))) {
     throw new RuntimeException('Unexpected catalogue menu for '.$argv[1]);
 }
