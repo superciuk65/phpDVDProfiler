@@ -31,6 +31,14 @@ function brandPost($status, array $fields, ?array $file=null, bool $csrf=true, ?
     return $result === '' ? null : json_decode($result, true, 512, JSON_THROW_ON_ERROR);
 }
 if (defined('PORTRAIT_TEST')) return;
+$request = ['source'=>'diagnostics'];
+brandPost(403, $request, null, false);
+brandPost(401, $request, null, true, 'wrong');
+$report = brandPost(200, $request);
+if (!isset($report['profiles'],$report['database'],$report['extensions']['mysqli'],$report['directories'])
+    || str_contains(json_encode($report),$secret) || str_contains(json_encode($report),'TEST00000001'))
+    throw new Exception('Unexpected administrative report');
+echo "PASS diagnostics authentication, CSRF and aggregate report\n";
 function brandRead() { return brandPost(200, ['source'=>'brandRead']); }
 function brandSave($status, $name, $logo, $file=null) {
     return brandPost($status, ['source'=>'brandSave', 'brand_name'=>$name, 'brand_logo'=>$logo], $file);

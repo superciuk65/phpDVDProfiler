@@ -7,10 +7,11 @@ function missingPhotos(parent,updateToken,formLogin){
  };
  const root=node('dialog'),panel=node('div'),status=node('div',null,'photoStatus');
  const title=tr('Gestore fotografie','Photo manager');
- const launch=node('button',title+'  ›','photoLaunch'),header=node('div',null,'photoHeader');
+ const launch=node('button',title,'photoLaunch'),header=node('div',null,'photoHeader');
  const heading=node('h2',title),close=node('button',tr('Chiudi','Close'));
  heading.id='photoHeading';
  root.setAttribute('aria-labelledby',heading.id);
+ launch.insertAdjacentHTML('afterbegin',icon('portraits'));
  launch.type=close.type='button';
  launch.setAttribute('aria-haspopup','dialog');
  launch.onclick=()=>root.showModal();

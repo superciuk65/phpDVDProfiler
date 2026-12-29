@@ -28,6 +28,24 @@
   return select;
  }
  function preferences(root){
+  const colors={
+   en:['Accent colour','Sky blue','Teal','Violet','Classic red'],
+   it:['Colore del tema','Azzurro','Verde petrolio','Viola','Rosso classico'],
+   fr:['Couleur du thème','Bleu ciel','Bleu canard','Violet','Rouge classique'],
+   de:['Akzentfarbe','Himmelblau','Petrol','Violett','Klassisches Rot'],
+   nl:['Accentkleur','Hemelsblauw','Petrol','Violet','Klassiek rood'],
+   sv:['Accentfärg','Himmelsblå','Blågrön','Violett','Klassisk röd'],
+   no:['Aksentfarge','Himmelblå','Blågrønn','Fiolett','Klassisk rød'],
+   da:['Accentfarve','Himmelblå','Blågrøn','Violet','Klassisk rød'],
+   fi:['Korostusväri','Taivaansininen','Sinivihreä','Violetti','Klassinen punainen'],
+   ru:['Цвет темы','Голубой','Бирюзовый','Фиолетовый','Классический красный']
+  };
+  const [title,...names]=colors[locale.split('-')[0]]||colors.en;
+  const html=document.documentElement;
+  choice(root,title,palettes.map((key,i)=>[key,names[i]]),html.dataset.palette,value=>{
+   html.dataset.palette=value;
+   setting('palette',value);
+  }).id='palette';
   choice(root,labels.library,[['grid',labels.grid],['list',labels.list],['table',labels.table]],layout,v=>$(v).click());
   choice(root,labels.COVERS,[labels.small,labels.medium,labels.large].map((name,i)=>[String(i),name]),String(coverSize),v=>{
    coverSize=Number(v);
@@ -398,6 +416,90 @@
    }
   };
  }
+ function diagnostics(tools,credentials){
+  const tr=(it,en)=>locale.startsWith('it')?it:en;
+  const title=tr('Diagnostica','Diagnostics');
+  const launch=action(title,openReport);
+  launch.type='button';
+  launch.setAttribute('aria-haspopup','dialog');
+  launch.insertAdjacentHTML('afterbegin',icon('diagnostics'));
+  tools.append(launch);
+  const root=node('div');
+  async function openReport(){
+   const dialog=node('dialog',null,'diagnosticPanel'),header=node('div',null,'photoHeader');
+   const heading=node('h2',title),close=action(labels.CLOSE,()=>dialog.close());
+   heading.id='diagnosticTitle';
+   dialog.setAttribute('aria-labelledby',heading.id);
+   header.append(heading,close);
+   const status=node('p',labels.LOADING);
+   status.setAttribute('role','status');
+   root.replaceChildren(status);
+   dialog.append(header,root);
+   tools.append(dialog);
+   const controller=new AbortController();
+   dialog.onclose=()=>{controller.abort();dialog.remove()};
+   dialog.showModal();
+   const body=new FormData();
+   body.set('source','diagnostics');
+   for(const input of credentials.querySelectorAll('input[name^="auth_"]'))
+    body.set(input.name,input.value);
+   try{
+    const {endpoint,csrf}=await updateToken();
+    const res=await fetch(endpoint,{method:'POST',body,redirect:'error',cache:'no-store',signal:controller.signal,
+     headers:{'X-Catalogue':'update','X-CSRF-Token':csrf}});
+    if(!res.ok)throw Error();
+    const report=await res.json();
+    if(dialog.open&&dialog.isConnected)show(report);
+   }catch{status.textContent=labels.privacyError}
+  }
+  function show(data){
+   const report=node('div',null,'diagnostics');
+   const na=tr('Non disponibile','Unavailable');
+   function group(title,values){
+    const list=node('dl');
+    for(const [name,value] of Object.entries(values))
+     list.append(node('dt',name),node('dd',typeof value==='number'?value.toLocaleString(locale):value));
+    report.append(node('h3',title),list);
+   }
+   group(tr('Installazione','Installation'),{phpDVDProfiler:data.version,PHP:data.php,Database:data.database,
+    [tr('Dimensione database stimata','Estimated database size')]:data.size===null?na:data.size.toLocaleString(locale)+' MiB'});
+   const message=node('p');
+   message.setAttribute('role','status');
+   const check=action(tr('Verifica aggiornamenti su GitHub','Check for updates on GitHub'),async()=>{
+    check.disabled=true;
+    message.textContent=labels.LOADING;
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
+    try{
+     const response=await fetch('https://api.github.com/repos/superciuk65/phpDVDProfiler/releases/latest',
+      {credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal,redirect:'error'});
+     if(!response.ok)throw Error();
+     const version=(await response.json()).tag_name;
+     if(!/^\d+\.\d+\.\d+$/.test(version))throw Error();
+     const link=node('a',tr('Ultima stabile','Latest stable')+' · '+version);
+     link.href='https://github.com/superciuk65/phpDVDProfiler/releases/tag/'+version;
+     link.target='_blank';link.rel='noopener noreferrer';
+     message.replaceChildren(link);
+    }catch{message.textContent=na}
+    finally{clearTimeout(timer);check.disabled=false}
+   });
+   report.append(check,message);
+   const extensions={};
+   for(const [name,ok] of Object.entries(data.extensions))extensions[name]=ok?'OK':tr('Mancante','Missing');
+   group(tr('Estensioni PHP','PHP extensions'),extensions);
+   const folders={};
+   for(const [name,ok] of Object.entries(data.directories))
+    folders[name]=ok===null?na:ok?tr('Scrivibile','Writable'):tr('Non scrivibile','Not writable');
+   group(tr('Cartelle','Directories'),folders);
+   group(tr('Collezione completa','Entire collection'),{
+    [tr('Profili','Profiles')]:data.profiles,
+    [tr('CountAs negativi','Negative CountAs')]:data.negative,
+    [tr('Legami orfani o autoreferenziali nei cofanetti','Orphan or self-referencing box links')]:data.links});
+   group(tr('Immagini locali mancanti','Missing local artwork'),{
+    [tr('Fronte','Front')]:data.artwork?.front??na,[tr('Retro','Back')]:data.artwork?.back??na,
+    [tr('Miniature con fronte presente','Thumbnails with existing front')]:data.artwork?.thumb??na});
+   root.replaceChildren(report);
+  }
+ }
  function privacy(root){
   const form=node('form',null,'menuForm'),status=node('p'),fields=node('div');
   form.method='post';
@@ -471,8 +573,12 @@
     status.textContent='';
     controls[0].focus();
     if(!form.nextElementSibling)queueMicrotask(()=>{
+     const tools=node('div',null,'adminTools');
+     root.prepend(tools);
+     diagnostics(tools,form);
+     if(typeof missingPhotos==="function")missingPhotos(tools,updateToken,form);
      brand(root,form);
-     if(typeof missingPhotos==="function")missingPhotos(root,updateToken,form);
+     menu.scrollTop=0;
     });
    }catch{
     if(source==='settingsLogout'){

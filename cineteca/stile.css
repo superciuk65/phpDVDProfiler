@@ -1,5 +1,13 @@
 :root{--film-title:"Avenir Next","Segoe UI","Helvetica Neue",system-ui,sans-serif;--display:"Palatino Linotype",Palatino,"Book Antiqua",Georgia,"Liberation Serif",serif;--bg:#f8f7f4;--paper:#fff;--ink:#221f1c;--secondary:#68645f;--border:#dedbd5;--accent:#bb4026;--tint:#fae9e3;--soft:#eceae5;--radius:11px;color-scheme:light}
 .dark{--bg:#171818;--paper:#242525;--ink:#f7f5ef;--secondary:#c1bdb5;--border:#404140;--accent:#ff8b67;--tint:#472c24;--soft:#303131;color-scheme:dark}
+:root[data-palette=sky]{--accent:#0369a1;--tint:#e0f2fe}
+:root.dark[data-palette=sky]{--accent:#7dd3fc;--tint:#153449}
+:root[data-palette=teal]{--accent:#07695e;--tint:#dff5ef}
+:root.dark[data-palette=teal]{--accent:#68e0ca;--tint:#123c38}
+:root[data-palette=violet]{--accent:#6941ae;--tint:#f0eafa}
+:root.dark[data-palette=violet]{--accent:#cbb3ff;--tint:#382850}
+:root{accent-color:var(--accent)}
+#menuPage #palette{border-inline-start:8px solid var(--accent)}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -56,7 +64,7 @@ input::placeholder{color:var(--secondary)}
 .order select{padding-left:43px;width:clamp(185px,24vw,240px);text-overflow:ellipsis}
 .switch{padding:3px;gap:2px}
 .switch button{min-height:40px;width:44px;color:var(--secondary);border-radius:8px}
-.switch [aria-pressed=true]{color:white;background:var(--accent)}
+.switch [aria-pressed=true]{background:var(--accent);color:var(--paper)}
 .dark .switch [aria-pressed=true]{color:#241914}
 #panel{display:grid;grid-template-columns:repeat(4,1fr);align-items:end;gap:16px;margin:0 0 26px;padding:19px;background:var(--soft);border-radius:14px}
 #panel label{min-width:0;font-size:13px;font-weight:600}
@@ -367,7 +375,7 @@ h1{font-size:clamp(27px,8.4vw,36px)}.heading{gap:10px;justify-content:space-betw
 .filmPanel .people{margin:0 0 18px}
 @media(max-width:480px){.filmPanel dl{display:block}.filmPanel dd{margin:2px 0 12px}}
 .filmPanel .filmUrl{display:block;color:var(--accent);padding:10px 0;overflow-wrap:anywhere}
-.related[aria-pressed=true]{color:white;background:var(--accent)}
+.related[aria-pressed=true]{background:var(--accent);color:var(--paper)}
 :is(.filmPanel,.filmDirection) .companyLink{display:inline;min-height:0;max-width:100%;font:inherit;text-align:start;color:var(--accent);overflow-wrap:anywhere;vertical-align:baseline}
 :is(.filmPanel,.filmDirection) .companyLink:hover,:is(.filmPanel,.filmDirection) .companyLink:focus-visible{text-decoration:underline;text-underline-offset:3px}
 #menuPage label[hidden]{display:none}
@@ -379,7 +387,7 @@ h1{font-size:clamp(27px,8.4vw,36px)}.heading{gap:10px;justify-content:space-betw
 #menuPage .formatToggle input{flex:none;width:18px;height:18px}
 #menuPage .fieldTabs .statsSwitch{display:flex;width:100%;margin:6px 0 8px}
 #menuPage .fieldTabs .statsSwitch button{flex:1;min-width:0;margin:0;padding:0 6px;justify-content:center;background:none;color:var(--secondary);font-weight:600}
-#menuPage .fieldTabs .statsSwitch [aria-pressed=true]{background:var(--accent);color:#fff}
+#menuPage .fieldTabs .statsSwitch [aria-pressed=true]{background:var(--accent);color:var(--paper)}
 .dark #menuPage .fieldTabs .statsSwitch [aria-pressed=true]{color:#241914}
 #menuPage .fieldTabs .listFields{column-gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));border:0;margin:0;padding:0}
 .listFields legend{font-weight:600;padding:0 6px}
@@ -432,7 +440,7 @@ h1{font-size:clamp(27px,8.4vw,36px)}.heading{gap:10px;justify-content:space-betw
 .photoPanel article a,.photoStatus{color:var(--accent);font-weight:600}
 #menuPage .photoPanel .roleActions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 #menuPage .photoPanel .roleActions button{width:auto;margin:0;padding:8px 12px}
-#menuPage .photoPanel .roleActions button:first-child{background:var(--accent);color:white}
+#menuPage .photoPanel .roleActions button:first-child{background:var(--accent);color:var(--paper)}
 #menuPage .photoPanel .roleActions button:disabled{opacity:.55}
 .photoPanel article>div{overflow-wrap:anywhere}
 #menuPage .photoRow{display:grid;gap:4px}
@@ -440,12 +448,15 @@ h1{font-size:clamp(27px,8.4vw,36px)}.heading{gap:10px;justify-content:space-betw
 .photoPanel>small{display:block;margin-top:22px}
 .photoStatus:not(:empty){margin-bottom:16px}
 .photoPanel progress{width:100%;accent-color:var(--accent)}
-#menuPage .photoLaunch{margin:0 0 18px;background:var(--tint);color:var(--accent);border:1px solid currentColor}
-#menuPage dialog.photoPanel{width:min(680px,95vw);max-height:90dvh;padding:0 clamp(14px,4vw,24px) 20px;overscroll-behavior:contain}
+#menuPage .adminTools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin-bottom:20px}
+#menuPage .adminTools>button{margin:0;justify-content:center;align-items:center;gap:10px;padding:13px 14px;min-height:50px;background:var(--tint);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 32%,transparent);border-radius:12px;font-size:15px;font-weight:600;text-align:center}
+#menuPage .adminTools>button svg{flex:none;width:22px;height:22px}
+#menuPage .adminTools>button:is(:hover,:focus-visible){border-color:currentColor}
+#menuPage dialog:is(.photoPanel,.diagnosticPanel){width:min(680px,95vw);max-height:90dvh;padding:0 clamp(14px,4vw,24px) 20px;overscroll-behavior:contain}
 .photoHeader{position:sticky;top:0;background:var(--paper);z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);margin-bottom:18px}
 .photoHeader h2{margin:0;font:600 1.18rem/1.2 var(--film-title)}
-#menuPage .photoPanel button{border:1px solid var(--accent);color:var(--accent);background:var(--tint);justify-content:center;text-align:center;padding:11px 14px}
-#menuPage .photoPanel .photoHeader button{width:auto;margin:0}
+#menuPage :is(.photoPanel,.diagnosticPanel) button{border:1px solid var(--accent);color:var(--accent);background:var(--tint);justify-content:center;text-align:center;padding:11px 14px}
+#menuPage :is(.photoPanel,.diagnosticPanel) .photoHeader button{width:auto;margin:0}
 #menuPage .photoPanel button.primary{background:var(--accent);color:var(--paper)}
 #menuPage .photoPanel button:hover{box-shadow:inset 0 0 0 2px var(--ink)}
 #menuPage .photoPanel button[hidden]{display:none}
@@ -502,5 +513,11 @@ h1{font-size:clamp(27px,8.4vw,36px)}.heading{gap:10px;justify-content:space-betw
 .alphabet{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;margin:0 0 16px}
 .alphabet button{min-width:32px;min-height:36px;padding:0 7px;font-size:14px;font-weight:500;color:var(--ink);background:var(--soft)}
 .alphabet button:disabled{opacity:.42;cursor:default}
-.alphabet button[aria-pressed=true]{color:white;background:var(--accent)}
+.alphabet button[aria-pressed=true]{background:var(--accent);color:var(--paper)}
 @media(max-width:900px){.alphabet button{min-width:38px;min-height:40px}}
+
+.diagnostics h3{margin:20px 0 8px}
+.diagnostics dl{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);margin:0 0 12px}
+.diagnostics :is(dt,dd){margin:0;padding:9px 0;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
+.diagnostics dd{text-align:right;font-weight:600}
+.diagnostics button{padding:10px 14px;background:var(--soft);color:var(--accent)}

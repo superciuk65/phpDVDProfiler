@@ -2,6 +2,11 @@
 
 This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](https://github.com/superciuk65/phpDVDProfiler/blob/58e8e5c/CHANGES) for earlier releases.
 
+## 1.4.1
+
+- Added four browser-local accent colours in Preferences, with sky blue as the default in light and dark modes.
+- Add matching Diagnostics and Photo Manager buttons under Privacy. Include an administrator-only installation and collection report with an optional GitHub release check.
+
 ## 1.4.0
 
 - Enable the optional alphabet bar in Preferences to filter by the DVD Profiler sort initial, including matching films inside box sets.

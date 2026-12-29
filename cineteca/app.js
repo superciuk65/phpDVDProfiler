@@ -13,6 +13,8 @@ const titleCount=n=>labels.TITLES+' · '+n.toLocaleString(locale);
 const hours=new Intl.NumberFormat(locale,{style:'unit',unit:'hour',unitDisplay:'short'});
 const minutes=new Intl.NumberFormat(locale,{style:'unit',unit:'minute',unitDisplay:'short'});
 const paths = {
+ diagnostics:'M2 12h5l3-9 4 18 3-9h5',
+ portraits:'M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3ZM15 9a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM6 20v-1a6 5 0 0 1 12 0v1',
  menu:'M3 6h18M3 12h18M3 18h18',
  shelf:'M4 4v16M9 4v16m5-15 6 14M3 8h2m3 8h2',
  stats:'M5 20V10m7 10V4m7 16v-7',
@@ -52,6 +54,9 @@ function theme(dark) {
  $('theme').title=dark?labels.light:labels.dark;
  $('theme').setAttribute('aria-label',$('theme').title);
 }
+const palettes=['sky','teal','violet','classic'];
+const savedPalette=setting('palette');
+document.documentElement.dataset.palette=palettes.includes(savedPalette)?savedPalette:'sky';
 theme(setting('theme')==='dark');
 $('refresh')?.addEventListener("click",()=>location.reload());
 $('theme').onclick=()=>{

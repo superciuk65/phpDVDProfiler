@@ -53,7 +53,7 @@ if ($catalogueRoute === 'upload') {
 }
 $catalogueSource = $_POST['source'] ?? '';
 if (!in_array($catalogueSource, ['settingsLogout','photos','device','server','privacyRead','privacySave','privacyRestore',
-    'brandIcon','brandRead','brandSave','brandRestore'], true)) catalogueReject(400);
+    'diagnostics','brandIcon','brandRead','brandSave','brandRestore'], true)) catalogueReject(400);
 $photoInput = array_intersect_key($_POST, array_flip(['op','resume','batch','film','ticket','kind','bulk','after','min','q','person','ref','candidate','media','image']));
 $privacyInput = $_POST['visibility'] ?? null;
 // Appearance fields stay out of the global request extractor.
@@ -83,7 +83,7 @@ $settingsAuthorized=false;
 if ($settingsToken!=='') {
     if (!$settingsAllowed || !is_string($settingsToken) || !preg_match('/^[a-f0-9]{64}$/D',$settingsToken)
         || !(str_starts_with($catalogueSource,'privacy') || str_starts_with($catalogueSource,'brand')
-          || $catalogueSource==='settingsLogout' || ($catalogueSource==='photos' && ($photoInput['op'] ?? '')==='open'))) catalogueReject(401);
+          || $catalogueSource==='diagnostics' || $catalogueSource==='settingsLogout' || ($catalogueSource==='photos' && ($photoInput['op'] ?? '')==='open'))) catalogueReject(401);
     $grant=$_SESSION['settingsGrant'] ?? [];
     if (!hash_equals($grant['binding'] ?? '',photoGrantBinding($settingsToken))) catalogueReject(401);
     if ($catalogueSource==='settingsLogout') {
@@ -180,6 +180,11 @@ if ($catalogueSource==='privacyRead' && $remember && !$settingsAuthorized && $se
     $sessionReply=['session'=>$secret];
 }
 if (session_status()===PHP_SESSION_ACTIVE && !session_write_close()) catalogueReject(503);
+if ($catalogueSource==='diagnostics') {
+    if ($WeCannotContinue) catalogueReject(503);
+    require __DIR__.'/catalogue-diagnostics.php';
+    exit;
+}
 if (str_starts_with($catalogueSource, 'brand')) {
     require __DIR__.'/catalogue-brand.php';
     exit;

@@ -273,3 +273,13 @@ In Preferenze, **Riprendi da dove avevi lasciato** è disattivata inizialmente. 
 Enable **Alphabet bar A–Z** in Preferences. The bar uses the DVD Profiler sort title, falling back to the displayed title. Accented letters such as É appear under E. Use 0–9 for digits and # for other initials. All clears only the initial. Matching discs appear through their outer box. Resume browsing also remembers the selected initial per shelf.
 
 Attiva **Barra alfabetica A–Z** in Preferenze. La barra usa il titolo di ordinamento di DVD Profiler o, se manca, il titolo visualizzato. É rientra in E. Usa 0–9 per le cifre e # per le altre iniziali. Tutti annulla solo il filtro alfabetico. Se corrisponde un disco interno, appare il cofanetto. La funzione di ripresa ricorda anche la lettera per ogni raccolta.
+
+### Diagnostics / Diagnostica
+
+Administration → Privacy → Diagnostics uses the update credentials or the active settings session. It reads all imported profiles and reports aggregate counts only. Database size includes the entire current database, including unrelated tables. Directory checks report PHP write access without writing files. Missing local thumbnails count only front covers that exist. External or disabled covers are not checked. Negative CountAs values, missing box links and self-links are review indicators. Zero and values above one are valid. The optional GitHub button contacts the public releases API from this browser and displays the latest stable version. It sends no collection data and installs nothing.
+
+Amministrazione → Privacy → Diagnostica usa le credenziali di aggiornamento o la sessione delle impostazioni. Esamina tutti i profili importati e mostra solo conteggi aggregati. La dimensione stimata comprende l’intero database corrente, anche le tabelle di altri programmi. Il controllo dei permessi non scrive file. Le miniature mancanti si riferiscono alle sole copertine anteriori presenti. Sono escluse le copertine esterne o disabilitate. Verifica in DVD Profiler eventuali CountAs negativi e collegamenti a profili assenti o al cofanetto stesso. Zero e valori superiori a uno sono validi. Il pulsante GitHub interroga dal browser l’API pubblica e mostra l’ultima versione stabile, senza inviare dati della collezione o installare aggiornamenti.
+
+## Accent colour
+
+In Preferences, select Sky blue (default), Teal, Violet or Classic red. The colour changes immediately and is saved in this browser independently of light and dark mode.
