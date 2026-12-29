@@ -1,7 +1,7 @@
 'use strict';
 (()=>{
  const menu=$('menu'),home=$('menuHome'),page=$('menuPage'),back=$('menuBack');
- let previous,busy=false;
+ let previous,homeScroll=0,busy=false;
  function reset(){
   page.replaceChildren();
   page.hidden=back.hidden=true;
@@ -13,7 +13,14 @@
  $('menuClose').onclick=()=>menu.close();
  menu.oncancel=e=>{if(busy)e.preventDefault()};
  menu.onclose=reset;
- back.onclick=()=>{reset();previous.focus()};
+ back.onclick=()=>{
+  reset();
+  menu.scrollTop=homeScroll;
+  previous.focus({preventScroll:true});
+  const rect=previous.getBoundingClientRect();
+  if(rect.top<back.parentElement.getBoundingClientRect().bottom || rect.bottom>menu.getBoundingClientRect().bottom)
+   previous.scrollIntoView({block:'center'});
+ };
  function action(text,fn){
   const button=node('button',text);
   button.onclick=fn;
@@ -26,6 +33,13 @@
   label.append(select);
   root.append(label);
   return select;
+ }
+ function categoryLegend(title,symbol){
+  const legend=node('legend',title),badge=node('i');
+  badge.dataset.i=symbol;
+  badge.innerHTML=icon(symbol);
+  legend.prepend(badge);
+  return legend;
  }
  function preferences(root){
   const colors={
@@ -42,12 +56,33 @@
   };
   const [title,...names]=colors[locale.split('-')[0]]||colors.en;
   const html=document.documentElement;
-  choice(root,title,palettes.map((key,i)=>[key,names[i]]),html.dataset.palette,value=>{
-   html.dataset.palette=value;
-   setting('palette',value);
-  }).id='palette';
-  choice(root,labels.library,[['grid',labels.grid],['list',labels.list],['table',labels.table]],layout,v=>$(v).click());
-  choice(root,labels.COVERS,[labels.small,labels.medium,labels.large].map((name,i)=>[String(i),name]),String(coverSize),v=>{
+  function group(name,symbol){
+   const box=node('fieldset',null,'prefGroup');
+   box.append(categoryLegend(name,symbol));
+   root.append(box);
+   return box;
+  }
+  const appearance=group(title,'sun'),samples=node('div',null,'swatches');
+  appearance.append(samples);
+  palettes.forEach((value,i)=>{
+   const label=node('label',names[i]),radio=node('input');
+   Object.assign(radio,{type:'radio',name:'palette',value,checked:html.dataset.palette===value});
+   radio.onchange=()=>{
+    html.dataset.palette=value;
+    setting('palette',value);
+   };
+   label.prepend(radio);
+   samples.append(label);
+  });
+  const sections={
+   en:['Display','Sorting'],it:['Visualizzazione','Ordinamento'],de:['Anzeige','Sortierung'],
+   fr:['Affichage','Tri'],nl:['Weergave','Sortering'],no:['Visning','Sortering'],
+   sv:['Visning','Sortering'],da:['Visning','Sortering'],fi:['Näkymä','Lajittelu'],ru:['Вид','Сортировка']
+  };
+  const [display,sorting]=sections[locale.split('-')[0]]||sections.en;
+  const catalogue=group(display,'grid');
+  choice(catalogue,labels.library,[['grid',labels.grid],['list',labels.list],['table',labels.table]],layout,v=>$(v).click());
+  choice(catalogue,labels.COVERS,[labels.small,labels.medium,labels.large].map((name,i)=>[String(i),name]),String(coverSize),v=>{
    coverSize=Number(v);
    setting('size',v);
    render();
@@ -78,14 +113,15 @@
    render();
   };
   alphaLabel.prepend(alphaBox);
-  root.append(formatLabel,alphaLabel,resumeLabel);
-  choice(root,labels.sort,[...$('sort').options].map(o=>[o.value,o.text]),$('sort').value,v=>{
+  catalogue.append(formatLabel,alphaLabel,resumeLabel);
+  const orderBox=group(sorting,'sort');
+  choice(orderBox,labels.sort,[...$('sort').options].map(o=>[o.value,o.text]),$('sort').value,v=>{
    $('sort').value=v;
    setting('sort',v);
    updateSecondary();
    render();
   });
-  const second=choice(root,labels.thenSort,[],'',v=>{setting('thenSort',v);render()});
+  const second=choice(orderBox,labels.thenSort,[],'',v=>{setting('thenSort',v);render()});
   function updateSecondary(){
    const key=$('sort').value.split('-')[0];
    second.parentNode.hidden=key==='title';
@@ -98,7 +134,7 @@
   updateSecondary();
   // One box with a tab per view keeps the preferences short.
   const fieldBox=node('fieldset',null,'fieldTabs'),fieldSwitch=node('div',null,'switch statsSwitch');
-  fieldBox.append(node('legend',labels.shownFields),fieldSwitch);
+  fieldBox.append(categoryLegend(labels.shownFields,'table'),fieldSwitch);
   root.append(fieldBox);
   const fieldPanes=[];
   function fieldChoice(title,chosen,storage,view,options=labels.listFields){
@@ -129,7 +165,7 @@
   // Open the tab of the view in use, the list otherwise.
   (fieldPanes.find(([,,view])=>view===layout)??fieldPanes[0])[0].click();
   const toggle=action($('theme').title,()=>{$('theme').click();toggle.textContent=$('theme').title});
-  root.append(toggle);
+  appearance.append(toggle);
  }
  function languages(root){
   const names={en:'English',fr:'Français',de:'Deutsch',no:'Norsk',sv:'Svenska',dk:'Dansk',fi:'Suomi',nl:'Nederlands',it:'Italiano',ru:'Русский'};
@@ -153,31 +189,32 @@
  }
  async function watched(root){
   const history=await get('?viewings');
-  const results=node('div');
+  const results=node('div'),filters=node('div',null,'watchFilters');
   const users=new Map(),years=new Set();
   for(const row of history){
    users.set(row.uid,[row.firstname,row.lastname].filter(Boolean).join(' ')||labels.UNKNOWN);
    years.add(row.day?.slice(0,4)||labels.UNKNOWN);
   }
-  const who=choice(root,labels.VIEWER,[['',labels.ALL],...users],'',draw);
-  const year=choice(root,labels.YEAR,[['',labels.ALL],...[...years].map(y=>[y,y])],'',draw);
+  const who=choice(filters,labels.VIEWER,[['',labels.ALL],...users],'',draw);
+  const year=choice(filters,labels.YEAR,[['',labels.ALL],...[...years].map(y=>[y,y])],'',draw);
   const monthNames=new Intl.DateTimeFormat(locale,{month:'long'});
   const months=Array.from({length:12},(_,i)=>[String(i+1).padStart(2,'0'),monthNames.format(new Date(2000,i,1))]);
-  const month=choice(root,labels.MONTH,[['',labels.ALL],...months],'',draw);
+  const month=choice(filters,labels.MONTH,[['',labels.ALL],...months],'',draw);
   const modes=[['recent',labels.LAST],['title',labels.TITLE],['most',labels.MOST]];
   if(history.some(r=>+filmsById.get(r.id)?.reviewfilm>0))modes.push(['best',labels.BEST],['worst',labels.WORST]);
-  const sort=choice(root,labels.sort,modes,'recent',draw);
-  root.append(results);
+  const sort=choice(filters,labels.sort,modes,'recent',draw);
+  root.append(filters,results);
   function draw(){
    const rows=history.filter(r=>(!who.value||String(r.uid)===who.value)
     &&(!year.value||(r.day?.slice(0,4)||labels.UNKNOWN)===year.value)
     &&(!month.value||r.day?.slice(5,7)===month.value));
    const total=rows.reduce((n,r)=>n+Number(filmsById.get(r.id)?.runningtime||0),0);
-   results.replaceChildren();
+   const totals=node('div',null,'metrics watchTotals');
+   results.replaceChildren(totals);
    for(const [name,value] of [[labels.TOTAL,rows.length],[labels.UNIQUEW,new Set(rows.map(r=>r.id)).size],[labels.TOTRUN,duration(total)||minutes.format(0)]]){
-    const row=node('p',name);
-    row.append(node('strong',value));
-    results.append(row);
+    const row=node('div');
+    row.append(node('span',name),node('strong',value));
+    totals.append(row);
    }
    const titleOrder=(a,b)=>a.title.localeCompare(b.title,locale);
    if(sort.value==='recent'||sort.value==='title'){
@@ -307,6 +344,9 @@
   const heading=node('h3',complete?labels.UPDATECOMPLETE:counts?labels.savedCheck:labels.importFailed);
   heading.className=complete?'done':counts?'notice':'problem';
   heading.tabIndex=-1;
+  const mark=node('i');
+  mark.innerHTML=icon(complete?'success':'warning');
+  heading.prepend(mark);
   panel.append(heading);
   if(counts){
    const metrics=node('dl');
@@ -563,7 +603,22 @@
     const date=choice(fields,labels.PURCHASEDATE,options,data.values[7]??data.values[1],()=>{});
     date.id='purchaseDateVisibility';
     controls.push(date);
-    controls[0].parentElement.after(date.parentElement);
+    const headings={
+     en:['Purchases','Tags and notes','Storage'],it:['Acquisti','Tag e note','Archiviazione'],
+     fr:['Achats','Tags et notes','Rangement'],de:['Käufe','Tags und Notizen','Aufbewahrung'],
+     nl:['Aankopen','Tags en notities','Opbergen'],sv:['Inköp','Taggar och anteckningar','Förvaring'],
+     no:['Kjøp','Tagger og notater','Oppbevaring'],da:['Køb','Tags og noter','Opbevaring'],
+     fi:['Ostokset','Tunnisteet ja muistiinpanot','Säilytys'],ru:['Покупки','Метки и заметки','Хранение']
+    };
+    const titles=headings[locale.split('-')[0]]||headings.en;
+    function privacyGroup(title,symbol,indices){
+     const box=node('fieldset',null,'prefGroup privacyGroup');
+     box.append(categoryLegend(title,symbol),...indices.map(i=>controls[i].parentElement));
+     fields.append(box);
+    }
+    privacyGroup(titles[0],'purchases',[0,7,1]);
+    privacyGroup(titles[1],'tags',[2,3,4]);
+    privacyGroup(titles[2],'shelf',[5,6]);
     fields.append(node('button',labels.privacySave,'primary'));
     if(data.saved){
      const restore=action(labels.privacyRestore,()=>submit('privacyRestore'));
@@ -774,6 +829,7 @@
  for(const button of home.querySelectorAll('[data-page]'))button.onclick=async()=>{
   const key=button.dataset.page;
   if(key==='stats'){menu.close();$('stats').click();return}
+  homeScroll=menu.scrollTop;
   previous=button;
   home.hidden=true;
   page.hidden=back.hidden=false;

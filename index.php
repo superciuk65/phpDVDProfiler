@@ -697,13 +697,13 @@ $t = static fn($key) => catalogueHtml($labels[$key]);
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="<?= $siteBrand ?>">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="cineteca/stile.css?v=140palette1">
+<link rel="stylesheet" href="cineteca/stile.css?v=142">
 <script type="application/json" id="catalogueLabels"><?= json_encode($labels, JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE) ?></script>
-<script defer src="cineteca/app.js?v=140palette1"></script>
+<script defer src="cineteca/app.js?v=142"></script>
 <?php if ($photosEnabled): ?>
 <script defer id="photoScript" data-bulk="<?= defined('PHPDVD_TMDB_BULK') && PHPDVD_TMDB_BULK===true ? 1 : 0 ?>" src="cineteca/photos.js?v=140palette1"></script>
 <?php endif; ?>
-<script defer id="catalogueMenuScript" data-settings="<?= catalogueSettingsConnection() ? 1 : 0 ?>" src="cineteca/menu.js?v=140palette1"></script>
+<script defer id="catalogueMenuScript" data-settings="<?= catalogueSettingsConnection() ? 1 : 0 ?>" src="cineteca/menu.js?v=142"></script>
 </head><body>
 <header><div class="wrap bar">
 <a class="brand" href="index.php?shelf=<?= $defaultShelf ?>">

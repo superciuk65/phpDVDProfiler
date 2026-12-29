@@ -280,6 +280,18 @@ Administration → Privacy → Diagnostics uses the update credentials or the ac
 
 Amministrazione → Privacy → Diagnostica usa le credenziali di aggiornamento o la sessione delle impostazioni. Esamina tutti i profili importati e mostra solo conteggi aggregati. La dimensione stimata comprende l’intero database corrente, anche le tabelle di altri programmi. Il controllo dei permessi non scrive file. Le miniature mancanti si riferiscono alle sole copertine anteriori presenti. Sono escluse le copertine esterne o disabilitate. Verifica in DVD Profiler eventuali CountAs negativi e collegamenti a profili assenti o al cofanetto stesso. Zero e valori superiori a uno sono validi. Il pulsante GitHub interroga dal browser l’API pubblica e mostra l’ultima versione stabile, senza inviare dati della collezione o installare aggiornamenti.
 
+## Statistics
+
+Use the labelled tabs to switch reports. Viewing statistics has separate viewer, year, month and sorting controls.
+
+## Catalogue font
+
+The catalogue uses the device’s built-in sans-serif fonts, including in search filters and filmographies. No font downloads are required.
+
+## Privacy controls
+
+After signing in, use Purchases, Tags and notes, or Storage to set visibility. Save to apply all three groups together.
+
 ## Accent colour
 
-In Preferences, select Sky blue (default), Teal, Violet or Classic red. The colour changes immediately and is saved in this browser independently of light and dark mode.
+The main menu and Preferences pair category labels with coloured icons. Preferences groups colour and light/dark mode, display, sorting and visible fields. Choose a labelled colour swatch by click, tap or arrow key. Select Sky blue (default), Teal, Violet or Classic red. The colour changes immediately and is saved in this browser independently of light and dark mode.

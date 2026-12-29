@@ -6,11 +6,13 @@ The installer requires PHP 8.2 or newer. The test suite runs on PHP 8.2, with ad
 
 ## Getting Started
 
-**1.4.1** uses a single catalogue at `index.php`. The [legacy-final snapshot](https://github.com/superciuk65/phpDVDProfiler/tree/legacy-final) preserves the last dual-interface version, RC7. See the [settings inventory](docs/legacy-settings.md) for historical options.
+**1.4.2** uses a single catalogue at `index.php`. The [legacy-final snapshot](https://github.com/superciuk65/phpDVDProfiler/tree/legacy-final) preserves the last dual-interface version, RC7. See the [settings inventory](docs/legacy-settings.md) for historical options.
 
 [Installation in English](docs/installation-en.md) · [Installazione in italiano](docs/installation-it.md) · [Changelog](CHANGELOG.md) · [Published releases](https://github.com/superciuk65/phpDVDProfiler/releases)
 
-**New in 1.4.1** — Choose one of four accent colours in Preferences. Administrators can open Diagnostics and Photo Manager from Privacy.
+**New in 1.4.2** — Browse redesigned menus and statistics, grouped preferences and privacy controls, and a compact XML import report.
+
+**Introduced in 1.4.1** — Choose one of four accent colours in Preferences. Administrators can open Diagnostics and Photo Manager from Privacy.
 
 **Introduced in 1.4.0** — Install the catalogue on your Home Screen, return to a filmography without losing your place and load more results faster. Preferences now include an optional alphabet bar and an option to resume browsing. See the [catalogue guide](docs/cineteca.md).
 
@@ -26,7 +28,7 @@ The installer requires PHP 8.2 or newer. The test suite runs on PHP 8.2, with ad
 
 **Catalogue** — Browse a compact table, choose its columns and group titles by month. Administrators can customise the header, upload [format icons](gfx/formats/README.md) and make purchase dates public independently of prices. Dates stay private by default.
 
-**Remote hosting** — Follow the [English instructions](docs/installation-en.md#remote-hosting) or [guida italiana](docs/installation-it.md#hosting-remoto). The [full ZIP](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.4.1/phpDVDProfiler-1.4.1.zip) supports local and remote installation. The remote wizard requires HTTPS and a temporary file created through the hosting panel. Existing sites should skip setup.
+**Remote hosting** — Follow the [English instructions](docs/installation-en.md#remote-hosting) or [guida italiana](docs/installation-it.md#hosting-remoto). The [full ZIP](https://github.com/superciuk65/phpDVDProfiler/releases/download/1.4.2/phpDVDProfiler-1.4.2.zip) supports local and remote installation. The remote wizard requires HTTPS and a temporary file created through the hosting panel. Existing sites should skip setup.
 
 Use a clean application directory to upgrade from RC7. Extracting over an old tree leaves retired PHP pages accessible. Preserve private configuration and user artwork as described in the installation guide.
 

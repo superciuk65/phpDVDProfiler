@@ -2,6 +2,26 @@
 
 This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](https://github.com/superciuk65/phpDVDProfiler/blob/58e8e5c/CHANGES) for earlier releases.
 
+## 1.4.2
+
+- Use sans-serif headings for actor, director and crew filmographies.
+
+- Match the collection heading to the sans-serif statistics typography.
+
+- Refresh statistics typography and navigation. Fix viewing history sorting in the Menu test patches.
+
+- Compact the collection import report and localize “Update collection” and “Technical details” in all ten languages.
+
+- Add colour-coded category icons to the main menu and Preferences.
+
+- Group privacy settings under labelled, colour-coded icons.
+
+- Group catalogue preferences and show labelled colour swatches.
+
+- Restore menu scroll position and keyboard focus on return. Align navigation chevrons and statistics headings.
+
+- Use sans-serif menu headings and a centred SVG back button.
+
 ## 1.4.1
 
 - Added four browser-local accent colours in Preferences, with sky blue as the default in light and dark modes.

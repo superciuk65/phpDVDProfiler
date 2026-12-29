@@ -13,6 +13,11 @@ const titleCount=n=>labels.TITLES+' · '+n.toLocaleString(locale);
 const hours=new Intl.NumberFormat(locale,{style:'unit',unit:'hour',unitDisplay:'short'});
 const minutes=new Intl.NumberFormat(locale,{style:'unit',unit:'minute',unitDisplay:'short'});
 const paths = {
+ filmStrip:'M3 3h18v18H3zM7 3v18M17 3v18M3 8h4m10 0h4M3 16h4m10 0h4M3 12h18',
+ success:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM7 12l3 3 7-7',
+ warning:'M12 3 2 21h20ZM12 10v4m0 3v.2',
+ purchases:'M4 8h16l1 13H3L4 8ZM8 10V7a4 4 0 0 1 8 0v3',
+ tags:'M3 3h9l10 10-9 9L3 12ZM9 8a1 1 0 1 1-2 0 1 1 0 1 1 2 0Z',
  diagnostics:'M2 12h5l3-9 4 18 3-9h5',
  portraits:'M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3ZM15 9a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM6 20v-1a6 5 0 0 1 12 0v1',
  menu:'M3 6h18M3 12h18M3 18h18',
@@ -1359,10 +1364,14 @@ function summary(){
  cinema.hidden=true;
  const costs=node('div');
  costs.hidden=true;
- const tabs=[[labels.statsOverview,overview],[labels.cinema,cinema],[labels.peopleStats,rankings],[labels.technical,technical]];
- if(labels.canSeeCosts)tabs.push([labels.purchases,costs]);
- for(const [label,pane] of tabs){
-  const button=node('button',label);
+ const tabs=[[labels.statsOverview,overview,'stats'],[labels.cinema,cinema,'filmStrip'],
+  [labels.peopleStats,rankings,'portraits'],[labels.technical,technical,'filter']];
+ if(labels.canSeeCosts)tabs.push([labels.purchases,costs,'purchases']);
+ for(const [label,pane,symbol] of tabs){
+  const button=node('button',label),mark=node('i');
+  mark.dataset.i=symbol;
+  mark.innerHTML=icon(symbol);
+  button.prepend(mark);
   button.setAttribute('aria-pressed',String(!pane.hidden));
   button.onclick=()=>{
    if(pane===cinema&&!cinema.childElementCount)cinemaStats(cinema,timed);

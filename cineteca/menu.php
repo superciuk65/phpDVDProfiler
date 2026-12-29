@@ -9,7 +9,7 @@ $basicLogin = !$force_formlogin && preg_match('/Apache/i', $_SERVER['SERVER_SOFT
 ?>
 <dialog id="menu" aria-labelledby="menuTitle" data-shelf="<?= catalogueHtml(isset($lists[$shelf]) || isset($customShelves[$shelf]) ? $shelf : 'invalid') ?>">
 <div class="menuHead">
-<button id="menuBack" hidden aria-label="<?= $t('MENU') ?>">‹</button>
+<button id="menuBack" hidden aria-label="<?= $t('MENU') ?>"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 5 8.5 12l7 7"/></svg></button>
 <h2 id="menuTitle"><?= $t('MENU') ?></h2>
 <button id="menuClose" aria-label="<?= $t('CLOSE') ?>"><i data-i="close"></i></button>
 </div>
