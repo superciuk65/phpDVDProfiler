@@ -282,7 +282,19 @@ Amministrazione → Privacy → Diagnostica usa le credenziali di aggiornamento 
 
 ## Statistics
 
+The overview is built on first use. Switching back to the catalogue preserves the active statistics tab until reload.
+
 Use the labelled tabs to switch reports. Viewing statistics has separate viewer, year, month and sorting controls.
+
+## Catalogue transfer
+
+The browser requests `?catalogo=compact1`. After applying shelf and privacy rules, PHP sends each ordered list of field names once in `fields`. Each entry in `rows` contains a zero-based field list index and its values. Original order, missing fields and nulls are preserved. Older clients can still request `?catalogo`, and the browser accepts both responses. Download savings vary with HTTP compression. The grid retains native lazy loading and full-size covers.
+
+## Film dialog
+
+Film, filmography, menu and cover zoom dialogs fade and scale from 97% on opening (180 ms) and reverse on dismissal (120 ms). The backdrop fades with them. Menu pages (including Preferences) and Statistics use the same entrance effect with immediate navigation back. Reduced motion disables these effects. Opening transitions require browser support for `@starting-style`.
+
+The film dialog reserves 90% of the viewport height from opening. Longer profiles scroll inside the dialog and the return button shares the same space. On browsers with classic scrollbars and scrollbar-gutter support, the catalogue retains its width when a dialog locks page scrolling.
 
 ## Catalogue font
 

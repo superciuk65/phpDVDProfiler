@@ -2,6 +2,14 @@
 
 This file tracks the modernization work since commit `58e8e5c`. See [CHANGES](https://github.com/superciuk65/phpDVDProfiler/blob/58e8e5c/CHANGES) for earlier releases.
 
+## 1.4.3
+
+- Share field names across profiles in the initial catalogue download while retaining compatibility with existing clients.
+- Build statistics on first use and reuse normalized titles and director names in catalogue searches.
+- Reserve space for classic scrollbars so opening a dialog keeps catalogue tiles in place.
+- Animate film, filmography, menu and cover zoom dialogs, menu pages and Statistics while respecting reduced motion.
+- Keep the film dialog at a stable height while details load.
+
 ## 1.4.2
 
 - Use sans-serif headings for actor, director and crew filmographies.

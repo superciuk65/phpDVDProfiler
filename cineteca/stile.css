@@ -10,6 +10,7 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+html{scrollbar-gutter:stable}
 body:has(dialog[open]){overflow:hidden}
 button,input,select{font:inherit;color:inherit;background:transparent;min-width:0;border:0;padding:0}
 button,select,a{cursor:pointer;touch-action:manipulation}
@@ -147,6 +148,18 @@ progress{accent-color:var(--accent);height:8px;width:100%}
 .link{width:fit-content;min-height:44px}
 dialog{background:var(--paper);color:var(--ink);width:min(800px,93%);max-height:90dvh;border:none;border-radius:20px;padding:0;box-shadow:0 16px 75px #0004}
 dialog::backdrop{background:#12100ec2}
+@media (prefers-reduced-motion:no-preference){
+ :is(#detail,#person,#menu,#zoom)[open]{transition:opacity 180ms ease-out,transform 180ms ease-out}
+ :is(#detail,#person,#menu,#zoom)[open]::backdrop{transition:opacity 180ms ease-out}
+ :is(#menuPage,#summary):not([hidden]){transform-origin:top center;transition:opacity 180ms ease-out,transform 180ms ease-out}
+ @starting-style{
+  :is(#menuPage,#summary):not([hidden]){opacity:0;transform:scale(.97)}
+  :is(#detail,#person,#menu,#zoom)[open]{opacity:0;transform:scale(.97)}
+  :is(#detail,#person,#menu,#zoom)[open]::backdrop{opacity:0}
+ }
+ :is(#detail,#person,#menu,#zoom).closing{opacity:0;transform:scale(.97);pointer-events:none;transition-duration:120ms}
+ :is(#detail,#person,#menu,#zoom).closing::backdrop{opacity:0;transition-duration:120ms}
+}
 #info{display:grid;grid-template-columns:38% 1fr;align-items:start;padding:32px;gap:30px}
 #close{position:absolute;top:12px;right:12px;width:44px;background:var(--soft);border-radius:50%}
 .description{min-width:0;overflow-wrap:anywhere}
@@ -175,7 +188,7 @@ h1{font-size:clamp(27px,8.4vw,36px)}.heading{gap:10px;justify-content:space-betw
 @media(max-width:700px) and (display-mode:standalone){#refresh{border:0}.brand{max-width:calc(100% - 170px)}}
 @media(max-width:370px){.order i{display:none}.order select{padding-left:5px}.toolbar{gap:6px}#filters{padding:0 6px}.switch button{width:34px}}
 #detail{overflow:hidden}
-#info{max-height:90dvh;overflow:auto}
+#info{height:90vh;height:90dvh;overflow:auto;scrollbar-gutter:stable}
 #close{z-index:2}
 .sleeve button,.related{background:var(--tint);color:var(--accent);width:100%;margin-top:10px}
 .coverActions{display:flex;gap:8px}

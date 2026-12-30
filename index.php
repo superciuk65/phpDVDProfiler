@@ -598,6 +598,22 @@ if (isset($_GET['catalogo'])) {
                 $films[$positions[$row['id']]][$key][] = $row['item'];
         }
     }
+    // Share field names only after applying visibility and optional facets.
+    // Preserve missing keys, explicit nulls and the original catalogue order.
+    if ($_GET['catalogo'] === 'compact1') {
+        $fields = $layouts = [];
+        foreach ($films as &$film) {
+            $keys = array_keys($film);
+            $signature = implode(',', $keys);
+            if (!isset($layouts[$signature])) {
+                $layouts[$signature] = count($fields);
+                $fields[] = $keys;
+            }
+            $film = [$layouts[$signature], array_values($film)];
+        }
+        unset($film);
+        libraryJson(['fields'=>$fields, 'rows'=>$films]);
+    }
     libraryJson($films);
 }
 header('Content-Type: text/html; charset=UTF-8');
@@ -697,13 +713,13 @@ $t = static fn($key) => catalogueHtml($labels[$key]);
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="<?= $siteBrand ?>">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="cineteca/stile.css?v=142">
+<link rel="stylesheet" href="cineteca/stile.css?v=143">
 <script type="application/json" id="catalogueLabels"><?= json_encode($labels, JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE) ?></script>
-<script defer src="cineteca/app.js?v=142"></script>
+<script defer src="cineteca/app.js?v=143"></script>
 <?php if ($photosEnabled): ?>
 <script defer id="photoScript" data-bulk="<?= defined('PHPDVD_TMDB_BULK') && PHPDVD_TMDB_BULK===true ? 1 : 0 ?>" src="cineteca/photos.js?v=140palette1"></script>
 <?php endif; ?>
-<script defer id="catalogueMenuScript" data-settings="<?= catalogueSettingsConnection() ? 1 : 0 ?>" src="cineteca/menu.js?v=142"></script>
+<script defer id="catalogueMenuScript" data-settings="<?= catalogueSettingsConnection() ? 1 : 0 ?>" src="cineteca/menu.js?v=143"></script>
 </head><body>
 <header><div class="wrap bar">
 <a class="brand" href="index.php?shelf=<?= $defaultShelf ?>">

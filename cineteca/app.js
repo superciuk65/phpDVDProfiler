@@ -560,8 +560,8 @@ function zoomCover(f,src,rear,sides){
  if(opposite.complete)enableFlip();
  else opposite.addEventListener('load',enableFlip,{once:true});
 }
-$('shrink').onclick=()=>$('zoom').close();
-$('zoom').onclick=e=>{if(e.target===$('zoom')) $('zoom').close()};
+$('shrink').onclick=()=>dismissDialog($('zoom'));
+$('zoom').onclick=e=>{if(e.target===$('zoom')) dismissDialog($('zoom'))};
 function filmLink(f){
  // Share only the current shelf and profile, never unrelated URL parameters.
  const url=new URL('index.php',location.href);
@@ -651,7 +651,30 @@ function portrait(a){
  }
  return avatar;
 }
-$('returnFilm').onclick=()=>$('person').close();
+// Only animate dismissals. Switching directly between dialogs stays synchronous.
+function dismissDialog(dialog){
+ if(!dialog.open || dialog.classList.contains('closing'))return;
+ dialog.classList.add('closing');
+ const fade=dialog.getAnimations?.().find(a=>a.transitionProperty==='opacity');
+ let done=false;
+ const timeout=setTimeout(finish,200);
+ function finish(){
+  if(done)return;
+  done=true;
+  clearTimeout(timeout);
+  dialog.close();
+  dialog.classList.remove('closing');
+ }
+ if(fade?.finished)fade.finished.then(finish,finish);
+ else finish();
+}
+for(const dialog of [$('detail'),$('person'),$('zoom')]){
+ dialog.addEventListener('cancel',event=>{
+  event.preventDefault();
+  dismissDialog(dialog);
+ });
+}
+$('returnFilm').onclick=()=>dismissDialog($('person'));
 async function filmography(a,kind){
  const current=$('detail').open?selected.id:null;
  $('returnFilm').textContent=current?'‹ '+labels.backFilm:'‹ '+labels.backStats;
@@ -1028,8 +1051,8 @@ $('detail').addEventListener('close',()=>{
   history.replaceState(history.state,'',url);
  }
 });
-$('close').onclick=()=>$('detail').close();
-$('detail').onclick=e=>{if(e.target===$('detail')) $('detail').close()};
+$('close').onclick=()=>dismissDialog($('detail'));
+$('detail').onclick=e=>{if(e.target===$('detail')) dismissDialog(e.target)};
 function workButton(f,description,current=null){
  const button=node('button',null,'work');
  const label=node('span',f.title);
@@ -1053,10 +1076,10 @@ function section(stats){
  for(const id of ['library','stats']) $(id).setAttribute('aria-current',id===(stats?'stats':'library')?'page':'false');
 }
 $('library').onclick=()=>section(false);
-let rankingsLoaded=false;
+let catalogueReady=false,rankingsLoaded=false;
 $('stats').onclick=()=>{
  section(true);
- if(films.length && !rankingsLoaded)loadRankings();
+ if(catalogueReady)summary();
 };
 const share=new Intl.NumberFormat(locale,{style:'percent',maximumFractionDigits:1});
 function statRow(panel,label,count,open,color,base=films.length,flag){
@@ -1352,6 +1375,11 @@ function summary(){
  const timed=films.filter(f=>!f.hasVisibleChildren && +f.runningtime>0);
  const total=timed.reduce((n,f)=>n+Number(f.runningtime),0);
  const root=$('summary');
+ // Keep the selected statistics tab and retry failed rankings on return.
+ if(root.firstElementChild){
+  if(films.length&&!rankingsLoaded)loadRankings();
+  return;
+ }
  root.replaceChildren(node('h1',labels.stats));
  if(!films.length){
   root.append(node('p',labels.noTitles,'meta'));
@@ -1449,8 +1477,19 @@ function summary(){
  if(!root.hidden)loadRankings();
 }
 const filmsById=new Map(),contained=new Set();
-get('?catalogo').then(rows=>{
- films=rows;
+function catalogueRows(data){
+ // Older servers return an array of complete objects.
+ if(Array.isArray(data))return data;
+ const {fields,rows}=data;
+ for(let i=0;i<rows.length;i++){
+  const [layout,values]=rows[i],keys=fields[layout],film={};
+  for(let j=0;j<keys.length;j++)film[keys[j]]=values[j];
+  rows[i]=film;
+ }
+ return rows;
+}
+get('?catalogo=compact1').then(data=>{
+ films=catalogueRows(data);
  const children=new Map();
  for(const f of films){
   filmsById.set(f.id,f);
@@ -1475,7 +1514,7 @@ get('?catalogo').then(rows=>{
   f.purchaseYear=f.purchasedate?.slice(0,4);
   f.editionSearch=fold(f.description);
   f.directorSearch=fold(f.primedirector);
-  f.search=fold(group(f.title,f.originaltitle,f.primedirector));
+  f.search=group(...f.titles,f.directorSearch);
   // Match individual discs in combo editions as well as the exact format.
   f.media=f.custommediatype?[f.custommediatype]:(f.format||'').split(' + ');
   f.isTV=[f.primegenre,...(f.genres||[])].some(g=>g?.toLowerCase()==='television');
@@ -1494,7 +1533,9 @@ get('?catalogo').then(rows=>{
   $(id).add(new Option(labels.ALL,''));
   values.forEach(v=>$(id).add(new Option(display(v),v)));
  }
- restoreCatalogue();summary();
+ restoreCatalogue();
+ catalogueReady=true;
+ if(!$('summary').hidden)summary();
  const requested=new URLSearchParams(location.search).get('profile');
  if(requested!==null){
   const film=filmsById.get(requested);

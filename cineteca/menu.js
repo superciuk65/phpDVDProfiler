@@ -10,8 +10,11 @@
   menu.scrollTop=0;
  }
  $('admin').onclick=()=>{reset();menu.showModal()};
- $('menuClose').onclick=()=>menu.close();
- menu.oncancel=e=>{if(busy)e.preventDefault()};
+ $('menuClose').onclick=()=>dismissDialog(menu);
+ menu.oncancel=e=>{
+  e.preventDefault();
+  if(!busy)dismissDialog(menu);
+ };
  menu.onclose=reset;
  back.onclick=()=>{
   reset();
